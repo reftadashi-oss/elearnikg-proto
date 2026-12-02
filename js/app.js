@@ -25,29 +25,42 @@ function testReturn() { me = Store.get().users.find(u => u.id === testBack) || n
 const holiday = () => Store.get().settings.holiday;
 
 // ================= ログイン（全部の漢字にふりがな） =================
+// 2026年12月3日 ユーザー：ログイン画面の 見直し（Codexの 案を もとに）。説明の 1行・「ログイン（はいる）」・パスワードを 見せる／かくす・空の 欄は その下に 出す・試作品の 文は カードの 外・見本で ためす（試作品だけ）
+// まちがえた ときは、どちらが ちがうかは 言わない（ほかの人の アカウントを 当てにくく する）
 function showLogin(msg = '') {
   viewMode = 'all';
   app().innerHTML = `
   <div class="loginwrap"><div class="card login">
     <h1 class="logo"><b>ROOT</b><span>Eラーニング</span></h1>
-    <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''}></label>
-    <label>パスワード<input id="p" type="password"${msg ? ' aria-invalid="true"' : ''}></label>
-    <button id="go" class="primary">${R('{入|はい}る')}</button>
+    <p class="lead">${R('ログインして、{勉強|べんきょう}を はじめよう')}</p>
+    <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
+    <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false">${R('{見|み}せる')}</button></span><small class="ferr" id="pe"></small></label>
+    <button id="go" class="primary">ログイン<small>${R('（はいる）')}</small></button>
     <p class="msg" role="alert">${msg ? `<span>${msg}</span>` : ''}</p>
-    <p class="note">${R('{試作品|しさくひん}です。{名前|なまえ}はすべて{架空|かくう}です。')}</p>
+  </div>
+  <div class="loginfoot">
+    <p class="note">${R('{試作品|しさくひん}です。{画面|がめん}に {出|で}る {名前|なまえ}は すべて {架空|かくう}です。')}</p>
+    <button id="demo">${R('{見本|みほん}の 1{年生|ねんせい}で ためす')}</button>
   </div></div>`;
   $('#u').focus();
-  const go = async () => {
+  const ferr = (id, t) => { $('#' + id + 'e').innerHTML = t; $('#' + id).setAttribute('aria-invalid', t ? 'true' : 'false'); };
+  const go = async (u = $('#u').value.trim(), pw = $('#p').value) => {
     if ($('#go').disabled) return;
+    ferr('u', u ? '' : R('ユーザー{名|めい}を {入|い}れてね'));
+    ferr('p', pw ? '' : R('パスワードを {入|い}れてね'));
+    if (!u || !pw) { $(u ? '#p' : '#u').focus(); return; }
     $('#go').disabled = true;   // 二度 おし しない（入る まで 押せない 色）
-    const r = await Store.login($('#u').value, $('#p').value);
+    const r = await Store.login(u, pw);
     if (r.ok) { me = r.user; sessionStorage.setItem('me', me.id); touch(); route(); }
     else if (r.locked) showLogin(R('ロックされました。{先生|せんせい}に {言|い}ってね。'));
     else showLogin(R('ユーザー{名|めい}か パスワードが ちがいます') + (r.left ? R(`（あと${r.left}{回|かい}）`) : ''));
   };
-  $('#go').onclick = go;
+  $('#go').onclick = () => go();
+  $('#demo').onclick = () => go('r101', '1234');   // 試作品だけ（本番には 作らない）。README の 見本の 子
+  $('#eye').onclick = () => { const p = $('#p'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#eye').setAttribute('aria-pressed', show); $('#eye').innerHTML = show ? R('かくす') : R('{見|み}せる'); p.focus(); };
   $('#p').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#u').onkeydown = e => { if (e.key === 'Enter') $('#p').focus(); };
+  ['u', 'p'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id + 'e').innerHTML) ferr(id, ''); }));
 }
 
 // 画面の 形を 人で かえる目印：kid＝子どもの画面（ことばの 切れ目で 折り返す）、lowg＝1・2年生（ことばの あいだを 広く）
@@ -97,8 +110,9 @@ function header(extra = '', ruto = false) {
 }
 function todayDots() {
   const n = Rules.rutoCountOn(Store.attemptsOf(me.id), Store.today()), cap = Rules.capFor(holiday());
-  return `<div class="dots">${R('{今日|きょう}の ルトの{回|かい}')}：${'●'.repeat(Math.min(n, cap))}${'○'.repeat(Math.max(0, cap - n))}
-    ${n >= cap ? R('（このあとは {練習|れんしゅう}・ルトなし）') : ''}</div>`;
+  // 2026年12月3日：○ が「のこりの 回数」と わかる ことばに（Codexの 案）。● は もらった 回
+  const left = Math.max(0, cap - n), marks = `<span class="dm">${'●'.repeat(Math.min(n, cap))}${'○'.repeat(left)}</span>`;
+  return `<div class="dots">${left ? R(`{今日|きょう} ルトが もらえるのは あと ${left}{回|かい}`) : R('{今日|きょう}の ルトは おしまい（このあとは {練習|れんしゅう}）')} ${marks}</div>`;
 }
 
 // ================= すすみぐあい（ロードマップ）：その子の進度に あった単元だけ えらべる =================
@@ -121,7 +135,7 @@ const UNIT_GRADE = (() => {
   set('m15', [7, 7, 7, 7]); set('m16', [2, 2, 3, 5, 6]); set('m17', [4, 4, 4, 4, 4, 4, 5, 6, 6]);   // 2026-11-19：分配・過不足・鶴亀・年齢算は 整数の ×÷ だけで とけるので 4年、旅人算は 速さ（5年）の あと、流水・仕事算は 6年（仮）
   set('m18', [3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6]);   // ⑱ 図形（content_zukei.js）
   set('x0r', Array(7).fill(3)); set('x0x', [4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6]); set('x0k', [3, 3, 4, 4]); set('x0m', [3, 3, 3, 3, 4]);   // 情報モラルは 3年から（1年生には 早い。2026年11月13日 社長）
-  set('x0p', [1, 1, 3, 3, 3, 4, 4, 5]); ['x1k', 'x1m', 'x1d'].forEach(s => set(s, Array(7).fill(3)));   // 社会は 3年から。そのあとは 学年で しばらない（2026年11月13日）
+  set('x0p', [1, 1, 3, 3, 3, 4, 4, 5]);   // 社会・理科の 学年は 下（2026年12月1日）
   // 詰将棋は オプションなので 学年で しばらない（2026年11月12日。どの学年も 1年から。シリーズの中の 順番だけ 守る）
   set('x2m', [1, 1, 2, 3]); set('x2l', [1, 1, 1, 2, 2]);
   ['x3e-e1', 'x3e-e2', 'x3e-e3', 'x3e-e4', 'x3e-e5'].forEach(u => o[u] = 3);   // 英語は 3年から（1年生には 早い。2026年11月13日 社長）
@@ -136,6 +150,13 @@ const UNIT_GRADE = (() => {
     'x0x-1': 2, 'x0x-2': 3, 'x0x-3': 4, 'x0x-6': 4, 'x0x-7': 4, 'x0x-4': 5, 'x0x-5': 5, 'x0x-8': 5, 'x0x-9': 6, 'x0x-10': 6, 'x0x-11': 6, 'x0x-12': 6, 'x0x-13': 6,
     'x0k-1': 2, 'x0k-2': 2, 'x0k-3': 3, 'x0k-4': 3,
     'x0p-1': 1, 'x0p-2': 1, 'x0p-3': 2, 'x0p-4': 2, 'x0p-5': 2, 'x0p-6': 3, 'x0p-7': 3, 'x0p-8': 3, 'x0p-9': 4, 'x0p-10': 4, 'x0p-11': 4 });
+  // 2026年12月1日 ユーザー：小学校の 社会・理科を 教科書で 習う 学年に（それまでは ぜんぶ 3年で ひらいていた）。学習指導要領を もとにした Claude の 案（仮。先生が 決める）
+  //   社会 3年＝地図記号・方位・店・むかしの道具／4年＝都道府県・県庁所在地・くらしを まもる（水・ごみ）・災害・伝統・縮尺／5年＝国土・産業・情報・貿易／6年＝歴史・政治・世界
+  set('x1a', [3, 3, 3, 4]); ['x1m', 'x1d', 'x1k'].forEach(s => set(s, Array(7).fill(4)));
+  set('x1g', [5, 5, 5, 5]); set('x1s', [4, 5, 5, 5, 3, 3, 4, 4, 5, 5]); set('x1h', Array(9).fill(6)); set('x1p', [6, 6, 6, 6]);
+  //   理科 3年＝こん虫・植物・かげ・光と音・風とゴム・重さ・電気・じしゃく／4年＝からだの つくり・空気と水・温度・月と星・天気・電気の はたらき／5年＝ふりこ・とけ方・メダカと人・天気・流れる水・電磁石・発芽／6年＝てこ・燃え方・水よう液・からだの はたらき・月の形・生き物と かんきょう
+  set('r1', [4, 5, 5, 5]); set('r2', [6, 6, 5, 5, 3, 3]); set('r3', [3, 3, 4, 5]); set('r4', [3, 3, 3, 4, 5, 6, 6]);
+  set('r5', [4, 6, 6]); set('r6', [4, 6, 6, 4, 4]); set('r7', [3, 4, 5, 4, 3, 4, 5, 6]); set('r8', [5, 5]);
   return o;
 })();
 // オプションの科目（2026年11月12日）：おすすめに 出さない。すすみぐあいの いちばん 下に「オプション」として 出す
@@ -334,10 +355,10 @@ function recommendations(hist) {
 
 function showTop() {
   const hist = Store.attemptsOf(me.id);
-  const unitBtn = (u, why) => {
+  const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = st.finished ? R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
-    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span></button>`;
+    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける ▶' : 'はじめる ▶')}</span>` : ''}</button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
@@ -346,14 +367,19 @@ function showTop() {
     ${todayDots()}
     ${hw.length ? `<h2>${R('{先生|せんせい}からの{宿題|しゅくだい}')}</h2><div class="units rec-sub">${hw.map(u => unitBtn(u, '{宿題|しゅくだい}')).join('')}</div>` : ''}
     <h2>${R('おすすめ')}</h2>
-    ${rec.length ? `<div class="units rec-main">${unitBtn(rec[0].unit, rec[0].why)}</div>
-    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why)).join('')}</div>` : R('ぜんぶ おしまい！')}
+    ${rec.length ? `<div class="units rec-main">${unitBtn(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why, true)}</div>
+    ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {単元|たんげん}')}</p>
+    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{単元|たんげん}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
     <h2>${R('すすみぐあい')}</h2>
-    <p class="note">${R('{合格|ごうかく}すると、{次|つぎ}の {単元|たんげん}が ひらくよ。{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}の {単元|たんげん}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」が ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
+    <p class="note">${R('{合格|ごうかく}すると、つぎの {単元|たんげん}が ひらくよ。')}</p>
     ${paceKid(me.id)}
     ${finBox(hist, unitBtn)}
+    <details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
+      <p class="note">${R('{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}までの {単元|たんげん}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」の テストが ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
+      ${finBox(hist, unitBtn, true)}</details>
+    <h2>${R('{教科|きょうか}から えらぶ')}</h2>
     ${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
-    <h2>${R('オプション')} <small class="prog">${R('すきな ときに')}</small></h2>
+    <h2>${R('すきな ときに できる {学習|がくしゅう}')}</h2>
     ${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
     <p class="xfer">${R('{先生|せんせい}と いっしょに つかう ボタン')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
   </main>`;
@@ -564,7 +590,7 @@ const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role
 function paceKid(kid) {
   const p = paceOf(kid); if (!p) return '';
   const msg = p.done >= p.total ? 'ぜんぶ おわったよ！ すごい！' : p.diff >= 0 ? 'いい ペース！ この ちょうしで いこう' : 'すこしずつ すすめて いこう。おうちでも できるよ';
-  return `<p class="soon pacekid">${R(`📅 ${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}：${p.done} / ${p.total}　${msg}`)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
+  return `<p class="soon pacekid">${R(`📅 ${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}：{合格|ごうかく} ${p.done} / ${p.total}{単元|たんげん}　${msg}`)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
 }
 // 学年の 算数・国語が ぜんぶ おわったら「次の 学年へ」（2026年11月26日 ユーザー）。
 // 仕上げが まだ → 仕上げへ の ボタン。仕上げに 合格ずみ → 次の 学年の 算数・国語の さいしょの 単元へ（算数を 先に）
@@ -580,9 +606,11 @@ function paceNext(g) {
 }
 // 科目ごとの ロードマップ：おわった単元（たたむ）→ いまの単元 → 次の2つ（🔒）→ あと何こ
 // 学年の 仕上げ：ひらいたら ボタン、まだなら「あと 何単元で ひらくか」
-function finBox(hist, unitBtn) {
+// 2026年12月3日：detail＝「くわしく 見る」の 中。ひらいた／きょうは もう やった は 上に、「のこり ○単元で ひらく」は 中に 出す
+function finBox(hist, unitBtn, detail) {
   const f = finCurrent(hist); if (!f) return '';
   const id = finId(f.g);
+  if (!detail !== (f.s === 'now' || f.s === 'wait')) return '';
   if (f.s === 'now') return `<div class="series road fin"><h3>🏁 ${R(UNITS[id].name)} <small class="prog">${R(`${FIN.n}{問|もん}・{合格|ごうかく}で ${FIN.ruto}ルト`)}</small></h3><div class="units path">${unitBtn(id, 'いま')}</div></div>`;
   if (f.s === 'wait') return `<p class="soon fin">🏁 ${R(`${UNITS[id].name}：きょうは もう やったよ。あした また チャレンジしよう（1{日|にち} 1{回|かい}）`)}</p>`;
   const need = finNeed(f.g), left = need.filter(u => !cleared(hist, u)).length;
