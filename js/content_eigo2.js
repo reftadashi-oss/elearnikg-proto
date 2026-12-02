@@ -139,7 +139,7 @@
     () => { const [a, b, j] = pick(HP), h = hi(j); return fillQ(`${a} is ${h[1]} ( ) ${b}.`, ['than', 'in', 'of'], 'than'); },
     () => { const [a, r, j] = pick(HS), h = hi(j), [p, ...x] = r.split(' '); return fillQ(`${a} is the ${h[2]} ( ) ${x.join(' ')}.`, ['in', 'of', 'than'], p); },
   ], `2つを くらべて「…より 〜」は、${big('er＋than')}。<br>${big('Ken is taller than Tom.')}（ケンは トムより 背(せ)が 高(たか)い。）`,
-    `3つ より 多(おお)い 中(なか)で「いちばん 〜」は、${big('the＋est')}。<br>${big('Ken is the tallest in his class.')}<br>${big('in')}＋場所(ばしょ)・グループ（in Japan・in his class）、${big('of')}＋数(かず)・all（of the three・of all）`,
+    `3つ以上(いじょう)の 中(なか)で「いちばん 〜」は、${big('the＋est')}。<br>${big('Ken is the tallest in his class.')}<br>${big('in')}＋場所(ばしょ)・グループ（in Japan・in his class）、${big('of')}＋数(かず)・all（of the three・of all）`,
     `つけ方(かた)<br>・e で おわる → r・st：${big('large → larger → largest')}<br>・big・hot は 字(じ)を 重(かさ)ねる：${big('bigger　hottest')}<br>・y → ier・iest：${big('easy → easier → easiest')}<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
   // ---- 10. 比較②（more・most・as 〜 as・better・best） ----

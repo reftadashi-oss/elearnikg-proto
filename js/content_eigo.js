@@ -56,7 +56,7 @@
     () => { const [s, sj] = pick(BES.slice(0, 6)); return ch(`${big(s)} と いっしょに 使(つか)う be動詞(どうし)は？`, ['am', 'are', 'is'], be(s), 'w' + s); },
   ], `${big('I am Ken.')}（わたしは ケンです。）<br>am・are・is を ${big('be動詞(どうし)')} と いうよ。「〜です」「〜に います」の 意味(いみ)だよ。`,
     `主語(しゅご)（「〜は」の ことば）で 形(かたち)が かわるよ。<br>${big('I → am　　You → are　　He・She・Ken・This → is')}`,
-    `ふたり・2つ より 多(おお)い ときは ${big('are')}。<br>${big('We are　They are　Ken and Emi are　These are')}<br>${CHOOSE}`);
+    `ふたり以上(いじょう)・2つ以上(いじょう)の ときは ${big('are')}。<br>${big('We are　They are　Ken and Emi are　These are')}<br>${CHOOSE}`);
 
   // ---- 2. be動詞の 否定文・疑問文 ----
   add(J1, 'be動詞(どうし)の 否定文(ひていぶん)・疑問文(ぎもんぶん)', [
@@ -97,7 +97,7 @@
     () => { const v = pick(V), [s] = pick(SP); return fillQ(`${s} ( ) ${v[4]}${every(v)}.`, [v[0], v[1], v[2]], v[0]); },
   ], `主語(しゅご)が ${big('I・You')} では ない ひとり・1つ の とき（He・She・Ken・my father など）、動詞(どうし)に ${big('s')} を つけるよ。<br>${big('I play tennis. → Ken plays tennis.')}`,
     `s の つけ方(かた)<br>・ふつうは s：${big('plays　likes')}<br>・s・x・ch・sh・o で おわる → es：${big('watches　goes')}<br>・「a i u e o で ない 字(じ)＋y」→ y を i に かえて es：${big('study → studies')}`,
-    `とくべつな 形(かたち)：${big('have → has')}<br>主語(しゅご)が ふたりより 多(おお)い とき（Ken and Emi・They）は s を つけないよ。<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
+    `とくべつな 形(かたち)：${big('have → has')}<br>主語(しゅご)が ふたり以上(いじょう)の とき（Ken and Emi・They）は s を つけないよ。<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
   // ---- 5. 三単現の 否定文・疑問文 ----
   add(J1, '三人称単数(さんにんしょうたんすう)の 否定文(ひていぶん)・疑問文(ぎもんぶん)', [
@@ -129,11 +129,11 @@
   const PL = [['book', 'books'], ['dog', 'dogs'], ['apple', 'apples'], ['key', 'keys'], ['boy', 'boys'], ['day', 'days'], ['box', 'boxes'], ['bus', 'buses'], ['dish', 'dishes'], ['watch', 'watches'], ['class', 'classes'], ['tomato', 'tomatoes'],
     ['city', 'cities'], ['baby', 'babies'], ['story', 'stories'], ['country', 'countries'], ['knife', 'knives'], ['leaf', 'leaves'], ['child', 'children'], ['man', 'men'], ['woman', 'women'], ['foot', 'feet'], ['tooth', 'teeth']];
   add(J1, '名詞(めいし)の 複数形(ふくすうけい)', [
-    () => { const [a, b] = pick(PL); return typ(`${big(`one ${a} → two （　　）`)}<br>2つより 多(おお)い ときの 形(かたち)を 打(う)とう。`, b, 't' + a); },
+    () => { const [a, b] = pick(PL); return typ(`${big(`one ${a} → two （　　）`)}<br>2つ以上(いじょう)の ときの 形(かたち)を 打(う)とう。`, b, 't' + a); },
     () => { const [a, b] = pick(PL), ng = [...new Set([a + 's', a + 'es', a.replace(/y$/, 'ies'), a.replace(/fe?$/, 'ves')])].filter(x => x !== b && x !== a); return ch(`${big(a)} の 複数形(ふくすうけい)は？`, [b, ...shuffle(ng).slice(0, 2)], b, 'c' + a); },
     () => { const [a, b] = pick(PL), n = pick(['two', 'three', 'many', 'some']); return fillQ(`I see ${n} ( ).`, [a, b], b); },
     () => { const [a, b] = pick(PL); return fillQ(`I see one ( ).`, [a, b], a); },
-  ], `2つより 多(おお)い ときは、名詞(めいし)（ものの 名前(なまえ)）に ${big('s')} を つけるよ。この 形(かたち)が ${big('複数形(ふくすうけい)')}。<br>${big('one book → two books')}`,
+  ], `2つ以上(いじょう)の ときは、名詞(めいし)（ものの 名前(なまえ)）に ${big('s')} を つけるよ。この 形(かたち)が ${big('複数形(ふくすうけい)')}。<br>${big('one book → two books')}`,
     `s の つけ方(かた)<br>・s・x・ch・sh で おわる → es：${big('boxes　dishes')}<br>・「a i u e o で ない 字(じ)＋y」→ ies：${big('city → cities')}<br>・f・fe で おわる → ves：${big('knife → knives')}`,
     `とくべつな 形(かたち)も あるよ。<br>${big('child → children　man → men　woman → women　foot → feet　tooth → teeth')}<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
@@ -245,7 +245,7 @@
     () => { const k = rand(0, 1), [t, p] = pick(k ? T2.filter(x => /^some/.test(x[0])) : T1), ok = k ? "aren't" : "isn't"; return fillQ(`There ( ) ${t.replace('some', 'any')} ${p}.`, ["isn't", "aren't", "don't"], ok, '（「〜は ありません」の 文(ぶん)）'); },
     () => { const [t, p] = pick(T1), n = t.replace(/^an? /, ''), ok = `There is ${t} ${p}.`; return ch(`「〜が あります」の 文(ぶん)として 正(ただ)しいのは？`, [ok, `There are ${t} ${p}.`, `There ${n} is ${p}.`], ok, 'o' + t, true); },
   ], `「〜が あります・います」は ${big('There is 〜.')}<br>${big('There is a book on the desk.')}（つくえの 上(うえ)に 本(ほん)が あります。）`,
-    `2つより 多(おお)い ときは ${big('There are 〜.')}<br>${big('There are two books on the desk.')}`,
+    `2つ以上(いじょう)の ときは ${big('There are 〜.')}<br>${big('There are two books on the desk.')}`,
     `たずねる ときは is・are を 前(まえ)に。<br>${big("Is there a park near here? — Yes, there is. / No, there isn't.")}<br>${CHOOSE}`);
 
   // ---- 16. 前置詞 ----

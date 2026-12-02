@@ -179,10 +179,13 @@
       const a = rand(20, 50), b = rand(20, 50); return { key: `c${a}.${b}`, text: `${a}秒(びょう)と ${b}秒(びょう)を あわせると 何分(なんぷん) 何秒(なんびょう)？`, boxes: ['{分|ふん}', '{秒|びょう}'], answer: [Math.floor((a + b) / 60), (a + b) % 60], steps: [`${a} ＋ ${b} ＝ ${a + b}秒(びょう)`, `60秒(びょう) ＝ 1分(ぷん)`] }; },
       `${big('1分(ぷん) ＝ 60秒(びょう)')}<br>80秒(びょう)は 60秒(びょう)と 20秒(びょう)だから、1分(ぷん) 20秒(びょう)。`, `2つの はこが ある ときは、分(ふん)と 秒(びょう)を べつべつに いれよう。<br>${ENTER}`],
   ]);
-  const seiji = n => { const s = '正'.repeat(Math.floor(n / 5)), r = ['', '一', 'T', '下', '止'][n % 5]; return `<span style="font-size:1.6em;letter-spacing:.15em"><i class="nf">${s}</i>${r === 'T' ? '<i class="nf">丅</i>' : r ? `<i class="nf">${r}</i>` : ''}</span>`; };
+  // 2026年12月3日：「正」を 書き順の とおりに 線で かく（前は 3画を「下」、4画を「止」で 代用して いた。形が ちがう）
+  const SEI = ['M3 4H21', 'M12 4V20', 'M12 12H19', 'M6 11V20', 'M3 20H21'];   // 正の 5画（書き順）
+  const seiOne = k => `<svg viewBox="0 0 24 24" width="1.6em" height="1.6em" style="vertical-align:-.35em;margin-right:.15em" role="img" aria-label="正の ${k}画"><path d="${SEI.slice(0, k).join(' ')}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>`;
+  const seiji = n => `<span style="white-space:nowrap">${Array(Math.floor(n / 5)).fill(seiOne(5)).join('')}${n % 5 ? seiOne(n % 5) : ''}</span>`;
   add('m14', 'm14-a155', 3, [
     ['正(せい)の 字(じ)で 数(かぞ)える・表(ひょう)に まとめる', () => { const k = rand(0, 1);
-      if (k === 0) { const n = rand(6, 23); if (n % 5 === 2) return null; return q(`${seiji(n)}<br>正(せい)の 字(じ)で 数(かぞ)えました。いくつ？`, n, [`正(せい) 1つで 5`, `5 × ${Math.floor(n / 5)} ＋ ${n % 5} ＝ ${n}`], 'a' + n); }
+      if (k === 0) { const n = rand(6, 23); return q(`${seiji(n)}<br>正(せい)の 字(じ)で 数(かぞ)えました。いくつ？`, n, [`正(せい) 1つで 5`, `5 × ${Math.floor(n / 5)} ＋ ${n % 5} ＝ ${n}`], 'a' + n); }
       const names = shuffle(['りんご', 'みかん', 'いちご', 'バナナ']).slice(0, 3), v = names.map(() => rand(3, 12)), i = rand(0, 3);
       if (i === 3) return q(`すきな くだものを しらべました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}ぜんぶで 何人(なんにん)？`, v[0] + v[1] + v[2], [`${v.join(' ＋ ')} ＝ ${v[0] + v[1] + v[2]}`], `c${names}${v}`);
       return q(`すきな くだものを しらべました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}${names[i]}は 何人(なんにん)？`, v[i], [`正(せい) 1つで 5`], `b${names}${v}${i}`); },
