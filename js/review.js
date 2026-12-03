@@ -5,13 +5,15 @@ const Review = (() => {
   const RECENT = 30;   // 最近の何回から、まちがえた問題を探すか（仮）
   const stem = t => t.split('<br><span class="ch">')[0];   // えらぶ問題は番号の順がかわるので、問いの部分でくらべる
   const realUnits = sid => SUBJECTS.flatMap(s => s.series).find(s => s.id === sid).units.filter(u => !UNITS[u].extra);
+  // 2026年12月3日（Codexの 点検 第22回）：まとめの 問題に 元の 単元（src）を つける。まとめで まちがえた 問題も 苦手まとめに 入る
+  const mk = u => UNITS[u].make(new Set()).map(q => ({ ...q, src: q.src || u }));
   const fill = (qs, more, n = 10) => { const seen = new Set(qs.map(q => stem(q.text))); more.forEach(q => { if (qs.length < n && !seen.has(stem(q.text))) { qs.push(q); seen.add(stem(q.text)); } }); return qs; };
 
   // まだ直っていない、まちがえた問題：{問いの文 → 単元}
   function wrongOf(sid, history) {
     const us = new Set(realUnits(sid)), mine = new Set([...us, `weak-${sid}`, `all-${sid}`]), out = new Map();
-    // まとめの回で正解したら「直った」にする。まとめの回のまちがいは、元の単元がわからないので足さない
-    history.filter(a => mine.has(a.unit) && !a.invalid).slice(-RECENT).forEach(a => a.questions.forEach(q => { const t = stem(q.text); if (q.ok) out.delete(t); else if (us.has(a.unit)) out.set(t, a.unit); }));
+    // まとめの回で正解したら「直った」にする。まとめの回のまちがいは、問題に のこした 元の 単元（src）で 足す
+    history.filter(a => mine.has(a.unit) && !a.invalid).slice(-RECENT).forEach(a => a.questions.forEach(q => { const t = stem(q.text); if (q.ok) out.delete(t); else if (us.has(a.unit)) out.set(t, a.unit); else if (q.src && us.has(q.src)) out.set(t, q.src); }));
     return out;
   }
   const weakOf = (sid, history) => { const us = new Set(realUnits(sid)); return Rules.weakUnits(history).filter(w => us.has(w.unit)).map(w => w.unit); };
@@ -22,19 +24,19 @@ const Review = (() => {
     const hist = Store.attemptsOf(me.id), wrong = wrongOf(sid, hist), weak = weakOf(sid, hist), qs = [];
     // 問題の数が決まっている単元（漢検など）は、まちがえた問題そのものをもう一度出す
     [...new Set(wrong.values())].filter(u => UNITS[u].subject === 'kanken').slice(0, 6).forEach(u => {
-      for (let i = 0; i < 12 && qs.length < 10; i++) fill(qs, UNITS[u].make(new Set()).filter(q => wrong.has(stem(q.text)) && wrong.get(stem(q.text)) === u));
+      for (let i = 0; i < 12 && qs.length < 10; i++) fill(qs, mk(u).filter(q => wrong.has(stem(q.text)) && wrong.get(stem(q.text)) === u));
     });
     // のこりは、苦手な単元 → まちがえたことのある単元 の順に、新しい問題で
     const from = [...new Set([...weak, ...wrong.values()])];
-    for (let i = 0; i < 8 && qs.length < 10 && from.length; i++) fill(qs, UNITS[from[i % from.length]].make(new Set()).slice(0, Math.max(3, Math.ceil(10 / from.length))));
+    for (let i = 0; i < 8 && qs.length < 10 && from.length; i++) fill(qs, mk(from[i % from.length]).slice(0, Math.max(3, Math.ceil(10 / from.length))));
     const all = realUnits(sid);
-    for (let i = 0; qs.length < 10 && i < 12; i++) fill(qs, UNITS[all[i % all.length]].make(new Set()));
+    for (let i = 0; qs.length < 10 && i < 12; i++) fill(qs, mk(all[i % all.length]));
     return shuffle(qs).slice(0, 10);
   }
   function makeAll(sid, n = 10) {
     const units = shuffle(realUnits(sid)).slice(0, 10);
     for (let t = 0; ; t++) {
-      const sets = units.map(u => shuffle(UNITS[u].make(new Set()))), qs = [];
+      const sets = units.map(u => shuffle(mk(u))), qs = [];
       for (let i = 0; qs.length < n && i < 10; i++) sets.forEach(s => { if (s[i]) fill(qs, [s[i]], n); });
       const c = {}; qs.forEach(q => { const k = q.answer.join('/'); c[k] = (c[k] || 0) + 1; });
       if (t >= 8 || Math.max(...Object.values(c)) <= Math.ceil(n * 0.6)) return shuffle(qs).slice(0, n);
@@ -83,7 +85,7 @@ const Review = (() => {
   // from の 単元から k問 got に 足す（got の 先頭に いままでの 問題を 入れておくと、同じ 問題が 出ない）
   const pick = (from, k, got) => {
     const want = got.length + k, keep = from.some(u => UNITS[u].keep), mix = a => keep ? a : shuffle(a);
-    for (let i = 0; from.length && got.length < want && i < k * 3; i++) fill(got, mix(UNITS[from[i % from.length]].make(new Set())).slice(0, Math.max(2, Math.ceil(k / from.length))), want);
+    for (let i = 0; from.length && got.length < want && i < k * 3; i++) fill(got, mix(mk(from[i % from.length])).slice(0, Math.max(2, Math.ceil(k / from.length))), want);
   };
   function makeExam(sid) {
     const us = realUnits(sid), out = [];
