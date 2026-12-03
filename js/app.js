@@ -286,6 +286,20 @@ SUBJECTS.forEach(s => s.series.forEach(se => se.units.forEach(u => {
   const U = UNITS[u]; if (!U || U.base) return; U.base = U.name;
   if (U.extra) U.name = `${U.name}【${se.name}】`; else if (s.id === 'kanken') U.name = `${se.name} ${U.name}`;
 })));
+// 2026年12月3日（点検の 追記）：英単語の 単元の 番号（①②…）を、シリーズの 中で 出る じゅんに ふり直す（作った じゅんの ままだと ⑦の 次が ㊽ などに なって いた）
+(() => {
+  const C = n => n <= 20 ? String.fromCharCode(0x2460 + n - 1) : n <= 35 ? String.fromCharCode(0x3251 + n - 21) : n <= 50 ? String.fromCharCode(0x32B1 + n - 36) : `(${n})`;
+  const NUM = /[①-⑳㉑-㉟㊱-㊿]|\(\d+\)/;
+  ['x3w', 'x3p2', 'x3g2'].forEach(sid => {
+    const se = SUBJECTS.flatMap(s => s.series).find(s => s.id === sid); if (!se) return;
+    const us = se.units.filter(u => UNITS[u] && !UNITS[u].extra).map((u, i) => [u, i]).sort((a, b) => unitGradeDefault(a[0]) - unitGradeDefault(b[0]) || a[1] - b[1]).map(x => x[0]);
+    const cnt = {};
+    us.forEach(u => { const U = UNITS[u], m = U.name.match(NUM); if (!m) return; const key = U.name.slice(0, m.index); cnt[key] = (cnt[key] || 0) + 1;
+      const nm = U.name.slice(0, m.index) + C(cnt[key]) + U.name.slice(m.index + m[0].length); U.name = nm; if (U.base) U.base = U.base.replace(NUM, C(cnt[key])); });
+  });
+  // 小学校と 中学で 同じ 名前の 単元
+  if (UNITS['nj3-6']) UNITS['nj3-6'].name += '（{中|ちゅう}2）'; if (UNITS['x1j-6']) UNITS['x1j-6'].name += '（{中学|ちゅうがく}）';
+})();
 // それでも 同じ 名前が のこる 単元（社会の「関東」など）は、後ろに（シリーズの 名前）を つける
 (() => { const n = {}; Object.values(UNITS).forEach(U => n[U.name] = (n[U.name] || 0) + 1);
   SUBJECTS.forEach(s => s.series.forEach(se => se.units.forEach(u => { const U = UNITS[u]; if (U && n[U.name] > 1) U.name = `${U.name}（${se.name}）`; }))); })();
@@ -1261,7 +1275,7 @@ function showTeacher(tab) {
       Object.keys(UNITS).forEach(u => { const st = Rules.unitState(h, u); if (st.failStreak >= 2) rows.push([c, st.last.day, UNITS[u].name, `同じ単元で${st.failStreak}回続けて合格ラインに届かない（つまずき）`, h.filter(a => a.unit === u && !a.invalid).slice(-st.failStreak)]); });
     });
     body = `<h3>注意（最近14日）</h3>
-      <p class="note">罰ではなく、声をかけるために使う。子どもの画面には出さない。「中身を見る」で、その回の10問（最初の答え・正しい答え・かかった時間）が見られます。</p>
+      <p class="note">罰ではなく、声をかけるために使う。子どもの画面には出さない。「中身を見る」で、その回の問題（最初の答え・正しい答え・かかった時間）が見られます。</p>
       <table class="list"><tr><th>子ども</th><th>日</th><th>単元</th><th>内容</th></tr>${rows.map(([c, d, u, t, as]) => `<tr><td>${esc(c.name)}</td><td>${d.replace(/-/g, '/')}</td><td>${R(u)}</td>
         <td><span class="flag">！</span> ${esc(t)}</td></tr>
         <tr class="drow"><td colspan="4"><details class="detail"><summary>中身を見る</summary>${as.map((a, i) => attemptDetail(a, as.length > 1 ? `${i + 1}回目` : '')).join('')}</details></td></tr>`).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>
@@ -1414,7 +1428,7 @@ function reportHTML(childId, month) {
     <h3>1回ごとの記録</h3>
     <table class="list"><tr><th>日時</th><th>単元</th><th>点数</th><th></th></tr>
       ${A.slice().reverse().map(a => `<tr><td>${a.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${Furigana.render(UNITS[a.unit].name, 'none')}</td><td>${a.score}/${a.total}</td>
-      <td><details><summary>10問を見る</summary><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansText(a.unit, q.first, q.boxes)}</td><td>正しい答え：${ansText(a.unit, q.correct, q.boxes)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></details></td></tr>`).join('') || '<tr><td colspan="4">この月の記録はありません</td></tr>'}
+      <td><details><summary>${a.questions.length}問を見る</summary><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansText(a.unit, q.first, q.boxes)}</td><td>正しい答え：${ansText(a.unit, q.correct, q.boxes)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></details></td></tr>`).join('') || '<tr><td colspan="4">この月の記録はありません</td></tr>'}
     </table>`;
 }
 function bindReport(childId) { const s = $('#mon'); if (s) s.onchange = () => { $('#rep').innerHTML = reportHTML(childId, s.value); bindReport(childId); }; }

@@ -348,7 +348,8 @@
     const dropS = newSeries(soc, 'x1d', '{県|けん}を {地図|ちず}に {置|お}く');
     const DROPL = ['{県|けん}の ピース（{形|かたち}）を マウスで つかんで、{地図|ちず}の その {県|けん}の {上|うえ}まで はこんで はなそう。', '{形|かたち}と {名前|なまえ}を ヒントに しよう。{海|うみ}に {面|めん}して いるか、となりに どの {県|けん}が あるかも {考|かんが}えよう。{地図|ちず}の {外|そと}で はなしたら、もう{一度|いちど} できるよ。'];
     const shapeTip = `<b>{形|かたち}を {見|み}るときの コツ</b><br>・{海|うみ}に {面|めん}した がわ（でこぼこした {線|せん}）は どっちかな。<br>・{細長|ほそなが}い？ まるい？ {島|しま}が ついている？<br>・ピースは {地図|ちず}と {同|おな}じ {向|む}きだよ（{回|まわ}して いないよ）。<br>{形|かたち}の とくちょうを 1つ {見|み}つけてから はこぼう。`;
-    AREAS.forEach((ar, i) => add('x1', dropS, `x1d-${i + 1}`, KEN[i][0], '都道府県【地方編】', tenOf(codes(ar).map(c => dropQ(ar, c))), withPages(DROPL, [areaPages(i)[0], shapeTip])));
+    // 2026年12月3日（点検の 追記）：地方の 県は 7〜9つ なので、1回の 問題数を 県の 数に（同じ 県が 2回 出ない）
+    AREAS.forEach((ar, i) => add('x1', dropS, `x1d-${i + 1}`, KEN[i][0], '都道府県【地方編】', (p => () => shuffle(p.slice(0, 10)))(codes(ar).map(c => dropQ(ar, c))), withPages(DROPL, [areaPages(i)[0], shapeTip])));
     add('x1', dropS, 'x1d-7', '{全国|ぜんこく}まとめ', '都道府県【地方編】', tenOf(codes([1, 47]).map(c => dropQ(null, c))), withPages(DROPL, [allPages[0], shapeTip]));
   }
 
