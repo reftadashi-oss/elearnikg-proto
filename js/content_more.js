@@ -558,7 +558,10 @@
       document.removeEventListener('keydown', hit, true); Snd.tapping = false;
       const want = onsets(q.p).map(b => b * beat), used = taps.filter(t => t > -TAP_TOL);
       const ok = used.length === want.length && want.every((w, i) => Math.abs(used[i] - w) <= TAP_TOL);
-      if (msg) msg.textContent = ok ? 'ぴったり！' : `ざんねん（うった かず ${used.length}／${want.length}）`;
+      // 2026年12月3日（Codexの 点検 第15回）：回数が 合って いる ときは、ずれた 拍を 出す
+      const bad = used.length === want.length ? want.findIndex((w, i) => Math.abs(used[i] - w) > TAP_TOL) : -1;
+      const where = i => { const b = want[i] / beat; return `${Math.floor(b) + 1}拍目${b % 1 ? 'の うら' : ''}`; };
+      if (msg) msg.textContent = ok ? 'ぴったり！' : bad >= 0 ? `ざんねん。うった かずは 合って いるよ。${where(bad)}が 少し ${used[bad] < want[bad] ? 'はやかった' : 'おそかった'}よ` : `ざんねん（うった かず ${used.length}／${want.length}）`;
       setTimeout(() => { const el = document.querySelector('.ans'); if (!el) return; el.dataset.raw = el.value = String(ok ? q.code : 0); document.getElementById('ok').click(); }, 900);
     }, (0.1 + 8 * beat + 0.4) * 1000);
   };
