@@ -1071,16 +1071,18 @@ function grade() {
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
 
+// 分数の 答えで、大きさは 同じだが 約分が たりない とき（点検 第53回：「もう 一度 約分できるよ」と 出す）
+const notReduced = (q, ans) => q.boxes.length === 2 && q.answer.length === 2 && ans.length === 2 && [...ans, ...q.answer].every(x => /^\d+$/.test(String(x).trim())) && +ans[1] > 0 && +ans[0] * +q.answer[1] === +ans[1] * +q.answer[0] && +ans[1] !== +q.answer[1];
 // 合格ラインをこえたとき：まちがえた問題をその場で直し、満点になるまで
 function startFix() { cur.fix = cur.answers.map((a, k) => a.ok ? -1 : k).filter(k => k >= 0); cur.tries = 0; showFix(); }
 function showFix(wrong) {
   if (!cur.fix.length) { Store.save(); return showResult(); }
   const k = cur.fix[0], a = cur.answers[k], q = cur.qs[k]; cur.redraw = () => showFix();
   app().innerHTML = unitHeader() + `<main class="center"><p>${R('なおそう')}（${R('のこり')} ${cur.fix.length}）</p>${cur.tries >= 2 ? `<p class="hint fixans">${R('こたえ')}：${q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(cur.unit.id, q.answer.map(String), q.boxes)}</p>` : ''}${questionHTML(q)}
-    <p class="msg" id="fmsg">${wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p></main>`;
+    <p class="msg" id="fmsg">${wrong === 'reduce' ? R('おしい！ 大きさは あって いるよ。もう {一度|いちど} {約分|やくぶん}できるよ') : wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p></main>`;
   bindInput(q, ans => {
     if (isRight(q, ans)) { a.fixed = true; cur.fix.shift(); cur.tries = 0; showFix(); }
-    else { cur.tries++; showFix(true); }
+    else { cur.tries++; showFix(notReduced(q, ans) ? 'reduce' : true); }
   });
 }
 
