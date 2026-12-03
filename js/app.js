@@ -5,6 +5,12 @@ const app = () => $('#app');
 let me = null;            // ログインしている人
 let viewMode = 'all';     // ふりがなの決まり：子どもの学年／'all'／'none'
 const R = t => Furigana.render(t, viewMode);
+// 2026年12月3日 ユーザー：教室で ログインしてからの 時間を カウントアップで 見せる（カウントダウンは しない）。SWAP_MIN 分で 交代の めやすを 出す（とちゅうで 止めない）。20分は 仮
+const SWAP_MIN = 20;
+setInterval(() => { const el = document.getElementById('clock'), t0 = +sessionStorage.getItem('loginAt'); if (!el || !t0) return;
+  const sec = Math.floor((Date.now() - t0) / 1000), m = Math.floor(sec / 60), swap = m >= SWAP_MIN;
+  el.textContent = `⏱ ${m}:${String(sec % 60).padStart(2, '0')}`; el.classList.toggle('swap', swap);
+  const tip = document.getElementById('swaptip'); if (tip) tip.hidden = !swap; }, 1000);
 const IDLE_MIN = 10;      // しばらくさわらないと自動でログアウト（仮：10分）
 let idleTimer = null;
 // マネーラボの画面（子ども）は 30秒 さわらないと ログアウト（マネーラボ仕様書 8-1 の「共通」）。ほかの画面は IDLE_MIN 分
@@ -14,7 +20,7 @@ const idleMs = () => me && me.role === 'child' && document.querySelector('main.m
 function touch() { clearTimeout(idleTimer); if (me && me.role !== 'teacher' && !me.test && !me.noIdle) idleTimer = setTimeout(() => { if (typeof glossClose === 'function') glossClose(); logout(); alert('しばらく つかわなかったので、ログアウトしました'); }, idleMs()); }
 ['click', 'keydown', 'wheel', 'touchstart'].forEach(e => document.addEventListener(e, touch, { passive: true }));
 
-function logout() { me = null; testBack = null; sessionStorage.removeItem('me'); bodyClass(); showLogin(); }
+function logout() { sessionStorage.removeItem('loginAt'); me = null; testBack = null; sessionStorage.removeItem('me'); bodyClass(); showLogin(); }
 // テスト用の アカウント（me.test）：子どもの 画面と 先生の 画面を、ログインし直さずに 行き来できる（2026年11月15日 社長。試作品だけ）
 let testBack = null;
 function testToTeacher() { testBack = me.id; me = Store.get().users.find(u => u.role === 'teacher'); route(); }
@@ -51,7 +57,7 @@ function showLogin(msg = '') {
     if (!u || !pw) { $(u ? '#p' : '#u').focus(); return; }
     $('#go').disabled = true;   // 二度 おし しない（入る まで 押せない 色）
     const r = await Store.login(u, pw);
-    if (r.ok) { me = r.user; sessionStorage.setItem('me', me.id); touch(); route(); }
+    if (r.ok) { me = r.user; sessionStorage.setItem('me', me.id); sessionStorage.setItem('loginAt', Date.now()); touch(); route(); }
     else if (r.locked) showLogin(R('ロックされました。{先生|せんせい}に {言|い}ってね。'));
     else showLogin(R('ユーザー{名|めい}か パスワードが ちがいます') + (r.left ? R(`（あと${r.left}{回|かい}）`) : ''));
   };
@@ -105,6 +111,7 @@ let parentKid = null;
 function header(extra = '', ruto = false) {
   // 親戚の 子は 年長・年少なので、学年（1ねん）の かわりに label（ねんちょう など）を 出す。内容は 1年生
   return `<header><span>${me.ruby ? R(me.ruby) : esc(me.name)}（${me.label ? R(me.label) : Furigana.gradeLabel(me.grade, me.grade)}）</span>
+    ${me.role === 'child' ? `<span class="clock" id="clock">⏱ 0:00</span><span class="swaptip" id="swaptip" hidden>${R('そろそろ {交代|こうたい}の {時間|じかん}。いまの {単元|たんげん}が おわったら {交代|こうたい}しよう')}</span>` : ''}
     ${ruto ? `<span class="ruto">${R('{普通預金|ふつうよきん}')}：<b>${Store.balance(me.id).toLocaleString()}</b> ルト</span>` : ''}<button class="hmenu" onclick="this.parentNode.classList.toggle('open')">≡ ${R('メニュー')}</button><span class="hbtns">${extra}
     ${me.test ? `<button onclick="testToTeacher()">${R('{先生|せんせい}の {画面|がめん}へ')}</button>` : isGuest(me) ? `<button onclick="guestToTeacher()">${R('{先生|せんせい}の {画面|がめん}で {記録|きろく}を {見|み}る')}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>`;
 }
