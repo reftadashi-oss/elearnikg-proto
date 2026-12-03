@@ -25,15 +25,16 @@ const MSYM = (() => {
   M.rep = M.repStart + ' ' + M.repEnd;
   M.G = G; // 五線の 図の 中で 使う（content_more.js の staff）
   // 楽譜の 図。hl に 名前を わたすと、その ところだけ 色を かえる（「楽譜の ことば」の 問題で 使う）
+  // 第31回点検：4分の4拍子なので 2小節目も 4拍に（前は 3拍だった）
   M.score = (hl, w = 300) => {
     const H = '#f76707', c = k => (k === hl ? H : C);
     const ys = [30, 40, 50, 60, 70];
     const lines = ys.map(y => `<line x1="6" x2="292" y1="${y}" y2="${y}" stroke="${c('五線')}" stroke-width="${hl === '五線' ? 2.4 : 1.2}"/>`).join('');
     const clef = hl === 'ヘ音記号' ? F(c('ヘ音記号'), 'translate(12 21)') : G(c('ト音記号'), 'translate(6 5)');
     const time = `<text x="64" y="49" font-size="21" font-weight="bold" text-anchor="middle" font-family="serif" fill="${c('拍子記号')}">4</text><text x="64" y="69" font-size="21" font-weight="bold" text-anchor="middle" font-family="serif" fill="${c('拍子記号')}">4</text>`;
-    const notes = [[95, 55], [120, 50], [145, 45], [170, 50], [205, 55], [230, 60]].map(([x, y]) => q(x, y, C)).join('');
+    const notes = [[95, 55], [120, 50], [145, 45], [170, 50], [200, 55], [222, 60], [266, 50]].map(([x, y]) => q(x, y, C)).join('');
     const bar = `<line x1="190" x2="190" y1="30" y2="70" stroke="${c('小節線')}" stroke-width="${hl === '小節線' ? 3 : 1.6}"/>`;
-    const ledger = q(257, 80, C) + `<line x1="${hl === '加線' ? 239 : 247}" x2="${hl === '加線' ? 275 : 267}" y1="80" y2="80" stroke="${c('加線')}" stroke-width="${hl === '加線' ? 3.2 : 1.4}"/>`;
+    const ledger = q(244, 80, C) + `<line x1="${hl === '加線' ? 226 : 234}" x2="${hl === '加線' ? 262 : 254}" y1="80" y2="80" stroke="${c('加線')}" stroke-width="${hl === '加線' ? 3.2 : 1.4}"/>`;
     const fin = `<line x1="282" x2="282" y1="30" y2="70" stroke="${c('終止線')}" stroke-width="${hl === '終止線' ? 2.4 : 1.4}"/><rect x="286" y="30" width="5" height="40" fill="${c('終止線')}"/>`;
     return `<svg viewBox="0 0 300 92" style="width:${w}px;max-width:100%;display:inline-block;vertical-align:middle" role="img" aria-label="楽譜">${lines}${clef}${time}${notes}${bar}${ledger}${fin}</svg>`;
   };
