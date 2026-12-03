@@ -13,7 +13,21 @@ const ICO = (() => { const sv = (d, fill) => `<svg class="ico" viewBox="0 0 24 2
     cal: sv('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
     star: sv('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" fill="#e8b23a" stroke="#c99320"/>'),
     phones: sv('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
-    check: sv('<path d="M5 12.5l4.5 4.5L19 7"/>') }; })();
+    check: sv('<path d="M5 12.5l4.5 4.5L19 7"/>'),
+    lock: sv('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    back: sv('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>') }; })();
+// 2026年12月3日 UI 段階2：教科ごとの しるし（形と 色を 固定。色は 役割の 色だけ：緑＝ことば、青＝算数・理科・パソコン、こい緑＝そのほか）
+const SUBJ_ICO = (() => { const t = (ch, shape) => `<svg class="ico sico" viewBox="0 0 24 24" aria-hidden="true">${shape}<text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff" font-family="sans-serif">${ch}</text></svg>`;
+  const ln = d => `<svg class="ico sico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return { x7: t('あ', '<circle cx="12" cy="12" r="10" fill="currentColor"/>'), kanken: t('漢', '<rect x="2" y="2" width="20" height="20" rx="4" fill="currentColor"/>'),
+    x6: ln('<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'), x5: ln('<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'),
+    math: ln('<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M17 4v6M14 7h6"/>'),
+    sci: ln('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>'),
+    x0: ln('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>'),
+    x1: ln('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+    x2: ln('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+    x3: ln('<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 13l2.5-6 2.5 6M10.5 11h3"/>'),
+    x4: ln('<path d="M12 3l6 4 1.5 14h-15L6 7z"/>') }; })();
 // 2026年12月3日 ユーザー：教室で ログインしてからの 時間を カウントアップで 見せる（カウントダウンは しない）。SWAP_MIN 分で 交代の めやすを 出す（とちゅうで 止めない）。20分は 仮
 const SWAP_MIN = 20;
 setInterval(() => { const el = document.getElementById('clock'), t0 = +sessionStorage.getItem('loginAt'); if (!el || !t0) return;
@@ -390,7 +404,7 @@ function showTop() {
   const hist = Store.attemptsOf(me.id);
   const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
-    const tag = st.finished ? R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
+    const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
     return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける ▶' : 'はじめる ▶')}</span>` : ''}</button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
@@ -473,7 +487,7 @@ function roadClear(kid, sid) {
 // タブレットでも 使えるように、カードを おして えらび → 置きたい ところを おす、でも 動かせる
 const PLAN_COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const gName = g => g > 6 ? `中${g - 6}` : `${g}年`;
-let planPick = null, planSubj = 'math', planStartG = 0;   // planStartG：学年の スタートを 決める モード（0＝ふつう）
+let planPick = null, planSubj = 'math', planStartG = 0, planView = 'table', planFlowSer = null, planPeek = null;   // planView：'table'＝表、'flow'＝フローチャート（2026年12月3日 ユーザー：A＋B）   // planStartG：学年の スタートを 決める モード（0＝ふつう）
 function planSetStart(g, sid, u) {
   const S = Store.get(); S.startDef = S.startDef || {}; S.startDef[g] = S.startDef[g] || {};
   if (u === undefined) delete S.startDef[g][sid]; else S.startDef[g][sid] = u;
@@ -515,7 +529,8 @@ function planHTML() {
     <p class="plantools">さがす <input id="planq" value="${esc(planQ)}" placeholder="単元の 名前（Enter）" style="width:12em" onchange="planQ=this.value;showTeacher('plan')">${q ? ` <button class="mini" onclick="planQ='';showTeacher('plan')">けす</button>` : ''}
       <button class="mini" onclick="planOpen=new Set(${JSON.stringify(sers.map(se => se.id)).replace(/"/g, "'")});showTeacher('plan')">ぜんぶ ひらく</button> <button class="mini" onclick="planOpen=new Set();showTeacher('plan')">ぜんぶ とじる</button>
       <span class="note">シリーズの 名前を おすと、ひらく／とじる</span></p>
-    <div class="planwrap"><table class="plan"><thead><tr><th>シリーズ</th>${PLAN_COLS.map((g, i) => `<th>${colName(g)}<br><small>${cntAll[i]}単元</small></th>`).join('')}</tr></thead>
+    <p class="plantools">見せ方：<button class="mini ${planView === 'table' ? 'primary' : ''}" onclick="planView='table';showTeacher('plan')">表</button><button class="mini ${planView === 'flow' ? 'primary' : ''}" onclick="planView='flow';showTeacher('plan')">フローチャート</button></p>
+    ${planView === 'flow' ? planFlowHTML(sers, colName, pk, nm, hit) : `<div class="planwrap"><table class="plan"><thead><tr><th>シリーズ</th>${PLAN_COLS.map((g, i) => `<th>${colName(g)}<br><small>${cntAll[i]}単元</small></th>`).join('')}</tr></thead>
     ${sers.map(se => { const P = planOf(se), changed = !!(Store.get().plan || {})[se.id];
       const sp = planStartG ? startOf(planStartG, se) : -1, sSet = planStartG && se.id in ((Store.get().startDef || {})[planStartG] || {});
       const open = planOpen.has(se.id) || P.some(x => hit(x.u)) || (pk && UNITS[pk].series === se.id);
@@ -526,16 +541,35 @@ function planHTML() {
         return `<td class="pcell" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
         ${L.map(x => `<div class="pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${P.indexOf(x) === sp ? 'startc' : ''} ${sp >= 0 && P.indexOf(x) < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
           ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? ICO.flag + ' ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
-    </table></div>
+    </table></div>`}
     ${pk && !planStartG ? (() => { const P = planOf(seriesById(UNITS[pk].series)), x = P.find(y => y.u === pk), i = P.indexOf(x);
       return `<div class="planbar"><b>${i + 1}. ${esc(nm(pk))}</b>（いま ${gName(x.g)}）
         <button ${x.g <= 1 ? 'disabled' : ''} onclick="planNudge('g',-1)">◀ 前の 学年へ</button><button ${x.g >= 9 ? 'disabled' : ''} onclick="planNudge('g',1)">後の 学年へ ▶</button>
         <button ${i <= 0 || P[i - 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',-1)">▲ 先に</button><button ${i >= P.length - 1 || P[i + 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',1)">▼ 後に</button>
-        <button onclick="planPick=null;showTeacher('plan')">えらぶのを やめる</button></div>`; })() : ''}
+        <button onclick="planPeek=planPeek===planPick?null:planPick;showTeacher('plan')">問題の 例を 見る</button>
+        <button onclick="planPick=null;showTeacher('plan')">えらぶのを やめる</button>${planPeek === pk ? planPeekHTML(pk) : ''}</div>`; })() : ''}
     <p class="note">色が ついた カード・数＝はじめの 学年から 動かした 単元。動かしても、子どもの 合格の 記録は 消えません（もう 合格した 単元は「おわった」の まま）。</p>
     ${log.length ? `<h3>さいきんの 変更</h3><table class="list">${log.map(l => { const b = users.find(u => u.id === l.by); return `<tr><td>${l.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(b ? b.name : '')}</td><td>${esc(l.what)}</td></tr>`; }).join('')}</table>` : ''}`;
 }
 let planQ = '', planOpen = new Set();   // さがす ことば・ひらいて いる シリーズ
+// フローチャート（2026年12月3日 ユーザー「A＋B」）：1つの シリーズを、学年の 帯ごとに 箱と 矢印で 見せる。
+// 箱を おして えらぶ → 下の ボタンで 動かす／ほかの 箱や 学年の 帯へ ドラッグ（表と 同じ planMove を 使う。データの 形は かえない）
+function planFlowHTML(sers, colName, pk, nm, hit) {
+  const se = sers.find(x => x.id === planFlowSer) || (pk && sers.find(x => x.id === UNITS[pk].series)) || sers[0], P = planOf(se);
+  const sp = planStartG ? startOf(planStartG, se) : -1, gs = PLAN_COLS.filter(g => g <= Math.max(6, ...P.map(x => x.g)));
+  const node = x => { const i = P.indexOf(x); return `<div class="fnode pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${i === sp ? 'startc' : ''} ${sp >= 0 && i < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
+    ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${x.g},'${x.u}')"><span class="fno">${i + 1}</span>${i === sp ? ICO.flag + ' ' : ''}${esc(nm(x.u))}</div>`; };
+  return `<p class="plantools">シリーズ：<select onchange="planFlowSer=this.value;planPick=null;showTeacher('plan')">${sers.map(x => `<option value="${x.id}" ${x === se ? 'selected' : ''}>${esc(plainName(x.name))}（${planOf(x).length}）</option>`).join('')}</select>
+    <span class="note">矢印の じゅんに ひらきます。箱を ほかの 箱の 上に ドラッグすると その 前へ、学年の 帯に ドラッグすると その 学年の おわりへ 動きます。</span></p>
+    <div class="flow">${gs.map((g, k) => { const L = P.filter(x => x.g === g);
+      return `${k ? `<div class="fdown ${L.length ? '' : 'dim'}">↓</div>` : ''}<div class="flane ${L.length ? '' : 'empty'}" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
+        <div class="flg">${colName(g)}<small>${L.length}</small></div><div class="fnodes">${L.length ? L.map(node).join('<span class="farr">→</span>') : '<span class="note">（ここに おくと この 学年へ）</span>'}</div></div>`; }).join('')}</div>`;
+}
+// えらんだ 単元の 問題の 例（3問）。先生が 中身を たしかめる ため。記録は のこさない
+function planPeekHTML(u) {
+  let qs = []; try { qs = UNITS[u].make().slice(0, 3); } catch (e) { return '<p class="note">この 単元は 例を 出せません。</p>'; }
+  return `<ol class="peek">${qs.map(q => `<li>${Furigana.render(String(q.text || ''), 'none')}</li>`).join('')}</ol>`;
+}
 // えらんだ 単元を ボタンで 動かす：'g'＝学年（前・後）、'o'＝同じ 学年の 中の 順番（先・後）。動かした あとも えらんだ まま
 function planNudge(kind, d) {
   const u = planPick; if (!u || !UNITS[u]) return;
@@ -623,7 +657,7 @@ const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role
 function paceKid(kid) {
   const p = paceOf(kid); if (!p) return '';
   const msg = p.done >= p.total ? 'ぜんぶ おわったよ！ すごい！' : p.diff >= 0 ? 'いい ペース！ この ちょうしで いこう' : 'すこしずつ すすめて いこう。おうちでも できるよ';
-  return `<p class="soon pacekid">${ICO.cal} ${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}：{合格|ごうかく} ${p.done} / ${p.total}{単元|たんげん}　${msg}`)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
+  return `<div class="pacebig">${ICO.cal}<span>${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}`)}</span>${p.done < p.total ? `<b>${R('あと')} <em>${p.total - p.done}</em> ${R('{単元|たんげん}')}</b>` : ''}<small>${R(`{合格|ごうかく} ${p.done} / ${p.total}`)}</small></div><p class="soon pacekid">${R(msg)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
 }
 // 学年の 算数・国語が ぜんぶ おわったら「次の 学年へ」（2026年11月26日 ユーザー）。
 // 仕上げが まだ → 仕上げへ の ボタン。仕上げに 合格ずみ → 次の 学年の 算数・国語の さいしょの 単元へ（算数を 先に）
@@ -661,13 +695,13 @@ function roadSubject(s, hist, unitBtn) {
   const all = open.flatMap(vis).filter(u => !skip(u)), done = all.filter(u => cleared(hist, u)).length;
   const cnt = (d, n) => R(`{合格|ごうかく} ${d}／${n}{単元|たんげん}`);
   const old = se => vis(se).every(skip);   // ぜんぶ とばした シリーズ（前の 学年の 分）は、下に まとめて たたむ
-  const lockBtn = u => `<button class="unit lock" disabled><small>🔒 ${R('まだ')}</small><span class="nm">${R(UNITS[u].name)}</span></button>`;
+  const lockBtn = u => `<button class="unit lock" disabled><small>${ICO.lock} ${R('まだ')}</small><span class="nm">${R(UNITS[u].name)}</span></button>`;
   const road = se => {
     const us = vis(se), sk = us.filter(skip), d = us.filter(u => cleared(hist, u) && !skip(u)), nowU = us.filter(u => unitStep(u, hist) === 'now');
     const later = us.filter(u => unitStep(u, hist) === 'lock'), extras = se.units.filter(u => UNITS[u].extra && unitStep(u, hist) === 'now');
     return `<div class="series road"><h3>${R(se.name)} <small class="prog">${cnt(d.length, us.length - sk.length)}</small></h3>
       <div class="units path">
-        ${sk.length ? `<details class="donebox"><summary>⏪ ${R(`{前|まえ}の {単元|たんげん} ${sk.length}（やっても いいよ）`)}</summary><div class="units">${sk.map(u => unitBtn(u)).join('')}</div></details>` : ''}
+        ${sk.length ? `<details class="donebox"><summary>${ICO.back} ${R(`{前|まえ}の {単元|たんげん} ${sk.length}（やっても いいよ）`)}</summary><div class="units">${sk.map(u => unitBtn(u)).join('')}</div></details>` : ''}
         ${d.length ? `<details class="donebox"><summary>${ICO.check} ${R('おわった')} ${d.length}</summary><div class="units">${d.map(u => unitBtn(u)).join('')}</div></details>` : ''}
         ${nowU.map(u => unitBtn(u, 'いま')).join('')}${extras.map(u => unitBtn(u)).join('')}
         ${later.slice(0, 2).map(lockBtn).join('')}
@@ -675,9 +709,9 @@ function roadSubject(s, hist, unitBtn) {
         ${!nowU.length && !later.length && d.length ? `<span class="fin">${ICO.star} ${R(us.length < realUnits(se).length ? 'いまの {学年|がくねん}の ぶんは ぜんぶ {合格|ごうかく}！' : 'ぜんぶ {合格|ごうかく}！')}</span>` : ''}
       </div></div>`;
   };
-  return `<details><summary>${R(s.name)} <small class="prog">${cnt(done, all.length)}</small></summary>
+  return `<details class="subj s-${s.id}"><summary>${SUBJ_ICO[s.id] || ''}${R(s.name)} <small class="prog">${cnt(done, all.length)}</small></summary>
     ${open.filter(se => !old(se)).map(road).join('')}
-    ${open.some(old) ? `<details class="donebox oldser"><summary>⏪ ${R(`{前|まえ}の {学年|がくねん}の まとまり ${open.filter(old).length}（やっても いいよ）`)}</summary>${open.filter(old).map(road).join('')}</details>` : ''}</details>`;
+    ${open.some(old) ? `<details class="donebox oldser"><summary>${ICO.back} ${R(`{前|まえ}の {学年|がくねん}の まとまり ${open.filter(old).length}（やっても いいよ）`)}</summary>${open.filter(old).map(road).join('')}</details>` : ''}</details>`;
 }
 
 // ================= 単元：講義 → 10問 → 答え合わせ → 直す → 結果 =================
