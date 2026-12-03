@@ -156,6 +156,11 @@
   // ================= 3年 =================
   add('m1', 'm1-a144', 3, [
     ['そろばん（数(かず)の あらわし方(かた)）', retry(() => {
+      if (Math.random() < 0.25) {
+        if (Math.random() < 0.5) { const v = rand(11, 99); if (!(v % 10)) return null; const C = [v, v * 10, Math.floor(v / 10) * 100 + v % 10], L = shuffle(['ア', 'イ', 'ウ']), box = `<div style="display:flex;gap:6px;justify-content:center">${C.map((c, i) => [L[i], c]).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([l, c]) => `<div style="width:32%;text-align:center"><b>${l}</b>${abacus(abDigits(c, 5), 3)}</div>`).join('')}</div>`; return choice(`${box}▲の けたが 一(いち)の 位(くらい)です。${dec(v, 1)} を あらわして いる そろばんは？`, L, L[0]); }
+        const a = rand(1, 9), b = rand(1, 9), v = a * 100 + b, p = rand(0, 1), fig = abacus(abDigits(v, 5), 4 - p), w = p ? '一(いち)の 位(くらい)' : '十(じゅう)の 位(くらい)';
+        return q(`${fig}▲の けたが 一(いち)の 位(くらい)です。${w}の 数字(すうじ)は いくつ？（玉(たま)が 1つも はりに よって いない けたは 0）`, 0);
+      }
       const p = pick([0, 0, 0, 1]), v = p ? rand(11, 999) : pick([rand(1, 99), rand(100, 9999)]), fig = abacus(abDigits(v, 5), 4 - p), s = dec(v, p);
       return pick([
         () => q(`${fig}▲の けたが 一(いち)の 位(くらい)です。そろばんの 数(かず)は いくつ？`, s),
