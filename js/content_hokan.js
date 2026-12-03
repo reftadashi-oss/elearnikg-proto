@@ -17,14 +17,16 @@
   const q = (text, ans) => ({ key: text, text: f(text), boxes: [''], answer: [ans] });
   const rem = (text, a, b) => ({ key: text, text: f(text), boxes: ['', 'あまり'], answer: [a, b] });
   const qf = (text, n, d) => ({ key: text, text: f(text), boxes: ['{分子|ぶんし}', '{分母|ぶんぼ}'], answer: [n, d] });
-  const frA = (text, n, d) => { [n, d] = red(n, d); return d === 1 ? q(text, n) : qf(text, n, d); };
+  // 点検 第47回：約分した 答えだけを 正解に するので、問題に「これ以上 約分できない 分数で」と 出す
+  const RED = '<span class="note" style="display:block;font-size:.7em">（これ以上(いじょう) 約分(やくぶん)できない 分数(ぶんすう)か 整数(せいすう)で 答(こた)えよう）</span>';
+  const frA = (text, n, d) => { [n, d] = red(n, d); return d === 1 ? q(RED + text, n) : qf(RED + text, n, d); };
   const fr = (n, d) => `<span class="fr"><i>${n}</i><i>${d}</i></span>`;
   const mx = (w, n, d) => `${w}${fr(n, d)}`;
   const choice = (stem, opts, correct) => { const o = shuffle([...new Set(opts)]); return { key: stem + '#' + correct, text: f(`${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`), boxes: [''], answer: [o.indexOf(correct) + 1] }; };
   const ENTER = 'こたえを テンキーで いれて、Enterを おそう。';
   const CHOOSE = 'こたえの 番号(ばんごう)を テンキーで いれよう。';
   const REM = '商(しょう)を いれて Enter、あまりを いれて Enter。';
-  const FRA = '分子(ぶんし)を いれて Enter、分母(ぶんぼ)を いれて Enter。答(こた)えが 整数(せいすう)の ときは、その 数(かず)だけ いれよう。';
+  const FRA = '答(こた)えは さいごまで 約分(やくぶん)しよう。分子(ぶんし)を いれて Enter、分母(ぶんぼ)を いれて Enter。答(こた)えが 整数(せいすう)の ときは、その 数(かず)だけ いれよう。';
   const ten = gen => () => {
     let arr = [];
     for (let t = 0; t < 40; t++) {

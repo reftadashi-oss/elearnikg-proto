@@ -1056,9 +1056,9 @@ function grade() {
   // 1回目の 不合格では 出さない（講義から もう一度）。同じ 単元で 2回 つづけて 不合格に なったら 出す（2026年11月13日 社長）
   const needFix = cur.unit.kind === 'fin' ? !r.passed && !r.perfect : r.passed && !r.perfect, showAns = !needFix && !r.passed && cur.st.failStreak >= 1;
   app().innerHTML = unitHeader() + `<main>
-    <h2>${R('こたえあわせ')}：${r.score} / ${r.total}</h2>
-    <table class="check"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}">${a.ok ? '○' : '×'}</td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
+    <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
+    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
     <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
@@ -1068,8 +1068,8 @@ function startFix() { cur.fix = cur.answers.map((a, k) => a.ok ? -1 : k).filter(
 function showFix(wrong) {
   if (!cur.fix.length) { Store.save(); return showResult(); }
   const k = cur.fix[0], a = cur.answers[k], q = cur.qs[k]; cur.redraw = () => showFix();
-  app().innerHTML = unitHeader() + `<main class="center"><p>${R('なおそう')}（${R('のこり')} ${cur.fix.length}）</p>${questionHTML(q)}
-    ${cur.tries >= 2 ? `<p class="hint">${R('こたえ')}：${q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(cur.unit.id, q.answer.map(String), q.boxes)}</p>` : ''}<p class="msg" id="fmsg">${wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p></main>`;
+  app().innerHTML = unitHeader() + `<main class="center"><p>${R('なおそう')}（${R('のこり')} ${cur.fix.length}）</p>${cur.tries >= 2 ? `<p class="hint fixans">${R('こたえ')}：${q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(cur.unit.id, q.answer.map(String), q.boxes)}</p>` : ''}${questionHTML(q)}
+    <p class="msg" id="fmsg">${wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p></main>`;
   bindInput(q, ans => {
     if (isRight(q, ans)) { a.fixed = true; cur.fix.shift(); cur.tries = 0; showFix(); }
     else { cur.tries++; showFix(true); }
