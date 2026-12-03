@@ -426,6 +426,7 @@ function showTop() {
     <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{単元|たんげん}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
     <h2>${R('すすみぐあい')}</h2>
     <p class="note">${R('{合格|ごうかく}すると、つぎの {単元|たんげん}が ひらくよ。')}</p>
+    ${weekKid(me.id)}
     ${paceKid(me.id)}
     ${finBox(hist, unitBtn)}
     <details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
@@ -660,6 +661,33 @@ function paceTable(kids) {
 }
 // 子どもの 画面の すすみぐあいの バー（2026年11月26日 ユーザー）。おわった 分だけ。おくれ（目安）は 子どもには 出さない
 const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${Math.min(100, done / total * 100)}%"></span></div>` : '';
+// ================= 1週間の 目標（2026年12月3日 ユーザー） =================
+// 全員 1週間 10単元。教室で できなかった 分は、家で やる 量の 目安。数えるのは 5教科だけ（国語・算数・英語、3年から 理科・社会も）
+// 数え方（Claude 案）：その週（月曜〜日曜）に はじめて 合格した 単元の 数。先生の 調整（kind: teacher）は 数えない
+const WEEK = { goal: 10, low: ['kanken', 'x5', 'x6', 'x7', 'math', 'x3'], mid: ['x1', 'sci'] };
+function weekOf(kid) {
+  const c = Store.get().users.find(u => u.id === kid); if (!c || c.role !== 'child') return null;
+  const subj = new Set([...WEEK.low, ...(c.grade >= 3 ? WEEK.mid : [])]);
+  const t = Store.today(), d = new Date(t + 'T00:00:00'), mon = new Date(d); mon.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const pad = n => String(n).padStart(2, '0'), m0 = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
+  const first = {};
+  for (const a of Store.attemptsOf(kid)) if (a.passed && a.kind !== 'teacher' && UNITS[a.unit] && subj.has(UNITS[a.unit].subject)) { const day = a.day || String(a.at).slice(0, 10); if (!first[a.unit] || day < first[a.unit]) first[a.unit] = day; }
+  const done = Object.values(first).filter(day => day >= m0).length;
+  return { done, goal: WEEK.goal, from: m0, mid: c.grade >= 3 };
+}
+// 先生・保護者の 画面
+function weekBlock(kid) {
+  const w = weekOf(kid); if (!w) return '';
+  return `<div class="summary pace"><h3>今週の 目標：${w.goal}単元（${w.from.slice(5).replace('-', '/')}〜）</h3>
+    <div class="pbar"><span class="p-done" style="width:${Math.min(100, w.done / w.goal * 100)}%"></span></div>
+    <p><b>${w.done} / ${w.goal}単元</b>　${w.done >= w.goal ? '今週の 目標は 達成' : `のこり ${w.goal - w.done}単元（教室で できなかった 分は、家で やる 量の 目安です）`}</p>
+    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週に はじめて 合格した 単元です。</p></div>`;
+}
+// 子どもの 画面
+function weekKid(kid) {
+  const w = weekOf(kid); if (!w) return '';
+  return `<div class="pacebig">${ICO.star}<span>${R('{今週|こんしゅう}の もくひょう')}</span><b>${w.done >= w.goal ? R('たっせい！') : `<em>${w.done}</em> / ${w.goal} ${R('{単元|たんげん}')}`}</b><small>${R(w.done >= w.goal ? 'すごい！ この ちょうしで いこう' : `あと ${w.goal - w.done}{単元|たんげん}`)}</small></div>${kidBar(w.done, w.goal)}`;
+}
 // 子どもの 画面：やさしい ことばだけ
 function paceKid(kid) {
   const p = paceOf(kid); if (!p) return '';
@@ -1488,6 +1516,7 @@ function reportHTML(childId, month) {
   return `
     <label>月：<select id="mon">${months.map(x => `<option ${x === month ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
     <h2>${y}年${m}月1日〜${m}月${lastDay}日${isNow ? `（今日まで）` : ``}</h2>
+    ${weekBlock(childId)}
     ${paceBlock(childId)}
     <div class="summary review"><h3>${m}月の総評</h3><ul>${review.map(s => `<li>${s}</li>`).join('')}</ul><p class="note">記録から自動で作った文です。</p></div>
     <div class="summary home"><h3>家でやるのがおすすめの単元</h3>
