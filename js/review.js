@@ -99,9 +99,11 @@ const Review = (() => {
   }
   const examLecture = sid => {
     const max = examMax(sid), pass = UNITS[realUnits(sid)[0]].pass;
-    return [EIKEN[sid] ? `${EIKEN[sid]}の {読|よ}む {問題|もんだい}と {同|おな}じ {形|かたち}の テストだよ（{聞|き}く {問題|もんだい}は ないよ）。じゅんばんに {出|で}るよ。` : `{漢検|かんけん}の {出題|しゅつだい}{分野|ぶんや}を {参考|さんこう}に した ROOTの まとめテストだよ。{分野|ぶんや}ごとに じゅんばんに {出|で}るよ。{書|か}き{取|と}りは {漢字|かんじ}を えらぶ {形|かたち}で {練習|れんしゅう}するよ。${prevLv(sid).length ? '{読|よ}みには {前|まえ}の {級|きゅう}の {漢字|かんじ}も {出|で}るよ。' : ''}`,
+    // 2026年12月3日（Codexの 点検 第21回）：採点は「正答率 ≧ pass」なので 切り上げ（29点×0.8＝23.2 → 24点）。小数の ずれ（200×0.7＝140.00…03）で 1点 多く ならないように 先に まるめる
+    const need = Math.ceil(Math.round(max * pass * 1000) / 1000);
+    return [EIKEN[sid] ? `${EIKEN[sid]}の {読|よ}む {問題|もんだい}（リーディング）の {練習|れんしゅう}だよ。{聞|き}く {問題|もんだい}・{書|か}く {問題|もんだい}・{面接|めんせつ}は ないよ。じゅんばんに {出|で}るよ。` : `{漢検|かんけん}の {出題|しゅつだい}{分野|ぶんや}を {参考|さんこう}に した ROOTの まとめテストだよ。{分野|ぶんや}ごとに じゅんばんに {出|で}るよ。{書|か}き{取|と}りは {漢字|かんじ}を えらぶ {形|かたち}で {練習|れんしゅう}するよ。${prevLv(sid).length ? '{読|よ}みには {前|まえ}の {級|きゅう}の {漢字|かんじ}も {出|で}るよ。' : ''}`,
       KEXAM[sid].map(([sec, , n, p]) => `${sec} ${n}{問|もん}（1{問|もん} ${p}{点|てん}）`).join('<br>'),
-      `${max}{点|てん}まんてん。ROOTでは ${Math.round(max * pass)}{点|てん}（${pass * 10}{割|わり}）で {合格|ごうかく}。はじめて {合格|ごうかく}すると 30ルト もらえるよ。{時間|じかん}が かかるから、{時間|じかん}の ある {日|ひ}に やろう。`];
+      `${max}{点|てん}まんてん。ROOTでは ${need}{点|てん}{以上|いじょう}（${pass * 10}{割|わり}）で {合格|ごうかく}。はじめて {合格|ごうかく}すると 30ルト もらえるよ。{時間|じかん}が かかるから、{時間|じかん}の ある {日|ひ}に やろう。`];
   };
 
   SUBJECTS.forEach(s => s.series.forEach(se => {
@@ -110,7 +112,7 @@ const Review = (() => {
     const allId = `all-${se.id}`, weakId = `weak-${se.id}`;
     const big = BIG.has(s.id), n = big ? 20 : 10;
     UNITS[allId] = { ...base, id: allId, kind: 'all', big, name: 'まとめテスト', make: () => makeAll(se.id, n), lecture: [`ここまでの {単元|たんげん}から、${n}{問|もん} {出|で}るよ。`, big ? '{今|いま}までの {力|ちから}を ためして みよう。{合格|ごうかく}すると 5ルト もらえるよ。' : '{今|いま}までの {力|ちから}を ためして みよう。'] };
-    if (KEXAM[se.id]) Object.assign(UNITS[allId], { exam: true, name: EIKEN[se.id] ? `まとめテスト（${EIKEN[se.id]}の {形|かたち}）` : 'まとめテスト（{漢検|かんけん}の {形|かたち}）', make: () => makeExam(se.id), lecture: examLecture(se.id) });
+    if (KEXAM[se.id]) Object.assign(UNITS[allId], { exam: true, name: EIKEN[se.id] ? `まとめテスト（${EIKEN[se.id]} リーディング{練習|れんしゅう}）` : 'まとめテスト（{漢検|かんけん}の {形|かたち}）', make: () => makeExam(se.id), lecture: examLecture(se.id) });
     UNITS[weakId] = { ...base, id: weakId, kind: 'weak', name: '{苦手|にがて}まとめ', make: () => makeWeak(se.id), lecture: ['まちがえた {問題|もんだい}や、{苦手|にがて}な {単元|たんげん}から、10{問|もん} {出|で}るよ。', 'もう{一度|いちど} ちょうせん してみよう。'] };
     se.units.push(weakId, allId);
   }));
