@@ -287,13 +287,17 @@ function roadStart(kid) {
 const FIN = { subj: ['math', 'kanken', 'x6'], n: 50, math: 30, x6: 5, ruto: 30 };
 const finId = g => `fin-${g}`;
 const finPassed = (hist, g) => hist.some(a => a.unit === finId(g) && a.passed && !a.invalid);
-const finNeed = g => FIN.subj.flatMap(id => SUBJECTS.find(s => s.id === id).series.flatMap(realUnits)).filter(u => unitGrade(u) <= g);
+// 2026年12月3日（点検 第49回・ユーザー 決定）：特殊算（⑰ 文章題の とき方。ならべ方と 組み合わせ方 m17-b16 は のぞく）は 学習指導要領の 必須では ないので「発展」。
+// 仕上げを ひらく 条件と 仕上げの 問題から 外す。単元は これまでどおり 解ける
+const isAdv = u => /^m17-(\d+|t\d+)$/.test(u);
+Object.keys(UNITS).forEach(u => { if (isAdv(u)) { UNITS[u].adv = true; UNITS[u].name += '（{発展|はってん}）'; } });
+const finNeed = g => FIN.subj.flatMap(id => SUBJECTS.find(s => s.id === id).series.flatMap(realUnits)).filter(u => unitGrade(u) <= g && !UNITS[u].adv);
 const finReady = (hist, g) => finNeed(g).every(u => cleared(hist, u));
 function finMake(g) {
   const qKeys = new Set(), out = [];
   const okQ = q => q && !q.tap && !q.sound && !q.judge && !q.keys && !q.arrows;
   const take = (sid, n) => {
-    const us = shuffle(SUBJECTS.find(s => s.id === sid).series.flatMap(realUnits).filter(u => unitGrade(u) === g));
+    const us = shuffle(SUBJECTS.find(s => s.id === sid).series.flatMap(realUnits).filter(u => unitGrade(u) === g && !UNITS[u].adv));
     const got = [];
     for (let i = 0; us.length && got.length < n && i < n * 6; i++) {
       const u = us[i % us.length];
@@ -365,7 +369,9 @@ function unitStep(u, hist) {
   if (cleared(hist, u)) return 'done';
   if (!gradeOK(u, hist)) return 'lock';
   const R_ = realUnits(se), i = R_.indexOf(u);
-  if (i <= 0 || cleared(hist, R_[i - 1])) return 'now';
+  // 発展で ない 単元は、前の 発展の 単元を とばして、その 前の 単元が 合格なら ひらく（点検 第49回）
+  const prev = U.adv ? R_[i - 1] : R_.slice(0, Math.max(i, 0)).reverse().find(x => !UNITS[x].adv);
+  if (i <= 0 || !prev || cleared(hist, prev)) return 'now';
   // 読みの 先取り：読みの 単元どうしの 順番だけ 守る
   if (yomiPre(u, hist)) { const ys = R_.filter(isYomi), j = ys.indexOf(u); return j <= 0 || cleared(hist, ys[j - 1]) ? 'now' : 'lock'; }
   return 'lock';
@@ -401,6 +407,7 @@ function recommendations(hist) {
 }
 
 function showTop() {
+  delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
   const hist = Store.attemptsOf(me.id);
   const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
@@ -717,6 +724,7 @@ function roadSubject(s, hist, unitBtn) {
 // ================= 単元：講義 → 10問 → 答え合わせ → 直す → 結果 =================
 let cur = null;
 function startUnit(id) {
+  document.body.dataset.subj = UNITS[id].subject;   // 講義・問題の 画面を 教科の 色に（お手本に 寄せる 2026年12月3日）
   const hist = Store.attemptsOf(me.id), st = Rules.unitState(hist, id);
   if (me.role === 'child' && UNITS[id].kind === 'fin' && finToday(hist, UNITS[id].grade)) { alert('しあげは 1日 1かい だよ。あした また チャレンジしよう'); return showTop(); }
   if (me.role === 'child' && !canOpen(id, hist)) { alert('この たんげんは まだ ひらいていないよ'); return showTop(); }   // 宿題に 出た単元は ひらく

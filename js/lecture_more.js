@@ -18,11 +18,25 @@
   const box = (s, ms) => `<div class="lbox${ms ? ' ms' : ''}">${s}</div>`;
   const rep = (c, n) => Array(Math.max(0, n)).fill(c);
   // おはじき（10の わく）。a＝赤、b＝青、c＝緑、x＝とった（×）
-  const tf = cls => { const a = cls.slice(); while (a.length % 10 || !a.length) a.push(''); const o = []; for (let i = 0; i < a.length; i += 10) o.push(`<span class="tf">${a.slice(i, i + 10).map(c => `<i class="${c}"></i>`).join('')}</span>`); return o.join(' '); };
+  // 2026年12月3日（UI 段階3）：図を 色つきの 四角の ならびから SVG に した。色は 色の きまり（赤＝はじめの 数、青＝たす 数、黄＝3つめ、×＝とる 数）
+  // SVG の 1目もり ＝ 1/16 em（文字の 大きさに 合わせて のびちぢみ）
+  const C_ = { a: '#d65f4c', b: '#2f6690', c: '#e8b23a', line: '#bfb8a4', main: '#2f6f4f' };
+  const sv = (w, h, body, lab) => `<svg class="lsv" viewBox="0 0 ${w} ${h}" style="width:${(w / 16).toFixed(2)}em;max-width:100%;vertical-align:middle;margin:2px"${lab ? ` role="img" aria-label="${lab}"` : ' aria-hidden="true"'}>${body}</svg>`;
+  const dot = (x, y, c, r = 9) => c === 'x' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#9a9384" stroke-width="2"/><path d="M${x - 6} ${y - 6}L${x + 6} ${y + 6}M${x + 6} ${y - 6}L${x - 6} ${y + 6}" stroke="${C_.a}" stroke-width="2.5" stroke-linecap="round"/>`
+    : c ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${C_[c]}"/>` : `<circle cx="${x}" cy="${y}" r="${r - 1}" fill="none" stroke="#cfc9b8" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  const tf = cls => { const a = cls.slice(); while (a.length % 10 || !a.length) a.push(''); const o = [];
+    for (let i = 0; i < a.length; i += 10) { let s = `<rect x="1" y="1" width="130" height="54" rx="10" fill="#fff" stroke="${C_.line}" stroke-width="2"/>`;
+      a.slice(i, i + 10).forEach((c, k) => { s += dot(16 + (k % 5) * 25, 16 + Math.floor(k / 5) * 24, c); }); o.push(sv(132, 56, s)); }
+    return o.join(' '); };
   const dAdd = (a, b, c = 0) => tf([...rep('a', a), ...rep('b', b), ...rep('c', c)]);
   const dSub = (a, b) => tf([...rep('a', a - b), ...rep('x', b)]);
   // ブロック（100の 板・10の 棒・ばら）
-  const blk = (h, t, o) => `<span style="display:inline-flex;align-items:flex-end;gap:2px">${`<span class="hund">${'<i></i>'.repeat(100)}</span>`.repeat(h)}${`<span class="ten">${'<i></i>'.repeat(10)}</span>`.repeat(t)}${o ? `<span class="one">${'<i></i>'.repeat(o)}</span>` : ''}</span>`;
+  const blk = (h, t, o) => { const c = 11, H = c * 10 + 4; let s = '', x = 2;
+    for (let i = 0; i < h; i++) { s += `<rect x="${x}" y="2" width="${c * 10}" height="${c * 10}" rx="3" fill="#cfe5d6" stroke="${C_.main}" stroke-width="2"/>`; for (let k = 1; k < 10; k++) s += `<line x1="${x + k * c}" y1="2" x2="${x + k * c}" y2="${2 + c * 10}" stroke="${C_.main}" stroke-opacity=".35"/><line x1="${x}" y1="${2 + k * c}" x2="${x + c * 10}" y2="${2 + k * c}" stroke="${C_.main}" stroke-opacity=".35"/>`; x += c * 10 + 8; }
+    for (let i = 0; i < t; i++) { s += `<rect x="${x}" y="2" width="${c}" height="${c * 10}" rx="3" fill="#d4e2ef" stroke="${C_.b}" stroke-width="2"/>`; for (let k = 1; k < 10; k++) s += `<line x1="${x}" y1="${2 + k * c}" x2="${x + c}" y2="${2 + k * c}" stroke="${C_.b}" stroke-opacity=".4"/>`; x += c + 6; }
+    for (let i = 0; i < (o || 0); i++) s += `<rect x="${x}" y="${2 + c * (9 - i)}" width="${c}" height="${c}" rx="2" fill="#f6d58a" stroke="#c99320" stroke-width="1.5"/>`;
+    if (o) x += c + 2;
+    return sv(Math.max(x, 4), H, s); };
   // 筆算（くりあがり・くりさがりも 自動で 書く）
   const digs = (v, n) => { const s = String(v); return [...rep('', n - s.length), ...[...s].map(Number)]; };
   const tr = (cells, cls = '') => `<tr class="${cls}">${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
@@ -49,10 +63,20 @@
     return hsT([tr(['', ...digs(a, n)]), tr(['<span class="op">×</span>', ...digs(b, n)]), tr(['', ...digs(p1, n)], 'ln'), tr(['', ...digs(p2, n - 1), '']), tr(['', ...an(digs(p, n))], 'ln')]);
   };
   // 九九の 図（c この まとまりが r こ）・わり算の 図（n こを g こに わける）
-  const arr = (r, c) => `<span class="arr">${`<span>${'<i></i>'.repeat(c)}</span>`.repeat(r)}</span>`;
-  const grp = (n, g, rest = 0) => `<span>${`<span class="grp">${'<i></i>'.repeat(n / g)}</span>`.repeat(g)}${rest ? `<span class="tf" style="grid-template-columns:repeat(${rest},1.25em)">${'<i class="a"></i>'.repeat(rest)}</span>` : ''}</span>`;
+  const arr = (r, c) => { let s = `<rect x="1" y="1" width="${c * 22 + 10}" height="${r * 22 + 10}" rx="10" fill="#fff" stroke="${C_.line}" stroke-width="2"/>`;
+    for (let i = 0; i < r; i++) for (let k = 0; k < c; k++) s += dot(16 + k * 22, 16 + i * 22, i % 2 ? 'b' : 'a', 8);
+    return sv(c * 22 + 12, r * 22 + 12, s); };
+  const grp = (n, g, rest = 0) => { const k = n / g, col = Math.ceil(Math.sqrt(k)), rows = Math.ceil(k / col), D = Math.max(60, col * 18 + 22); let s = '';
+    for (let j = 0; j < g; j++) { const cx = 4 + D / 2 + j * (D + 8), cy = 4 + D / 2; s += `<circle cx="${cx}" cy="${cy}" r="${D / 2}" fill="#fff" stroke="${C_.main}" stroke-width="2" stroke-dasharray="6 4"/>`;
+      for (let i = 0; i < k; i++) { const rr = Math.floor(i / col), cc = i % col, inRow = Math.min(col, k - rr * col); s += dot(cx + (cc - (inRow - 1) / 2) * 18, cy + (rr - (rows - 1) / 2) * 18, 'a', 7); } }
+    let W = 8 + g * (D + 8);
+    if (rest) { s += `<rect x="${W}" y="${4 + D / 2 - 14}" width="${rest * 22 + 8}" height="28" rx="8" fill="#fff" stroke="${C_.line}" stroke-width="2"/>`; for (let i = 0; i < rest; i++) s += dot(W + 15 + i * 22, 4 + D / 2, 'a', 8); W += rest * 22 + 12; }
+    return sv(W, D + 8, s); };
   // 分数の テープ
-  const fb = (n, d, n2 = 0) => `<span class="fbar">${Array.from({ length: d }, (_, i) => `<i class="${i < n ? 'on' : i < n + n2 ? 'on2' : ''}"></i>`).join('')}</span>`;
+  const fb = (n, d, n2 = 0) => { const W = 520, w = (W - 4) / d; let s = '';
+    for (let i = 0; i < d; i++) s += `<rect x="${(2 + i * w).toFixed(1)}" y="2" width="${w.toFixed(1)}" height="26" fill="${i < n ? '#f6d58a' : i < n + n2 ? '#d4e2ef' : '#fff'}" stroke="#5b6458" stroke-width="1.5"/>`;
+    s += `<rect x="2" y="2" width="${W - 4}" height="26" rx="4" fill="none" stroke="#333" stroke-width="2"/>`;
+    return `<svg class="lsv" viewBox="0 0 ${W} 30" style="width:min(520px, 80vw);vertical-align:middle" aria-hidden="true">${s}</svg>`; };
   const frow = (label, bar) => `<div class="frow"><span class="fl">${label}</span>${bar}</div>`;
   // 数直線：a〜b、step ごとに 目もり、major ごとに 数。marks＝[値, 色]、arcs＝[から, まで, 文字, 色]
   const nl = (a, b, step, major, marks = [], arcs = []) => {
