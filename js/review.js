@@ -33,8 +33,19 @@ const Review = (() => {
     for (let i = 0; qs.length < 10 && i < 12; i++) fill(qs, mk(all[i % all.length]));
     return shuffle(qs).slice(0, 10);
   }
+  // 2026年12月3日（Codexの 点検 第22回・ユーザー OK）：まとめテストは その子の 学年までの 単元から。半分（10単元の 枠の うち 5）は その学年の 単元。
+  // 枠は 単元ごとに 1つなので、えらばれた 単元は かならず 出る。その学年の 単元が 少ない ときは 同じ 単元を くり返し 入れて 半分に する（問題は ちがう ものが 出る）
+  function allUnits(sid) {
+    const g = (typeof me !== 'undefined' && me && me.grade) || 99, gr = u => { try { return unitGrade(u); } catch (e) { return 1; } };
+    let pool = realUnits(sid).filter(u => gr(u) <= g); if (!pool.length) pool = realUnits(sid);
+    const mine = shuffle(pool.filter(u => gr(u) === g)), rest = shuffle(pool.filter(u => gr(u) !== g));
+    if (!mine.length) return rest.slice(0, 10);
+    const k = Math.max(5, 10 - rest.length), own = [];
+    for (let i = 0; own.length < k; i++) own.push(mine[i % mine.length]);
+    return [...own, ...rest.slice(0, 10 - own.length)];
+  }
   function makeAll(sid, n = 10) {
-    const units = shuffle(realUnits(sid)).slice(0, 10);
+    const units = allUnits(sid);
     for (let t = 0; ; t++) {
       const sets = units.map(u => shuffle(mk(u))), qs = [];
       for (let i = 0; qs.length < n && i < 10; i++) sets.forEach(s => { if (s[i]) fill(qs, [s[i]], n); });
