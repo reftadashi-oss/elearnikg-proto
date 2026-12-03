@@ -72,7 +72,7 @@
   const box = (inner, circ) => `<span style="display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;${circ ? 'border:2.5px solid #333;border-radius:50%;box-sizing:border-box;' : ''}font-size:26px;font-weight:bold;line-height:1;vertical-align:middle;font-family:sans-serif">${inner}</span>`;
   const svgS = inner => `<svg viewBox="0 0 40 40" width="46" height="46" style="vertical-align:middle" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   const SYM = {
-    学校: box('<i class="nf">文</i>'),
+    '小・中学校': box('<i class="nf">文</i>'),   // 第27回点検：高校も 学校なので「学校」→「小・中学校」
     高等学校: box('<i class="nf">文</i>', true),
     郵便局: box('〒', true),
     交番: box('×'),
@@ -97,9 +97,9 @@
     () => { const n = pick(names), o = shuffle(names.filter(x => x !== n)).slice(0, 2); return choiceQ(`「${n}」の 地図記号は どれ？`, [SYM[n], ...o.map(x => SYM[x])], SYM[n], `b${n}`); },
   );
   const symTable = names => `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center">${names.map(n => `<span style="display:inline-flex;align-items:center;gap:4px">${SYM[n]} ${n}</span>`).join('')}</div>`;
-  const TOWN = ['学校', '高等学校', '郵便局', '交番', '警察署', '消防署', '市役所', '町村役場', '図書館', '博物館', '老人ホーム', '工場'];
+  const TOWN = ['小・中学校', '高等学校', '郵便局', '交番', '警察署', '消防署', '市役所', '町村役場', '図書館', '博物館', '老人ホーム', '工場'];
   const LAND = ['田', '畑', '果樹園', '茶畑', '寺', '神社', '温泉'];
-  unit('x1', sMap, SC.map, '地図記号①（まちの たてもの）', symQ(TOWN), `地図記号は、地図に 何が あるかを 小さな しるしで あらわした もの。<br>${symTable(TOWN.slice(0, 6))}`, `${symTable(TOWN.slice(6))}<br>○が つくと、より 大きな しせつに なるものが あるよ（文 → 高等学校、× → 警察署）。<br>${CHOOSE}`);
+  unit('x1', sMap, SC.map, '地図記号①（まちの たてもの）', symQ(TOWN), `地図記号は、地図に 何が あるかを 小さな しるしで あらわした もの。<br>${symTable(TOWN.slice(0, 6))}`, `${symTable(TOWN.slice(6))}<br>○が つくと、より 大きな しせつに なるものが あるよ（文＝小・中学校 → ○つきの 文＝高等学校、× → 警察署）。<br>${CHOOSE}`);
   unit('x1', sMap, SC.map, '地図記号②（土地の ようす・寺・神社）', mix(symQ(LAND), symQ([...LAND, ...TOWN])), `${symTable(LAND)}`, `田は いねを かりとった あと、畑は ふたばの 形が もとに なって いるよ。<br>${CHOOSE}`);
   // 八方位
   const DIRS = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
@@ -107,7 +107,7 @@
   unit('x1', sMap, SC.map, '八方位', mix(
     () => { const k = rand(0, 7), o = shuffle(DIRS.filter((_, i) => i !== k)).slice(0, 2); return choiceQ(`${compass(k)}●から 見て、★は どの 方位？（Nは 北）`, [DIRS[k], ...o], DIRS[k], `c${k}`); },
     () => { const k = rand(0, 7), r = (k + 4) % 8, o = shuffle(DIRS.filter((_, i) => i !== r)).slice(0, 2); return choiceQ(`${DIRS[k]}の 反対の 方位は？`, [DIRS[r], ...o], DIRS[r], `r${k}`); },
-    () => { const k = rand(0, 7), r = (k + 2) % 8, o = shuffle(DIRS.filter((_, i) => i !== r)).slice(0, 2); return choiceQ(`北を 向いて 立ちます。${DIRS[k]}を 向いてから、右に 90度 回ると どの 方位？`, [DIRS[r], ...o], DIRS[r], `t${k}`); },
+    () => { const k = rand(0, 7), r = (k + 2) % 8, o = shuffle(DIRS.filter((_, i) => i !== r)).slice(0, 2); return choiceQ(`${DIRS[k]}を 向いて 立ちます。右に 90度 回ると、どの 方位を 向きますか？`, [DIRS[r], ...o], DIRS[r], `t${k}`); },
   ), `方位は 北・東・南・西の 4つ（四方位）と、その 間の 北東・南東・南西・北西を 合わせて 八方位。<br>${compass(1)}`, `地図は ふつう 上が 北。Nの しるしが ある ときは、Nの ほうが 北だよ。<br>${CHOOSE}`);
   // 縮尺
   const SCALES = [10000, 25000, 50000];
@@ -776,7 +776,7 @@
 
   // ---------- ふりがなの 表（文に 出る ことばの 読み） ----------
   yomi(`理科:りか 社会:しゃかい 番号:ばんごう 地図記号:ちずきごう 地図:ちず 記号:きごう 読み方:よみかた 日本:にほん 地理:ちり 産業:さんぎょう 歴史:れきし 国:くに
-    学校:がっこう 高等学校:こうとうがっこう 郵便局:ゆうびんきょく 交番:こうばん 警察署:けいさつしょ 消防署:しょうぼうしょ 市役所:しやくしょ 町村役場:ちょうそんやくば 図書館:としょかん 博物館:はくぶつかん 老人:ろうじん 工場:こうじょう 寺:てら 神社:じんじゃ 田:た 畑:はたけ 果樹園:かじゅえん 茶畑:ちゃばたけ 温泉:おんせん
+    小・中学校:しょう・ちゅうがっこう 中学校:ちゅうがっこう 学校:がっこう 高等学校:こうとうがっこう 郵便局:ゆうびんきょく 交番:こうばん 警察署:けいさつしょ 消防署:しょうぼうしょ 市役所:しやくしょ 町村役場:ちょうそんやくば 図書館:としょかん 博物館:はくぶつかん 老人:ろうじん 工場:こうじょう 寺:てら 神社:じんじゃ 田:た 畑:はたけ 果樹園:かじゅえん 茶畑:ちゃばたけ 温泉:おんせん
     土地:とち 何:なん 何も:なにも 何性:なにせい 何が:なにが 小:ちい 表:あらわ 大:おお 文:ぶん 形:かたち 八方位:はっぽうい 方位:ほうい 北東:ほくとう 南東:なんとう 南西:なんせい 北西:ほくせい 北:きた 東:ひがし 南:みなみ 西:にし 見:み 反対:はんたい 向:む 立:た 右:みぎ 度:ど 回る:まわる 回す:まわす 四方位:しほうい 間:あいだ 合:あ 上:うえ
     縮尺:しゅくしゃく 長:なが 本当:ほんとう 万:まん 千:せん 分:ぶん
     島:しま 海:うみ 本州:ほんしゅう 北海道:ほっかいどう 九州:きゅうしゅう 四国:しこく 択捉島:えとろふとう 与那国島:よなぐにじま 南鳥島:みなみとりしま 沖ノ鳥島:おきのとりしま 佐渡島:さどがしま 太平洋:たいへいよう 日本海:にほんかい 東シナ海:ひがしシナかい 瀬戸内海:せとないかい 北海道:ほっかいどう 都道府県:とどうふけん 数:かず 国土:こくど 山地:さんち 沖縄島:おきなわじま 中国:ちゅうごく 広:ひろ 島々:しまじま 小島:こじま 書:か

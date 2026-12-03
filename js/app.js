@@ -5,11 +5,20 @@ const app = () => $('#app');
 let me = null;            // ログインしている人
 let viewMode = 'all';     // ふりがなの決まり：子どもの学年／'all'／'none'
 const R = t => Furigana.render(t, viewMode);
+// 2026年12月3日 UI 段階1：画面の 記号は 絵文字を やめて 線の アイコン（SVG）に そろえる。問題・講義の 中の 絵文字（英語の 絵 など）は そのまま
+const ICO = (() => { const sv = (d, fill) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="${fill || 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return { flag: sv('<path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5" fill="#c0392b" stroke="#c0392b"/>'),
+    goal: sv('<path d="M5 21V4"/><path d="M5 4h12v8H5z"/><path d="M5 4h4v4H5zM13 4h4v4h-4zM9 8h4v4H9z" fill="currentColor" stroke="none"/>'),
+    clock: sv('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>'),
+    cal: sv('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    star: sv('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" fill="#e8b23a" stroke="#c99320"/>'),
+    phones: sv('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
+    check: sv('<path d="M5 12.5l4.5 4.5L19 7"/>') }; })();
 // 2026年12月3日 ユーザー：教室で ログインしてからの 時間を カウントアップで 見せる（カウントダウンは しない）。SWAP_MIN 分で 交代の めやすを 出す（とちゅうで 止めない）。20分は 仮
 const SWAP_MIN = 20;
 setInterval(() => { const el = document.getElementById('clock'), t0 = +sessionStorage.getItem('loginAt'); if (!el || !t0) return;
   const sec = Math.floor((Date.now() - t0) / 1000), m = Math.floor(sec / 60), swap = m >= SWAP_MIN;
-  el.textContent = `⏱ ${m}:${String(sec % 60).padStart(2, '0')}`; el.classList.toggle('swap', swap);
+  el.innerHTML = `${ICO.clock} ${m}:${String(sec % 60).padStart(2, '0')}`; el.classList.toggle('swap', swap);
   const tip = document.getElementById('swaptip'); if (tip) tip.hidden = !swap; }, 1000);
 const IDLE_MIN = 10;      // しばらくさわらないと自動でログアウト（仮：10分）
 let idleTimer = null;
@@ -111,7 +120,7 @@ let parentKid = null;
 function header(extra = '', ruto = false) {
   // 親戚の 子は 年長・年少なので、学年（1ねん）の かわりに label（ねんちょう など）を 出す。内容は 1年生
   return `<header><span>${me.ruby ? R(me.ruby) : esc(me.name)}（${me.label ? R(me.label) : Furigana.gradeLabel(me.grade, me.grade)}）</span>
-    ${me.role === 'child' ? `<span class="clock" id="clock">⏱ 0:00</span><span class="swaptip" id="swaptip" hidden>${R('そろそろ {交代|こうたい}の {時間|じかん}。いまの {単元|たんげん}が おわったら {交代|こうたい}しよう')}</span>` : ''}
+    ${me.role === 'child' ? `<span class="clock" id="clock">${ICO.clock} 0:00</span><span class="swaptip" id="swaptip" hidden>${R('そろそろ {交代|こうたい}の {時間|じかん}。いまの {単元|たんげん}が おわったら {交代|こうたい}しよう')}</span>` : ''}
     ${ruto ? `<span class="ruto">${R('{普通預金|ふつうよきん}')}：<b>${Store.balance(me.id).toLocaleString()}</b> ルト</span>` : ''}<button class="hmenu" onclick="this.parentNode.classList.toggle('open')">≡ ${R('メニュー')}</button><span class="hbtns">${extra}
     ${me.test ? `<button onclick="testToTeacher()">${R('{先生|せんせい}の {画面|がめん}へ')}</button>` : isGuest(me) ? `<button onclick="guestToTeacher()">${R('{先生|せんせい}の {画面|がめん}で {記録|きろく}を {見|み}る')}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>`;
 }
@@ -160,8 +169,8 @@ const UNIT_GRADE = (() => {
     'x0p-1': 1, 'x0p-2': 1, 'x0p-3': 2, 'x0p-4': 2, 'x0p-5': 2, 'x0p-6': 3, 'x0p-7': 3, 'x0p-8': 3, 'x0p-9': 4, 'x0p-10': 4, 'x0p-11': 4 });
   // 2026年12月1日 ユーザー：小学校の 社会・理科を 教科書で 習う 学年に（それまでは ぜんぶ 3年で ひらいていた）。学習指導要領を もとにした Claude の 案（仮。先生が 決める）
   //   社会 3年＝地図記号・方位・店・むかしの道具／4年＝都道府県・県庁所在地・くらしを まもる（水・ごみ）・災害・伝統・縮尺／5年＝国土・産業・情報・貿易／6年＝歴史・政治・世界
-  set('x1a', [3, 3, 3, 4]); ['x1m', 'x1d', 'x1k'].forEach(s => set(s, Array(7).fill(4)));
-  set('x1g', [5, 5, 5, 5, 5, 5]); set('x1s', [4, 5, 5, 5, 3, 3, 4, 4, 5, 5, 3]); set('x1h', Array(9).fill(6)); set('x1p', [6, 6, 6, 6, 6]);
+  set('x1a', [3, 3, 3, 4, 3]); ['x1m', 'x1d', 'x1k'].forEach(s => set(s, Array(7).fill(4)));
+  set('x1g', [5, 5, 5, 5, 5, 5]); set('x1s', [4, 5, 5, 5, 3, 3, 4, 4, 5, 5, 3, 3, 3, 3]); set('x1h', Array(9).fill(6)); set('x1p', [6, 6, 6, 6, 6]);
   //   理科 3年＝こん虫・植物・かげ・光と音・風とゴム・重さ・電気・じしゃく／4年＝からだの つくり・空気と水・温度・月と星・天気・電気の はたらき／5年＝ふりこ・とけ方・メダカと人・天気・流れる水・電磁石・発芽／6年＝てこ・燃え方・水よう液・からだの はたらき・月の形・生き物と かんきょう
   set('r1', [4, 5, 5, 5]); set('r2', [6, 6, 5, 5, 3, 3]); set('r3', [3, 3, 4, 5, 6]); set('r4', [3, 3, 3, 4, 5, 6, 6, 5]);
   set('r5', [4, 6, 6]); set('r6', [4, 6, 6, 4, 4]); set('r7', [3, 4, 5, 4, 3, 4, 5, 6, 6, 6]); set('r8', [5, 5]);
@@ -499,7 +508,7 @@ function planHTML() {
   return `<div class="summary planmode"><b>なにを しますか</b>
       <button class="${planStartG ? '' : 'primary'}" onclick="planStartG=0;planPick=null;showTeacher('plan')">① 単元の 学年・順番を 変える</button>
       <span class="pgrp">② 学年の スタートを 決める：${[1, 2, 3, 4, 5, 6].map(g => `<button class="${planStartG === g ? 'primary' : ''}" onclick="planStartG=${g};planPick=null;showTeacher('plan')">${g}年</button>`).join('')}</span>
-      ${planStartG ? `<p class="note">🚩＝${planStartG}年の スタート（途中から 入った子が はじめる 場所）。<b>カードを おすと、その シリーズの スタートが 変わります。</b>うすい カード＝スタートより 前（合格あつかい。子どもは「前の 単元」から えらべる）。はじめは 国語（漢検）と 算数が「その 学年の さいしょの 単元」、ほかの 科目は はじめから。</p>`
+      ${planStartG ? `<p class="note">${ICO.flag}＝${planStartG}年の スタート（途中から 入った子が はじめる 場所）。<b>カードを おすと、その シリーズの スタートが 変わります。</b>うすい カード＝スタートより 前（合格あつかい。子どもは「前の 単元」から えらべる）。はじめは 国語（漢検）と 算数が「その 学年の さいしょの 単元」、ほかの 科目は はじめから。</p>`
         : `<p class="note"><b>カードを おして えらぶ → 下に 出る ボタンで 動かす</b>（ドラッグでも 動かせます）。同じ シリーズの 中だけ 動かせます。左から 右の じゅんに ひらきます。学年の 目安は Claude の案（仮）。</p>`}</div>
     ${planTotals(subs)}
     <nav class="sub">${subs.map(x => `<button class="${x === s ? 'on' : ''}" onclick="planSubj='${x.id}';planPick=null;showTeacher('plan')">${R(x.name)}</button>`).join('')}</nav>
@@ -511,12 +520,12 @@ function planHTML() {
       const sp = planStartG ? startOf(planStartG, se) : -1, sSet = planStartG && se.id in ((Store.get().startDef || {})[planStartG] || {});
       const open = planOpen.has(se.id) || P.some(x => hit(x.u)) || (pk && UNITS[pk].series === se.id);
       return `<tr class="${open ? 'open' : 'shut'}"><th><button class="pser" onclick="planOpen.has('${se.id}')?planOpen.delete('${se.id}'):planOpen.add('${se.id}');showTeacher('plan')">${open ? '▼' : '▶'} ${R(se.name)}</button> <small>${P.length}</small>${changed ? `<br><button class="mini" onclick="planReset('${se.id}')">はじめに もどす</button>` : ''}
-        ${planStartG ? `<br><small>${sp >= P.length ? '🚩 ぜんぶ 合格あつかい' : sp === 0 ? '🚩 はじめから' : `🚩 ${sp + 1}番目から`}</small>${open && sp < P.length ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}',null)">ぜんぶ 合格あつかいに</button>` : ''}${sSet ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}')">スタートを はじめに もどす</button>` : ''}` : ''}</th>
+        ${planStartG ? `<br><small>${sp >= P.length ? ICO.flag + ' ぜんぶ 合格あつかい' : sp === 0 ? ICO.flag + ' はじめから' : `${ICO.flag} ${sp + 1}番目から`}</small>${open && sp < P.length ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}',null)">ぜんぶ 合格あつかいに</button>` : ''}${sSet ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}')">スタートを はじめに もどす</button>` : ''}` : ''}</th>
       ${PLAN_COLS.map(g => { const L = P.filter(x => x.g === g);
-        if (!open) return `<td class="pcell pc0" onclick="planOpen.add('${se.id}');showTeacher('plan')">${L.length ? `<span class="pcnt ${L.some(x => x.g !== unitGradeDefault(x.u)) ? 'moved' : ''}">${L.some(x => P.indexOf(x) === sp) ? '🚩 ' : ''}${L.length}</span>` : ''}</td>`;
+        if (!open) return `<td class="pcell pc0" onclick="planOpen.add('${se.id}');showTeacher('plan')">${L.length ? `<span class="pcnt ${L.some(x => x.g !== unitGradeDefault(x.u)) ? 'moved' : ''}">${L.some(x => P.indexOf(x) === sp) ? ICO.flag + ' ' : ''}${L.length}</span>` : ''}</td>`;
         return `<td class="pcell" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
         ${L.map(x => `<div class="pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${P.indexOf(x) === sp ? 'startc' : ''} ${sp >= 0 && P.indexOf(x) < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
-          ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? '🚩 ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
+          ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? ICO.flag + ' ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
     </table></div>
     ${pk && !planStartG ? (() => { const P = planOf(seriesById(UNITS[pk].series)), x = P.find(y => y.u === pk), i = P.indexOf(x);
       return `<div class="planbar"><b>${i + 1}. ${esc(nm(pk))}</b>（いま ${gName(x.g)}）
@@ -614,16 +623,16 @@ const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role
 function paceKid(kid) {
   const p = paceOf(kid); if (!p) return '';
   const msg = p.done >= p.total ? 'ぜんぶ おわったよ！ すごい！' : p.diff >= 0 ? 'いい ペース！ この ちょうしで いこう' : 'すこしずつ すすめて いこう。おうちでも できるよ';
-  return `<p class="soon pacekid">${R(`📅 ${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}：{合格|ごうかく} ${p.done} / ${p.total}{単元|たんげん}　${msg}`)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
+  return `<p class="soon pacekid">${ICO.cal} ${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}：{合格|ごうかく} ${p.done} / ${p.total}{単元|たんげん}　${msg}`)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
 }
 // 学年の 算数・国語が ぜんぶ おわったら「次の 学年へ」（2026年11月26日 ユーザー）。
 // 仕上げが まだ → 仕上げへ の ボタン。仕上げに 合格ずみ → 次の 学年の 算数・国語の さいしょの 単元へ（算数を 先に）
 function paceNext(g) {
   const hist = Store.attemptsOf(me.id), st = finStep(g, hist);
   const btn = (label, js) => `<p class="pacenext"><button class="primary big" onclick="${js}">${R(label)}</button></p>`;
-  if (st === 'now') return btn(`🏁 ${g}{年|ねん}の {仕上|しあ}げへ`, `startUnit('${finId(g)}')`);
-  if (st === 'wait') return `<p class="soon">${R('🏁 {仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>`;
-  if (st === 'lock') return `<p class="soon">${R('🏁 まえの {学年|がくねん}の のこりを おわらせると {仕上|しあ}げが ひらくよ')}</p>`;
+  if (st === 'now') return btn(`${ICO.goal} ${g}{年|ねん}の {仕上|しあ}げへ`, `startUnit('${finId(g)}')`);
+  if (st === 'wait') return `<p class="soon">${ICO.goal} ${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>`;
+  if (st === 'lock') return `<p class="soon">${ICO.goal} ${R('まえの {学年|がくねん}の のこりを おわらせると {仕上|しあ}げが ひらくよ')}</p>`;
   const next = FIN.subj.flatMap(id => SUBJECTS.find(s => s.id === id).series.flatMap(realUnits)).find(u => unitGrade(u) > g && unitStep(u, hist) === 'now');
   if (!next) return '';
   return btn(g >= 6 ? '▶ {中学|ちゅうがく}の {算数|さんすう}・{国語|こくご}へ' : `▶ ${g + 1}{年|ねん}の {算数|さんすう}・{国語|こくご}へ`, `startUnit('${next}')`);
@@ -635,12 +644,12 @@ function finBox(hist, unitBtn, detail) {
   const f = finCurrent(hist); if (!f) return '';
   const id = finId(f.g);
   if (!detail !== (f.s === 'now' || f.s === 'wait')) return '';
-  if (f.s === 'now') return `<div class="series road fin"><h3>🏁 ${R(UNITS[id].name)} <small class="prog">${R(`${FIN.n}{問|もん}・{合格|ごうかく}で ${FIN.ruto}ルト`)}</small></h3><div class="units path">${unitBtn(id, 'いま')}</div></div>`;
-  if (f.s === 'wait') return `<p class="soon fin">🏁 ${R(`${UNITS[id].name}：きょうは もう やったよ。あした また チャレンジしよう（1{日|にち} 1{回|かい}）`)}</p>`;
+  if (f.s === 'now') return `<div class="series road fin"><h3>${ICO.goal} ${R(UNITS[id].name)} <small class="prog">${R(`${FIN.n}{問|もん}・{合格|ごうかく}で ${FIN.ruto}ルト`)}</small></h3><div class="units path">${unitBtn(id, 'いま')}</div></div>`;
+  if (f.s === 'wait') return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：きょうは もう やったよ。あした また チャレンジしよう（1{日|にち} 1{回|かい}）`)}</p>`;
   const need = finNeed(f.g), left = need.filter(u => !cleared(hist, u)).length;
   // バーは「この 学年の 単元 ＋ 前の 学年の のこり」で 見る（1年からの 全部で 見ると、もう 進んで いるように 見えて しまう）。前の 学年の のこりが ない ときは 上の 📅 の バーと 同じなので 出さない
   const before = need.filter(u => unitGrade(u) < f.g && !cleared(hist, u)).length, base = need.filter(u => unitGrade(u) === f.g).length + before;
-  return `<p class="soon fin">🏁 ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の のこり ${left}{単元|たんげん}で ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
+  return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の のこり ${left}{単元|たんげん}で ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
 }
 // 科目ごとの ロードマップ。いまの 学年で できない（学年が まだの）単元・シリーズ・科目は 出さない（2026年11月13日）
 function roadSubject(s, hist, unitBtn) {
@@ -659,11 +668,11 @@ function roadSubject(s, hist, unitBtn) {
     return `<div class="series road"><h3>${R(se.name)} <small class="prog">${cnt(d.length, us.length - sk.length)}</small></h3>
       <div class="units path">
         ${sk.length ? `<details class="donebox"><summary>⏪ ${R(`{前|まえ}の {単元|たんげん} ${sk.length}（やっても いいよ）`)}</summary><div class="units">${sk.map(u => unitBtn(u)).join('')}</div></details>` : ''}
-        ${d.length ? `<details class="donebox"><summary>✓ ${R('おわった')} ${d.length}</summary><div class="units">${d.map(u => unitBtn(u)).join('')}</div></details>` : ''}
+        ${d.length ? `<details class="donebox"><summary>${ICO.check} ${R('おわった')} ${d.length}</summary><div class="units">${d.map(u => unitBtn(u)).join('')}</div></details>` : ''}
         ${nowU.map(u => unitBtn(u, 'いま')).join('')}${extras.map(u => unitBtn(u)).join('')}
         ${later.slice(0, 2).map(lockBtn).join('')}
         ${later.length > 2 ? `<span class="more">${R(`あと ${later.length - 2}`)}</span>` : ''}
-        ${!nowU.length && !later.length && d.length ? `<span class="fin">🎉 ${R(us.length < realUnits(se).length ? 'いまの {学年|がくねん}の ぶんは ぜんぶ {合格|ごうかく}！' : 'ぜんぶ {合格|ごうかく}！')}</span>` : ''}
+        ${!nowU.length && !later.length && d.length ? `<span class="fin">${ICO.star} ${R(us.length < realUnits(se).length ? 'いまの {学年|がくねん}の ぶんは ぜんぶ {合格|ごうかく}！' : 'ぜんぶ {合格|ごうかく}！')}</span>` : ''}
       </div></div>`;
   };
   return `<details><summary>${R(s.name)} <small class="prog">${cnt(done, all.length)}</small></summary>
@@ -841,7 +850,7 @@ function showPhones(next) {
   cur.afterPhones = next;
   app().innerHTML = unitHeader() + `<main class="lecture"><div class="page"><div class="ptop"><span class="lh how">${R('{始|はじ}める {前|まえ}に')}</span></div>
     <div class="pc short"><div>
-      <div style="font-size:3.2em;line-height:1.2">🎧</div>
+      <div style="font-size:3.2em;line-height:1.2;color:var(--main)">${ICO.phones}</div>
       <b>${R('ヘッドホンを つけよう')}</b>
       <p style="font-size:.7em;line-height:1.9;margin:10px auto;max-width:34em;text-align:left">${R('この {単元|たんげん}は {音|おと}が {出|で}る {問題|もんだい}だよ。<br>ヘッドホンを つけると、{音|おと}が よく {聞|き}こえて、まわりの {人|ひと}の じゃまにも ならないよ。<br>つけたら「{音|おと}を ためす」を おして、{聞|き}こえるか たしかめよう。{大|おお}きすぎる ときは、{音|おと}を {小|ちい}さく してね。')}</p>
       <p style="font-size:.7em"><button class="big" onclick="window.Snd&&Snd.play([[523,.5],[659,.5],[784,1]],96,false,true)">▶ ${R('{音|おと}を ためす')}</button>
