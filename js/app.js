@@ -742,8 +742,18 @@ function startUnit(id) {
 // 講義のページ：単元の講義 ＋ その単元の問題を つかった「例題」（答えつき）。
 // 答え方の説明（さいごの ページ）が あれば、例題は その前に 入れる
 const HOWTO = /テンキー|Enter|いれよう|おそう|ボタン|ドラッグ|マウスで|おしたまま|\{打\|う\}とう|スペースキー/;
+// 講義の 本文から「こたえを テンキーで いれよう」などの 操作案内を はずす（講義文の点検 2026年12月3日・ユーザー）。
+// 案内は 問題の 画面に 固定で 出す（qHow）。リズム・ドラッグ・タイピングなど、ほかの 操作の 説明は のこす
+const HOW_CUT = /(?:\s*<br>)*\s*(?:(?:こたえ|答\(こた\)え|\{答\|こた\}え)(?:の\s*(?:\{番号\|ばんごう\}|番号\(ばんごう\)|番号|ばんごう)を\s*テンキーで\s*(?:いれよう|入\(い\)れよう|\{入\|い\}れよう)|を\s*テンキーで\s*(?:いれて|入\(い\)れて)、\s*Enterを\s*(?:おそう|押\(お\)そう))|こたえだけ\s*テンキーで\s*いれよう|(?:(?:番号\(ばんごう\)|つづり)の\s*|(?:打\(う\)|\{打\|う\})つ\s*)(?:問題\(もんだい\)|\{問題\|もんだい\})は\s*アルファベットで\s*(?:打\(う\)|\{打\|う\})って、\s*Enterを\s*おそう|番号\(ばんごう\)の\s*問題\(もんだい\)は\s*(?=<br>|$))。?/g;
+const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '');
+function qHow(q) {
+  if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
+  if (q.pick || autoPick(q)) return 'こたえの ボタンを おそう';
+  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : q.kana ? 'こたえを いれて、Enterを おそう' : 'こたえを テンキーで いれて、Enterを おそう';
+}
 function lecturePages(u, qs) {
-  const L = (u.lecture || []).slice();
+  const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
+  if (!L.length) L.push(...(u.lecture || []));
   let ex = '';
   try { ex = exampleHTML(u, qs); } catch (e) { console.warn('例題を作れなかった', u.id, e); }
   let memo = [];
@@ -1041,7 +1051,7 @@ function bindInput(q, done) {
 
 function showQuestion() {
   const q = cur.qs[cur.i]; cur.redraw = showQuestion;
-  app().innerHTML = unitHeader() + `<main class="center"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${questionHTML(q)}</main>`;
+  app().innerHTML = unitHeader() + `<main class="center"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
   cur.shownAt = Date.now();
   bindInput(q, ans => {
     cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
