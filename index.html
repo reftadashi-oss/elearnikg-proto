@@ -468,98 +468,115 @@ table.check.ckbig td.ok, table.check.ckbig td.ng { width:56px; text-align:center
 @media (max-width:600px) { .pad.npad + #ok { display:block; margin:8px auto 0; min-height:56px; width:min(320px, 90vw); } .ckbig .ckm { width:30px; height:30px; font-size:1.1em; } }
 /* 点検 第46回：線分図で □が 何めもり分かを かっこで しめす */
 .bbk { text-align:center; border-top:2px solid #555; border-left:2px solid #555; border-right:2px solid #555; padding-top:2px; font-weight:bold; }
+/* UI 段階4（2026年12月3日）：結果の 画面 */
+main.result { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--s2); min-height:calc(100vh - 140px); }
+.rcard { position:relative; overflow:hidden; width:min(480px, 92vw); padding:var(--s3) var(--s2); background:var(--card); border:1.5px solid var(--line); border-radius:var(--r); text-align:center; }
+.rcard.perfect, .rcard.pass { border-top:6px solid var(--main); }
+.rcard.perfect { border-top-color:var(--accent); }
+.rcard h2 { margin:4px 0; font-size:var(--fs-h1); color:var(--main); }
+.rcard.fail h2, .rcard.fail .rscore b { color:var(--ink); }
+.rbadge { font-size:3.2em; line-height:1; color:var(--main); animation:ckpop .5s ease-out both; }
+.rscore { font-size:1.2em; color:var(--sub); } .rscore b { font-size:2.2em; color:var(--main); }
+.rpraise { font-weight:bold; margin:6px 0; } .rruto { margin:4px 0; }
+.ract { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center; }
+.ract .rnext { font-size:1.25em; padding:14px 40px; min-width:260px; }
+.confetti { position:absolute; inset:0; pointer-events:none; }
+.confetti i { position:absolute; top:-12px; left:var(--x); width:8px; height:12px; background:var(--c); border-radius:2px; opacity:0; animation:cfall 1.6s ease-in var(--d) 1 forwards; }
+@keyframes cfall { 0% { opacity:1; transform:translateY(0) rotate(0); } 100% { opacity:0; transform:translateY(260px) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display:none; } .rbadge { animation:none; } }
+@media (max-width:600px) { main.result { min-height:calc(100vh - 120px); } .ract { flex-direction:column; width:min(480px, 92vw); } .ract button { width:100%; } .ract .rnext { min-width:0; } }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <!-- 外から読みこむ部品はなし（全部このフォルダの中） -->
-<script src="js/kanji.js?v=387"></script>
-<script src="js/furigana.js?v=387"></script>
-<script src="js/kana.js?v=387"></script>
-<script src="js/kanken_words.js?v=387"></script>
-<script src="js/content.js?v=387"></script>
-<script src="js/content_math.js?v=387"></script>
-<script src="js/content_zukei.js?v=387"></script>
-<script src="js/kanken_more.js?v=387"></script>
-<script src="js/kanji_info.js?v=387"></script>
-<script src="js/kanken_p2.js?v=387"></script>
-<script src="js/kanken_2.js?v=387"></script>
-<script src="js/kanji_strokes.js?v=387"></script>
-<script src="js/content_kanken.js?v=387"></script>
-<script src="js/japan_map.js?v=387"></script>
-<script src="js/music_svg.js?v=387"></script>
-<script src="js/content_more.js?v=387"></script>
-<script src="js/content_more2.js?v=387"></script>
-<script src="js/content_chou.js?v=387"></script>
-<script src="js/tsume3_data.js?v=387"></script>
-<script src="js/tsume5_data.js?v=387"></script>
-<script src="js/tsume.js?v=387"></script>
-<script src="js/content_add.js?v=387"></script>
-<script src="js/content_tokushu.js?v=387"></script>
-<script src="js/content_hokan.js?v=387"></script>
-<script src="js/content_math2.js?v=387"></script>
-<script src="js/content_rika.js?v=387"></script>
-<script src="js/content_rika2.js?v=387"></script>
-<script src="js/content_chu1.js?v=387"></script>
-<script src="js/content_chu2.js?v=387"></script>
-<script src="js/content_chu3.js?v=387"></script>
-<script src="js/content_yomu.js?v=387"></script>
-<script src="js/content_omoshiro.js?v=387"></script>
-<script src="js/content_bunpo.js?v=387"></script>
-<script src="js/content_eigo.js?v=387"></script>
-<script src="js/content_eigo2.js?v=387"></script>
-<script src="js/content_eigo3.js?v=387"></script>
-<script src="js/content_eigo4.js?v=387"></script>
-<script src="js/content_eigo5.js?v=387"></script>
-<script src="js/content_eigo6.js?v=387"></script>
-<script src="js/content_eigo7.js?v=387"></script>
-<script src="js/content_eigo8.js?v=387"></script>
-<script src="js/content_eigo9.js?v=387"></script>
-<script src="js/content_eigo10.js?v=387"></script>
-<script src="js/content_eigo11.js?v=387"></script>
-<script src="js/content_eigo12.js?v=387"></script>
-<script src="js/content_eigo13.js?v=387"></script>
-<script src="js/content_eigo14.js?v=387"></script>
-<script src="js/content_eigo15.js?v=387"></script>
-<script src="js/content_eigo16.js?v=387"></script>
-<script src="js/content_eigo17.js?v=387"></script>
-<script src="js/content_eigo18.js?v=387"></script>
-<script src="js/content_bunpo2.js?v=387"></script>
-<script src="js/content_kokugo3.js?v=387"></script>
-<script src="js/content_kotoba.js?v=387"></script>
-<script src="js/content_kana.js?v=387"></script>
-<script src="js/content_kazu.js?v=387"></script>
-<script src="js/content_card7.js?v=387"></script>
-<script src="js/content_puzzle7.js?v=387"></script>
-<script src="js/content_rika3.js?v=387"></script>
-<script src="js/content_rika4.js?v=387"></script>
-<script src="js/content_rika5.js?v=387"></script>
-<script src="js/content_shakai1.js?v=387"></script>
-<script src="js/content_shakai2.js?v=387"></script>
-<script src="js/content_shakai3.js?v=387"></script>
-<script src="js/content_hoju_shakai.js?v=387"></script>
-<script src="js/content_hoju_rika.js?v=387"></script>
-<script src="js/content_sho.js?v=387"></script>
-<script src="js/content_sho2.js?v=387"></script>
-<script src="js/content_linux.js?v=387"></script>
-<script src="js/content_folder.js?v=387"></script>
-<script src="js/content_html.js?v=387"></script>
-<script src="js/content_sheet.js?v=387"></script>
-<script src="js/content_save.js?v=387"></script>
-<script src="js/content_mail.js?v=387"></script>
-<script src="js/content_cmd.js?v=387"></script>
-<script src="js/lecture_more.js?v=387"></script>
-<script src="js/steps.js?v=387"></script>
-<script src="js/review.js?v=387"></script>
-<script src="js/spaced.js?v=387"></script>
-<script src="js/rules.js?v=387"></script>
-<script src="js/store.js?v=387"></script>
-<script src="js/app.js?v=387"></script>
-<script src="js/moneylab.js?v=387"></script>
-<script src="js/ml_app.js?v=387"></script>
-<script src="js/typing.js?v=387"></script>
-<script src="js/bunko.js?v=387"></script>
-<script src="js/typing_bunko.js?v=387"></script>
-<script src="js/transfer.js?v=387"></script>
+<script src="js/kanji.js?v=389"></script>
+<script src="js/furigana.js?v=389"></script>
+<script src="js/kana.js?v=389"></script>
+<script src="js/kanken_words.js?v=389"></script>
+<script src="js/content.js?v=389"></script>
+<script src="js/content_math.js?v=389"></script>
+<script src="js/content_zukei.js?v=389"></script>
+<script src="js/kanken_more.js?v=389"></script>
+<script src="js/kanji_info.js?v=389"></script>
+<script src="js/kanken_p2.js?v=389"></script>
+<script src="js/kanken_2.js?v=389"></script>
+<script src="js/kanji_strokes.js?v=389"></script>
+<script src="js/content_kanken.js?v=389"></script>
+<script src="js/japan_map.js?v=389"></script>
+<script src="js/music_svg.js?v=389"></script>
+<script src="js/content_more.js?v=389"></script>
+<script src="js/content_more2.js?v=389"></script>
+<script src="js/content_chou.js?v=389"></script>
+<script src="js/tsume3_data.js?v=389"></script>
+<script src="js/tsume5_data.js?v=389"></script>
+<script src="js/tsume.js?v=389"></script>
+<script src="js/content_add.js?v=389"></script>
+<script src="js/content_tokushu.js?v=389"></script>
+<script src="js/content_hokan.js?v=389"></script>
+<script src="js/content_math2.js?v=389"></script>
+<script src="js/content_rika.js?v=389"></script>
+<script src="js/content_rika2.js?v=389"></script>
+<script src="js/content_chu1.js?v=389"></script>
+<script src="js/content_chu2.js?v=389"></script>
+<script src="js/content_chu3.js?v=389"></script>
+<script src="js/content_yomu.js?v=389"></script>
+<script src="js/content_omoshiro.js?v=389"></script>
+<script src="js/content_bunpo.js?v=389"></script>
+<script src="js/content_eigo.js?v=389"></script>
+<script src="js/content_eigo2.js?v=389"></script>
+<script src="js/content_eigo3.js?v=389"></script>
+<script src="js/content_eigo4.js?v=389"></script>
+<script src="js/content_eigo5.js?v=389"></script>
+<script src="js/content_eigo6.js?v=389"></script>
+<script src="js/content_eigo7.js?v=389"></script>
+<script src="js/content_eigo8.js?v=389"></script>
+<script src="js/content_eigo9.js?v=389"></script>
+<script src="js/content_eigo10.js?v=389"></script>
+<script src="js/content_eigo11.js?v=389"></script>
+<script src="js/content_eigo12.js?v=389"></script>
+<script src="js/content_eigo13.js?v=389"></script>
+<script src="js/content_eigo14.js?v=389"></script>
+<script src="js/content_eigo15.js?v=389"></script>
+<script src="js/content_eigo16.js?v=389"></script>
+<script src="js/content_eigo17.js?v=389"></script>
+<script src="js/content_eigo18.js?v=389"></script>
+<script src="js/content_bunpo2.js?v=389"></script>
+<script src="js/content_kokugo3.js?v=389"></script>
+<script src="js/content_kotoba.js?v=389"></script>
+<script src="js/content_kana.js?v=389"></script>
+<script src="js/content_kazu.js?v=389"></script>
+<script src="js/content_card7.js?v=389"></script>
+<script src="js/content_puzzle7.js?v=389"></script>
+<script src="js/content_rika3.js?v=389"></script>
+<script src="js/content_rika4.js?v=389"></script>
+<script src="js/content_rika5.js?v=389"></script>
+<script src="js/content_shakai1.js?v=389"></script>
+<script src="js/content_shakai2.js?v=389"></script>
+<script src="js/content_shakai3.js?v=389"></script>
+<script src="js/content_hoju_shakai.js?v=389"></script>
+<script src="js/content_hoju_rika.js?v=389"></script>
+<script src="js/content_sho.js?v=389"></script>
+<script src="js/content_sho2.js?v=389"></script>
+<script src="js/content_linux.js?v=389"></script>
+<script src="js/content_folder.js?v=389"></script>
+<script src="js/content_html.js?v=389"></script>
+<script src="js/content_sheet.js?v=389"></script>
+<script src="js/content_save.js?v=389"></script>
+<script src="js/content_mail.js?v=389"></script>
+<script src="js/content_cmd.js?v=389"></script>
+<script src="js/lecture_more.js?v=389"></script>
+<script src="js/steps.js?v=389"></script>
+<script src="js/review.js?v=389"></script>
+<script src="js/spaced.js?v=389"></script>
+<script src="js/rules.js?v=389"></script>
+<script src="js/store.js?v=389"></script>
+<script src="js/app.js?v=389"></script>
+<script src="js/moneylab.js?v=389"></script>
+<script src="js/ml_app.js?v=389"></script>
+<script src="js/typing.js?v=389"></script>
+<script src="js/bunko.js?v=389"></script>
+<script src="js/typing_bunko.js?v=389"></script>
+<script src="js/transfer.js?v=389"></script>
 </body>
 </html>

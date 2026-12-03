@@ -1089,13 +1089,23 @@ function showResult() {
   if (r.kind === 'practice') line = R(cur.unit.subject === 'x4' ? 'この {単元|たんげん}は ルトなしだよ' : '{練習|れんしゅう}の{回|かい}なので ルトは ありません');
   else if (r.invalid) line = R('この{回|かい}の ルトは 0です');               // 理由（早押しなど）は子どもの画面に出さない
   else line = R(`<b class="big">${total}</b> ルト もらえたよ`) + (r.bonus ? R('（{点数|てんすう}アップ ＋1をふくむ）') : '');
-  app().innerHTML = unitHeader() + `<main class="center">
-    <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : R('もう{少|すこ}し！')}　${r.score} / ${r.total}</h2>
-    <p>${line}</p>
-    ${!r.passed && cur.unit.kind === 'fin' ? `<p>${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>` : ''}
-    ${!r.passed && cur.unit.kind !== 'fin' ? `<p>${R('{講義|こうぎ}から もう{一度|いちど} やってみよう')}</p><button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
-    ${nx ? `<button class="primary big" onclick="startUnit('${nx}')">${R('つぎの {単元|たんげん}へ')}<br><small>${R(UNITS[nx].name)}</small></button>` : ''}
-    <button onclick="showTop()">${R('トップへ')}</button></main>`;
+  // UI 段階4（2026年12月3日）：結果を 1まいの カードに まとめ、画面の まん中へ。まんてん・合格は 紙ふぶきと ひとこと。「つぎの 単元へ」を 主役に
+  const kind = r.perfect ? 'perfect' : r.passed ? 'pass' : 'fail';
+  const praise = { perfect: 'ぜんぶ {正解|せいかい}！ よく がんばったね', pass: 'この ちょうしで つぎへ すすもう', fail: 'まちがえた ところを たしかめて、もう{一度|いちど}' }[kind];
+  const conf = kind === 'fail' ? '' : `<div class="confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.12}s;--c:${['var(--main)', 'var(--accent)', 'var(--info)'][i % 3]}"></i>`).join('')}</div>`;
+  app().innerHTML = unitHeader() + `<main class="center result">
+    <div class="rcard ${kind}">${conf}
+      ${kind === 'fail' ? '' : `<div class="rbadge">${kind === 'perfect' ? ICO.star : ICO.check}</div>`}
+      <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : R('もう{少|すこ}し！')}</h2>
+      <div class="rscore"><b>${r.score}</b> / ${r.total}</div>
+      <p class="rpraise">${R(praise)}</p>
+      <p class="rruto">${line}</p>
+      ${!r.passed && cur.unit.kind === 'fin' ? `<p>${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>` : ''}
+    </div>
+    <div class="ract">
+    ${!r.passed && cur.unit.kind !== 'fin' ? `<button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
+    ${nx ? `<button class="primary big rnext" onclick="startUnit('${nx}')">${R('つぎの {単元|たんげん}へ')}<br><small>${R(UNITS[nx].name)}</small></button>` : ''}
+    <button onclick="showTop()">${R('トップへ')}</button></div></main>`;
 }
 
 // 口座（マネーラボ）の画面は ml_app.js
