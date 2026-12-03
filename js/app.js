@@ -254,7 +254,7 @@ function roadStart(kid) {
 // 1〜6年。その学年までの 国語（漢検）と 算数の 単元が ぜんぶ 合格に なると ひらく。
 // その学年の 単元から 50問（算数 30・国語 20）。合格すると 30ルト。合格すると、国語と 算数の 次の学年が ひらく
 // 2026年11月19日：国語（文法・古典）x6 も 入れる（その学年の 文法も ぜんぶ 合格で 仕上げが ひらく。文法だけ 先に 進みすぎない）
-const FIN = { subj: ['math', 'kanken', 'x6'], n: 50, math: 30, ruto: 30 };
+const FIN = { subj: ['math', 'kanken', 'x6'], n: 50, math: 30, x6: 5, ruto: 30 };
 const finId = g => `fin-${g}`;
 const finPassed = (hist, g) => hist.some(a => a.unit === finId(g) && a.passed && !a.invalid);
 const finNeed = g => FIN.subj.flatMap(id => SUBJECTS.find(s => s.id === id).series.flatMap(realUnits)).filter(u => unitGrade(u) <= g);
@@ -271,11 +271,13 @@ function finMake(g) {
     }
     return got;
   };
-  return [...take('math', FIN.math), ...take('kanken', FIN.n - FIN.math)];   // 算数 → 国語の じゅん（答えの 入れ方が 行ったり来たり しないように）
+  // 2026年12月3日（Codexの 点検 第19回）：文法・古典も 仕上げを ひらく 条件なので、その学年に 単元が あれば 国語 20問の うち 5問（5問は 仮）
+  const bun = take('x6', FIN.x6);
+  return [...take('math', FIN.math), ...take('kanken', FIN.n - FIN.math - bun.length), ...bun];   // 算数 → 国語の じゅん（答えの 入れ方が 行ったり来たり しないように）
 }
 for (let g = 1; g <= 6; g++) UNITS[finId(g)] = {
   id: finId(g), subject: 'fin', kind: 'fin', extra: true, grade: g, pass: 0.8, name: `${g}{年|ねん}の {仕上|しあ}げ`, make: () => finMake(g),
-  lecture: [`${g}{年|ねん}の {算数|さんすう}と {国語|こくご}（{漢検|かんけん}）から、${FIN.n}{問|もん} {出|で}るよ。`,
+  lecture: [`${g}{年|ねん}の {算数|さんすう}と {国語|こくご}（{漢検|かんけん}・{文法|ぶんぽう}・{古典|こてん}）から、${FIN.n}{問|もん} {出|で}るよ。`,
     `8{割|わり}（${FIN.n * 0.8}{問|もん}）{正解|せいかい}で {合格|ごうかく}。{合格|ごうかく}すると ${FIN.ruto}ルト もらえて、{次|つぎ}の {学年|がくねん}の {単元|たんげん}が ひらくよ。`],
 };
 // 単元の 名前が かさならないように（2026年11月13日）：漢検は 級を 前に つける（10級 読み①）。まとめテスト・苦手まとめは【シリーズの 名前】を つける。

@@ -1,5 +1,5 @@
 // まとめテストと苦手まとめ（仕様書：級やシリーズごとに置く）。全部の単元を読みこんだあとに、シリーズごとに2つ足す。
-// まとめテスト：そのシリーズの全部の単元から10問。漢検は 本物の 漢検の 形（分野ごとの 大問・点数。下の KEXAM）。
+// まとめテスト：そのシリーズの全部の単元から10問。漢検は 漢検の 出題分野を 参考に した 形（分野ごとの 大問・点数。下の KEXAM）。
 // 苦手まとめ：その子が最近まちがえた問題と、苦手な単元（Rules.weakUnits）から10問。子どもごとに中身が変わる。ルトの決まりは普通の単元と同じ（仮）。
 const Review = (() => {
   const RECENT = 30;   // 最近の何回から、まちがえた問題を探すか（仮）
@@ -75,23 +75,33 @@ const Review = (() => {
   Object.values(KEXAM).forEach(l => l.forEach(x => { if (!x.fg) x[0] = FG[x[0]] || x[0]; x.fg = 1; }));
   const plain = n => n.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
   const examMax = sid => KEXAM[sid].reduce((s, [, , n, p]) => s + n * p, 0);
+  // 2026年12月3日（Codexの 点検 第20回）：漢検は その級までに 習う 漢字が 対象（9級＝1・2年の 字）。
+  // 9〜5級の「読み」は、前の 級の 読みの 単元からも 4割 出す（4割は ROOTの 仮）
+  const KLV = ['k10', 'k9', 'k8', 'k7', 'k6', 'k5'];
+  const prevLv = sid => { const i = KLV.indexOf(sid); return i > 0 ? KLV.slice(0, i) : []; };
+  const secUnits = (us, re) => us.filter(u => re.test(plain(UNITS[u].base || UNITS[u].name)));   // base＝級を つける 前の 名前（app.js）
+  // from の 単元から k問 got に 足す（got の 先頭に いままでの 問題を 入れておくと、同じ 問題が 出ない）
+  const pick = (from, k, got) => {
+    const want = got.length + k, keep = from.some(u => UNITS[u].keep), mix = a => keep ? a : shuffle(a);
+    for (let i = 0; from.length && got.length < want && i < k * 3; i++) fill(got, mix(UNITS[from[i % from.length]].make(new Set())).slice(0, Math.max(2, Math.ceil(k / from.length))), want);
+  };
   function makeExam(sid) {
     const us = realUnits(sid), out = [];
     KEXAM[sid].forEach(([sec, re, n, pts]) => {
-      const from = us.filter(u => re.test(plain(UNITS[u].base || UNITS[u].name)));   // base＝級を つける 前の 名前（app.js）
-      // 前の大問と 同じ 問題が 出ないように、got の 先頭に いままでの 問題を 入れておく
-      const got = out.slice(), want = out.length + n;
-      const keep = from.some(u => UNITS[u].keep), mix = a => keep ? a : shuffle(a);
-      for (let i = 0; from.length && got.length < want && i < n * 3; i++) fill(got, mix(UNITS[from[i % from.length]].make(new Set())).slice(0, Math.max(2, Math.ceil(n / from.length))), want);
-      mix(got.slice(out.length)).forEach(q => out.push({ ...q, sec, pts }));
+      const from = secUnits(us, re), got = out.slice();
+      const prev = re === KR ? prevLv(sid).flatMap(p => secUnits(realUnits(p), KR)) : [];
+      if (prev.length) pick(prev, Math.round(n * 0.4), got);
+      pick(from, out.length + n - got.length, got);
+      const keep = from.some(u => UNITS[u].keep);
+      (keep ? got.slice(out.length) : shuffle(got.slice(out.length))).forEach(q => out.push({ ...q, sec, pts }));
     });
     return out;
   }
   const examLecture = sid => {
     const max = examMax(sid), pass = UNITS[realUnits(sid)[0]].pass;
-    return [EIKEN[sid] ? `${EIKEN[sid]}の {読|よ}む {問題|もんだい}と {同|おな}じ {形|かたち}の テストだよ（{聞|き}く {問題|もんだい}は ないよ）。じゅんばんに {出|で}るよ。` : '{本物|ほんもの}の {漢検|かんけん}と {同|おな}じ {形|かたち}の テストだよ。{分野|ぶんや}ごとに じゅんばんに {出|で}るよ。',
+    return [EIKEN[sid] ? `${EIKEN[sid]}の {読|よ}む {問題|もんだい}と {同|おな}じ {形|かたち}の テストだよ（{聞|き}く {問題|もんだい}は ないよ）。じゅんばんに {出|で}るよ。` : `{漢検|かんけん}の {出題|しゅつだい}{分野|ぶんや}を {参考|さんこう}に した ROOTの まとめテストだよ。{分野|ぶんや}ごとに じゅんばんに {出|で}るよ。{書|か}き{取|と}りは {漢字|かんじ}を えらぶ {形|かたち}で {練習|れんしゅう}するよ。${prevLv(sid).length ? '{読|よ}みには {前|まえ}の {級|きゅう}の {漢字|かんじ}も {出|で}るよ。' : ''}`,
       KEXAM[sid].map(([sec, , n, p]) => `${sec} ${n}{問|もん}（1{問|もん} ${p}{点|てん}）`).join('<br>'),
-      `${max}{点|てん}まんてん。${Math.round(max * pass)}{点|てん}（${pass * 10}{割|わり}）で {合格|ごうかく}。はじめて {合格|ごうかく}すると 30ルト もらえるよ。{時間|じかん}が かかるから、{時間|じかん}の ある {日|ひ}に やろう。`];
+      `${max}{点|てん}まんてん。ROOTでは ${Math.round(max * pass)}{点|てん}（${pass * 10}{割|わり}）で {合格|ごうかく}。はじめて {合格|ごうかく}すると 30ルト もらえるよ。{時間|じかん}が かかるから、{時間|じかん}の ある {日|ひ}に やろう。`];
   };
 
   SUBJECTS.forEach(s => s.series.forEach(se => {
