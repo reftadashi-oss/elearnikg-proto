@@ -52,7 +52,7 @@
   add('x0', romaS, 'x0r-2', '50{音|おん}', 'ローマ字', tenOf(R50.map(rq)), [ROMA, `${big('か → ka')}<br>k と a を {続|つづ}けて {打|う}つよ。`]);
   add('x0', romaS, 'x0r-3', 'にごる {音|おと}', 'ローマ字', tenOf(RD.map(rq)), [ROMA, `${big('が → ga')}　${big('ぱ → pa')}`]);
   add('x0', romaS, 'x0r-4', '{小|ちい}さい ゃゅょ', 'ローマ字', tenOf(RY.map(rq)), [ROMA, `${big('きゃ → kya')}<br>${big('しゃ → sha')}`]);
-  add('x0', romaS, 'x0r-5', 'っ と ん', 'ローマ字', tenOf(RX.map(rq)), [ROMA, `「っ」は {次|つぎ}の {字|じ}を 2{回|かい}。${big('きって → kitte')}<br>「ん」は nn。${big('ほん → honn')}`]);
+  add('x0', romaS, 'x0r-5', 'っ と ん', 'ローマ字', tenOf(RX.map(rq)), [ROMA, `「っ」は {次|つぎ}の {字|じ}を 2{回|かい}。${big('きって → kitte')}<br>「ん」は nn。${big('ほん → honn')}<br>この {練習|れんしゅう}では、ことばの さいごの「ん」は n だけでも {正解|せいかい}だよ。`]);
   add('x0', romaS, 'x0r-6', 'のばす {音|おと}', 'ローマ字', tenOf(RL.map(rq)), [ROMA, `${big('おかあさん → okaasann')}<br>カタカナの「ー」は キーボードの「−」。${big('ケーキ → ke-ki')}`]);
   add('x0', romaS, 'x0r-7', 'ことばを {打|う}つ', 'ローマ字', tenOf(RW.map(rq)), [ROMA, 'タイピングの {練習|れんしゅう}で もっと {打|う}てるよ。']);
 
@@ -600,7 +600,14 @@
     enU(i + 2, `ことば（${nm}）`, list.flatMap(([e, j, w]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{絵|え}を {見|み}て、{英語|えいご}の ことばを {打|う}とう。`, `${big(`${list[0][0]} → ${list[0][2]}`)}`);
   });
   enU(7, 'ローマ{字|じ}と ちがう つづり', [['night', 'よる', '🌙'], ['light', 'ひかり', '💡'], ['eight', 'はち（8）', '8️⃣'], ['knife', 'ナイフ', '🔪'], ['phone', 'でんわ', '📞'], ['water', 'みず', '💧'], ['house', 'いえ', '🏠'], ['friend', 'ともだち', '🧑‍🤝‍🧑'], ['school', 'がっこう', '🏫'], ['music', 'おんがく', '🎵']].flatMap(([w, j, e]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{英語|えいご}は ローマ{字|じ}の とおりに {読|よ}まない ことばが あるよ。${big('night')} は「ナイト」。`, `gh や k が {読|よ}まれない ことも あるよ。`);
-  const LIKES = [['{犬|いぬ}', 'dogs'], ['{猫|ねこ}', 'cats'], ['りんご', 'apples'], ['バナナ', 'bananas'], ['{音楽|おんがく}', 'music'], ['サッカー', 'soccer'], ['{本|ほん}', 'books'], ['{魚|さかな}', 'fish'], ['ケーキ', 'cake'], ['いちご', 'strawberries'], ['うさぎ', 'rabbits'], ['ゲーム', 'games'], ['えいが', 'movies'], ['たまご', 'eggs'], ['すいえい', 'swimming']];
-  const THIS = [['ペン', 'a pen'], ['{本|ほん}', 'a book'], ['{犬|いぬ}', 'a dog'], ['りんご', 'an apple'], ['オレンジ', 'an orange'], ['{猫|ねこ}', 'a cat'], ['かばん', 'a bag'], ['たまご', 'an egg'], ['つくえ', 'a desk'], ['いす', 'a chair'], ['かさ', 'an umbrella'], ['ボール', 'a ball'], ['コップ', 'a cup'], ['ぼうし', 'a hat'], ['とけい', 'a clock']];
-  enU(8, 'かんたんな {文|ぶん}（I like 〜. / This is 〜.）', [...LIKES.map(([j, w]) => eq('l' + w, `わたしは ${j}が {好|す}きです。`, `i like ${w}.`, `i like ${w}`)), ...THIS.map(([j, w]) => eq('t' + w, `これは ${j}です。`, `this is ${w}.`, `this is ${w}`))], `${big('I like dogs.')}<br>わたしは {犬|いぬ}が {好|す}きです。`, `${big('This is a pen.')}<br>これは ペンです。<br>ことばの {間|あいだ}は スペースキー。さいごの「.」は なくても {正解|せいかい}だよ。`);
+  const LIKES = [['{犬|いぬ}', 'dogs'], ['{猫|ねこ}', 'cats'], ['りんご', 'apples'], ['バナナ', 'bananas'], ['{音楽|おんがく}', 'music'], ['サッカー', 'soccer', 'football'], ['{本|ほん}', 'books'], ['{魚|さかな}', 'fish'], ['ケーキ', 'cake'], ['いちご', 'strawberries'], ['うさぎ', 'rabbits'], ['ゲーム', 'games'], ['えいが', 'movies', 'films'], ['たまご', 'eggs'], ['すいえい', 'swimming']];
+  const THIS = [['ペン', 'a pen'], ['{本|ほん}', 'a book'], ['{犬|いぬ}', 'a dog'], ['りんご', 'an apple'], ['オレンジ', 'an orange'], ['{猫|ねこ}', 'a cat'], ['かばん', 'a bag'], ['たまご', 'an egg'], ['つくえ', 'a desk'], ['いす', 'a chair'], ['かさ', 'an umbrella'], ['ボール', 'a ball'], ['コップ', 'a cup'], ['ぼうし', 'a hat', 'a cap'], ['とけい', 'a clock', 'a watch']];
+  // 2026年12月3日（Codexの 点検 第17回）：大文字と「.」「?」の 練習。この 単元だけ 大文字・小文字を 区別する（ほかの 英文は 区別しない）
+  const CAP = [['わたしは ケンです。', 'I am Ken.'], ['わたしは {犬|いぬ}が {好|す}きです。', 'I like dogs.'], ['これは ペンです。', 'This is a pen.'], ['あなたは テニスが {好|す}きですか？', 'Do you like tennis?'],
+    ['わたしは {泳|およ}げます。', 'I can swim.'], ['きょうは {月曜日|げつようび}です。', 'It is Monday.'], ['わたしは {東京|とうきょう}に {住|す}んで います。', 'I live in Tokyo.'], ['あなたは だれですか？', 'Who are you?'],
+    ['わたしの {名前|なまえ}は エミです。', 'My name is Emi.'], ['エミと ケンは {友|とも}だちです。', 'Emi and Ken are friends.'], ['{日本|にほん}が {好|す}きです。', 'I like Japan.'], ['あなたは {元気|げんき}ですか？', 'How are you?']];
+  const capQ = ([j, e]) => ({ key: 'cap' + e, text: `${j}<br><span class="note">（{文|ぶん}の {最初|さいしょ}・I・{人|ひと}や {国|くに}の {名前|なまえ}は {大文字|おおもじ}。さいごに「.」か「?」）</span>`, boxes: [''], answer: [e], latin: true,
+    judge: s => s.replace(/\s+/g, ' ').trim() === e });
+  enU(26, '{大文字|おおもじ}と「.」「?」', CAP.map(capQ), `${big('I like dogs.')}<br>{文|ぶん}の {最初|さいしょ}の {字|じ}は {大文字|おおもじ}。「わたし」の ${big('I')} は いつも {大文字|おおもじ}。`, `{人|ひと}や {国|くに}の {名前|なまえ}（Ken・Japan）も {最初|さいしょ}は {大文字|おおもじ}。{文|ぶん}の さいごに「.」、{質問|しつもん}は「?」。<br>Shift を おしながら {打|う}つと {大文字|おおもじ}に なるよ。`);
+  enU(8, 'かんたんな {文|ぶん}（I like 〜. / This is 〜.）', [...LIKES.map(([j, w, x]) => eq('l' + w, `わたしは ${j}が {好|す}きです。`, `i like ${w}.`, `i like ${w}`, ...(x ? [`i like ${x}.`, `i like ${x}`] : []))), ...THIS.map(([j, w, x]) => eq('t' + w, `これは ${j}です。`, `this is ${w}.`, `this is ${w}`, ...(x ? [`this is ${x}.`, `this is ${x}`] : [])))], `${big('I like dogs.')}<br>わたしは {犬|いぬ}が {好|す}きです。`, `${big('This is a pen.')}<br>これは ペンです。<br>ことばの {間|あいだ}は スペースキー。さいごの「.」は なくても {正解|せいかい}だよ。`);
 })();

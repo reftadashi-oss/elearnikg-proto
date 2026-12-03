@@ -54,7 +54,8 @@
     try { const v = expr(); sp(); if (i < src.length) return '#ERR!'; return typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v; } catch (e) { return typeof e === 'string' ? e : '#ERR!'; }
   }
   // 式を ずらす（コピー・オートフィル）。$ が ついた ところは ずらさない
-  const shift = (raw, dc, dr) => typeof raw === 'string' && raw[0] === '=' ? raw.replace(/(\$?)([A-F])(\$?)(\d+)/g, (m, d1, c, d2, r) => { const nc = d1 ? COLS.indexOf(c) : COLS.indexOf(c) + dc, nr = d2 ? +r : +r + dr; return nc < 0 || nc >= COLS.length || nr < 1 ? '#REF!' : d1 + COLS[nc] + d2 + nr; }) : raw;
+  // 2026年12月3日（Codexの 点検 第16回）：小文字の 番地（=b2*c2）も 大文字と 同じように ずらす（前は 小文字だと ずれなかった）
+  const shift = (raw, dc, dr) => typeof raw === 'string' && raw[0] === '=' ? raw.replace(/(\$?)([A-Fa-f])(\$?)(\d+)/g, (m, d1, c, d2, r) => { c = c.toUpperCase(); const nc = d1 ? COLS.indexOf(c) : COLS.indexOf(c) + dc, nr = d2 ? +r : +r + dr; return nc < 0 || nc >= COLS.length || nr < 1 ? '#REF!' : d1 + COLS[nc] + d2 + nr; }) : raw;
   const show = v => typeof v === 'number' ? String(v) : v;
 
   // ---------- 画面 ----------
