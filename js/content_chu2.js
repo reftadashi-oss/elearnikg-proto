@@ -53,7 +53,7 @@
   const sys = (l1, l2, x, y, key, steps) => qn(`<span class="big" style="display:inline-block;text-align:left;border-left:3px solid #2f6f4f;padding-left:.4em;line-height:1.5">${l1}<br>${l2}</span><br>x、y の じゅんに 入れよう。`, [x, y], key, steps);
   add(s2, '連立方程式（加減法）', [
     () => { const x = nz(-6, 6), y = nz(-6, 6), a = nz(-5, 5), b = nz(-5, 5), c = nz(-5, 5), d = nz(-5, 5); if (a * d === b * c) return null; return sys(`${xy(a, b)} ＝ ${N(a * x + b * y)}`, `${xy(c, d)} ＝ ${N(c * x + d * y)}`, x, y, `a${a}.${b}.${c}.${d}.${x}.${y}`); },
-    () => { const x = nz(-6, 6), y = nz(-6, 6), a = nz(-5, 5), b = ri(1, 4), c = nz(-5, 5); if (a === c) return null; return sys(`${xy(a, b)} ＝ ${N(a * x + b * y)}`, `${xy(c, -b)} ＝ ${N(c * x - b * y)}`, x, y, `b${a}.${b}.${c}.${x}.${y}`, [`2つの 式を たすと y が 消える：${lin(a + c, 0)} ＝ ${N((a + c) * x)}`, `x ＝ ${N(x)}、代入して y ＝ ${N(y)}`]); },
+    () => { const x = nz(-6, 6), y = nz(-6, 6), a = nz(-5, 5), b = ri(1, 4), c = nz(-5, 5); if (a === c || a + c === 0) return null;   /* a＋c＝0 だと 答えが 1つに きまらない（Museの 点検 2026年12月4日） */ return sys(`${xy(a, b)} ＝ ${N(a * x + b * y)}`, `${xy(c, -b)} ＝ ${N(c * x - b * y)}`, x, y, `b${a}.${b}.${c}.${x}.${y}`, [`2つの 式を たすと y が 消える：${lin(a + c, 0)} ＝ ${N((a + c) * x)}`, `x ＝ ${N(x)}、代入して y ＝ ${N(y)}`]); },
   ], `2つの 文字を ふくむ 方程式を 2つ 組に した ものを ${big('連立方程式')}と いうよ。両方を 成り立たせる x、y の 値を 求める。`,
     `${big('加減法')}：2つの 式を たしたり ひいたり して、1つの 文字を 消す。<br><span class="big" style="display:inline-block;text-align:left">2x ＋ y ＝ 7<br>x − y ＝ 2</span><br>たすと ${big('3x ＝ 9　x ＝ 3')}、代入して ${big('y ＝ 1')}`,
     `<span class="lh">ポイント</span>係数が そろって いない ときは、式を 何倍か して そろえる。<br>${ENTER}`);

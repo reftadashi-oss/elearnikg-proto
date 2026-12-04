@@ -924,7 +924,11 @@ const qKey = q => q.key || q.text;
 function pickAvoid(id, avoid) {
   // 前の回と同じ問題が なるべく出ないようにする（何回か作って、かさなりが いちばん少ないものを使う）
   let best = null, bs = Infinity;
-  for (let k = 0; k < 12; k++) { const qs = UNITS[id].make(new Set()), s = qs.filter(q => avoid.has(qKey(q))).length; if (s < bs) { best = qs; bs = s; } if (!s) break; }
+  // 2026年12月4日（Museの 点検）：同じ回の 中に 同じ問題が 2つ 出ないように、回の 中の かさなりは 重く 数える
+  const inner = qs => qs.length - new Set(qs.map(qKey)).size;
+  for (let k = 0; k < 12; k++) { const qs = UNITS[id].make(new Set()), s = qs.filter(q => avoid.has(qKey(q))).length + 100 * inner(qs); if (s < bs) { best = qs; bs = s; } if (!s) break; }
+  // それでも かさなる ときは、2つめ からを 外す（問題が 少なく なりすぎない ときだけ）
+  if (inner(best)) { const seen = new Set(), u = best.filter(q => !seen.has(qKey(q)) && seen.add(qKey(q))); if (u.length >= Math.ceil(best.length * 0.7)) best = u; }
   return best;
 }
 // 同じ問題を となりどうしに しない。前の回の さいごの問題と、今回の 1問目も ちがう問題に する

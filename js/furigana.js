@@ -19,7 +19,10 @@ const Furigana = (() => {
     return true;
   }
 
+  // 数字の あとの「分」の 読み：1・3・4・6・8・10（0で おわる）は ぷん、2・5・7・9 は ふん（2026年12月4日 Museの 点検）
+  const funYomi = n => { const d = n % 10; return [1, 3, 4, 6, 8].includes(d) || (d === 0 && n > 0) ? 'ぷん' : 'ふん'; };
   function render(text, mode) {
+    text = String(text).replace(/(\d+)(\s*)\{分\|[ぷふ]ん\}/g, (_, n, sp) => `${n}${sp}{分|${funYomi(+n)}}`);
     let out = '', last = 0;
     const re = /\{([^|{}]+)\|([^{}]+)\}/g;
     let m;
