@@ -73,4 +73,13 @@
        ['巧言令色、鮮なし仁', '{口|くち}が うまく、{顔|かお}つきを よく {見|み}せる {人|ひと}には、まごころが {少|すく}ない'],
        ['吾十有五にして学に志す', '{私|わたし}は 十五{歳|さい}で {学問|がくもん}を こころざした']]
       .map(([a, b]) => `<b>${a}</b><br>→ ${b}`).join('<br>'));
+  // ---------- 5. ななめ線の 分数（1/5）を たての 分数に（2026年12月4日 ユーザー：「縦に 直そうか」）----------
+  // 文の 中の「数字/数字」だけを かえる（タグ・図の 中は かえない）。答えは かえない
+  const VF = (a, b) => `<span style="display:inline-block;text-align:center;vertical-align:middle;line-height:1.15;margin:0 .15em"><span style="display:block;border-bottom:2px solid currentColor;padding:0 .2em">${a}</span><span style="display:block">${b}</span></span>`;
+  const vert = h => typeof h !== 'string' ? h : h.split(/(<svg[\s\S]*?<\/svg>|<[^>]+>)/).map((p, i) => i % 2 ? p : p.replace(/(^|[^\d.\/])(\d{1,4})\s*\/\s*(\d{1,4})(?![\d\/])/g, (_, pre, a, b) => pre + VF(a, b))).join('');
+  ['m14-6', 'm17-t7', 'm7-h21', 'm10-h25', 'r11-17'].forEach(u => {
+    const U = UNITS[u]; if (!U) return;
+    if (Array.isArray(U.lecture)) U.lecture = U.lecture.map(vert);
+    const make = U.make; U.make = (...a) => make(...a).map(q => q && Object.assign(q, { text: vert(q.text), steps: q.steps && q.steps.map(vert) }));
+  });
 })();
