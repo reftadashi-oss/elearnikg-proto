@@ -106,15 +106,28 @@
     const words = list.map(w => w[0]);
     U.lecture = [`<span class="lh">{読|よ}み{方|かた}の めやす</span><br>{英語|えいご}の {音|おと}を カタカナで {書|か}くと こうなるよ（ほんとうの {音|おと}とは すこし ちがう）。<br>`
       + list.map(([e, k]) => `<span style="white-space:nowrap">${e}（${k}）</span>`).join('　'), ...U.lecture];
-    const make = U.make;
-    U.make = (...a) => { let typed = 0; return make(...a).map(q => {
-      if (!q || !q.latin) return q;
-      const jp = (String(q.text).match(/^「([\s\S]*?)」を/) || [])[1];
-      if (!jp || !typed++) { if (jp) q.text = '<b>チャレンジ</b>　' + q.text; return q; }
-      const ans = q.answer[0], low = x => x.toLowerCase();
-      const near = shuffle(words.filter(w => low(w) !== low(ans) && w !== 'fourty'));
-      const opts = shuffle([ans, ...near.slice(0, 2)]);
-      return { key: q.key + '#c', text: `「${jp}」は {英語|えいご}で どれ？<br><span class="ch">${opts.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [opts.indexOf(ans) + 1] };
-    }); };
   });
+  // つづりを 打つ 問題は 1回に 1問の「チャレンジ」だけ。ほかは 3つから えらぶ（1〜3年の 英単語 ぜんぶ。2026年12月4日 Museの 点検：つづりの 書き取りは 低学年に 重い）
+  /* 学年は app.js の UNIT_GRADE（この ファイルより あとで 読む）で、問題を 作る ときに たしかめる */
+  const low3 = u => typeof UNIT_GRADE !== 'undefined' && UNIT_GRADE[u] && UNIT_GRADE[u] <= 3;
+  Object.keys(UNITS).filter(u => /^x3w-\d+$/.test(u)).forEach(u => {
+    const U = UNITS[u], make = U.make; let words = YOMI[u] && YOMI[u].map(w => w[0]);
+    U.make = (...a) => {
+      if (!low3(u)) return make(...a);
+      if (!words) { const w = new Set(); for (let i = 0; i < 12; i++) make(new Set()).forEach(q => { if (q && q.latin) w.add(q.answer[0]); }); words = [...w]; }
+      let typed = 0;
+      return make(...a).map(q => {
+        if (!q || !q.latin) return q;
+        const jp = (String(q.text).match(/^「([\s\S]*?)」を/) || [])[1];
+        const ans = q.answer[0], low = x => String(x).toLowerCase();
+        const near = shuffle(words.filter(w => low(w) !== low(ans) && w !== 'fourty'));
+        if (!jp || near.length < 2 || !typed++) { if (jp) q.text = '<b>チャレンジ</b>　' + q.text; return q; }
+        const opts = shuffle([ans, ...near.slice(0, 2)]);
+        return { key: q.key + '#c', text: `「${jp}」は {英語|えいご}で どれ？<br><span class="ch">${opts.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [opts.indexOf(ans) + 1] };
+      });
+    };
+  });
+  // ---------- 7. 手じゅんの 同じ 行が 2回 つづかない ように（m13-a125・a127 など）----------
+  Object.values(UNITS).forEach(U => { if (!/^m13-/.test(U.id)) return; const make = U.make;
+    U.make = (...a) => make(...a).map(q => { if (q && Array.isArray(q.steps)) q.steps = q.steps.filter((x, i, arr) => i === 0 || x !== arr[i - 1]); return q; }); });
 })();

@@ -26,7 +26,7 @@ const Furigana = (() => {
     [/\{生\|う\}かし/g, '{生|い}かし'], [/\{生\|う\}乳/g, '{生乳|せいにゅう}'],
   ];
   function render(text, mode) {
-    text = String(text).replace(/(\d+)(\s*)\{分\|[ぷふ]ん\}/g, (_, n, sp) => `${n}${sp}{分|${funYomi(+n)}}`);
+    text = String(text).replace(/(\d+)(\s*)\{分\|[ぷふ]ん\}/g, (_, n, sp) => `${n}${sp}{分|${funYomi(+n)}}`).replace(/(\d+)(\s*)\{分間\|[ぷふ]んかん\}/g, (_, n, sp) => `${n}${sp}{分間|${funYomi(+n)}かん}`);
     // 1字ずつ つけた ふりがなの まちがいを なおす（2026年12月4日 Museの 再点検）
     FIX.forEach(([re, to]) => { text = text.replace(re, to); });
     let out = '', last = 0;
