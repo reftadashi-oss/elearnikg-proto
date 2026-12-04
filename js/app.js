@@ -809,11 +809,11 @@ function memoPages(u, qs = []) {
     for (const q of (t < 0 ? qs : u.make(new Set())) || []) {
       if (!q || q.tap || q.sound || q.judge || q.keys || q.arrows || q.term || items.has(qKey(q))) continue;
       const ap = autoPick(q);
-      let stem = ap ? ap.stem : R(q.text);
-      const cut = stem.split(/<br\s*\/?>/i); if (cut.length > 1 && memoPlain(cut[0])) stem = cut[0];   // 「<br>この ことばに あう 絵は？」などの 指示は けす
+      let stem = q.memo ? R(q.memo) : ap ? ap.stem : R(q.text);   // q.memo：表に のせる 文（点検 第90回：故事の 話・慣用句の 意味が <br> の あとで 消えて いた）
+      const cut = stem.split(/<br\s*\/?>/i); if (!q.memo && cut.length > 1 && memoPlain(cut[0])) stem = cut[0];   // 「<br>この ことばに あう 絵は？」などの 指示は けす
       const ans = ap ? ap.pick[Number(q.answer[0]) - 1] : ansText(u.id, q.answer.map(String), q.boxes);
       if (!ans) continue;
-      const long = /<(table|div|svg)/i.test(stem) || memoPlain(stem).length > MEMO.longText;
+      const long = /<(table|div|svg)/i.test(stem) || memoPlain(stem).length > (q.memo ? 120 : MEMO.longText);
       items.set(qKey(q), long ? null : { stem, ans, mine: mine.has(qKey(q)) });
     }
     still = items.size === before ? still + 1 : 0;

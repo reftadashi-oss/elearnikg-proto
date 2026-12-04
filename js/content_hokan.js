@@ -77,14 +77,14 @@
     return SVG(W, H, s);
   };
   // そろばん（digits：上の けたから。unit：一の位の けたの 番号）
-  const abacus = (digits, unit) => {
+  const abacus = (digits, unit, hl) => {   // hl：数える 玉（はりに よせた 玉）に 色を つける（点検 第83回）
     const n = digits.length, W = 36 * n + 24, B = '#6b4a2b';
     let s = `<rect x="4" y="4" width="${W - 8}" height="140" rx="4" fill="#f3e2c3" stroke="${B}" stroke-width="4"/>`;
     digits.forEach((d, i) => {
       const x = 24 + 36 * i, k = d % 5;
       s += `<line x1="${x}" y1="6" x2="${x}" y2="142" stroke="#8d6e4c" stroke-width="2"/>`;
-      s += `<ellipse cx="${x}" cy="${d >= 5 ? 33 : 17}" rx="15" ry="8" fill="#7a4a24"/>`;
-      for (let j = 0; j < 4; j++) s += `<ellipse cx="${x}" cy="${j < k ? 60 + 16 * j : 136 - 16 * (3 - j)}" rx="15" ry="7" fill="#7a4a24"/>`;
+      s += `<ellipse cx="${x}" cy="${d >= 5 ? 33 : 17}" rx="15" ry="8" fill="${hl && d >= 5 ? '#f39c12' : '#7a4a24'}"/>`;
+      for (let j = 0; j < 4; j++) s += `<ellipse cx="${x}" cy="${j < k ? 60 + 16 * j : 136 - 16 * (3 - j)}" rx="15" ry="7" fill="${hl && j < k ? '#f39c12' : '#7a4a24'}"/>`;
     });
     s += `<line x1="4" y1="46" x2="${W - 4}" y2="46" stroke="${B}" stroke-width="4"/>`;
     s += `<circle cx="${24 + 36 * unit}" cy="46" r="3.5" fill="#fff"/>` + T(24 + 36 * unit, 160, '▲', 'fill="#c0392b"');
@@ -132,6 +132,7 @@
         () => q(`${fig}${x[0]}は いくつ？`, x[1]),
         () => ns.filter(n => n === mx0).length === 1 ? choice(`${fig}いちばん おおいのは どれ？`, it.map(i => i[0]), it.find(i => i[1] === mx0)[0]) : null,
         () => x[1] !== y[1] ? q(`${fig}${x[0]}と ${y[0]}の ちがいは いくつ？`, Math.abs(x[1] - y[1])) : null,
+        () => { if (x[1] === y[1]) return null; const two = [x, y], g = v => `<div style="display:inline-block;width:30%;vertical-align:bottom">${graph(two.map((t, i) => [t[0], v[i], t[2]]))}</div>`, ok = [x[1], y[1]], w1 = [y[1], x[1]], w2 = [x[1] + 2, y[1]], L = shuffle(['ア', 'イ', 'ウ']), C = [[L[0], ok], [L[1], w1], [L[2], w2]].sort((a, b) => a[0] < b[0] ? -1 : 1); return choice(`${x[0]}が ${x[1]}こ、${y[0]}が ${y[1]}こ あります。えグラフに あらわすと、どれ？<div style="text-align:center">${C.map(([l, v]) => `<b>${l}</b>${g(v)}`).join('')}</div>`, L, L[0]); },
       ])();
     }), `おなじ ものを ${big('たてに ならべる')}と、どれが おおいか ひとめで わかるよ。これを えグラフと いうよ。`, `いちばん たかいのが いちばん おおい。<br>ちがいは、たかさの ちがいを かぞえよう。<br>${ENTER}`],
   ]);
@@ -149,6 +150,7 @@
         () => q(`${fig}ぜんぶで 何人(なんにん)？`, sum),
         () => x[1] !== y[1] ? q(`${fig}「${x[0]}」と 「${y[0]}」の ちがいは 何人(なんにん)？`, Math.abs(x[1] - y[1])) : null,
         () => ns.filter(n => n === mx0).length === 1 ? choice(`${fig}いちばん 多(おお)いのは どれ？`, it.map(i => i[0]), it.find(i => i[1] === mx0)[0]) : null,
+        () => { const sm = it.map(x => [x[0], rand(1, 4)]), list = shuffle(sm.flatMap(([nm, n]) => Array(n).fill(nm))), row = v => `<table style="border-collapse:collapse;margin:2px auto;font-size:.75em"><tr>${sm.map(x => `<th style="border:1px solid #333;padding:1px 6px">${x[0]}</th>`).join('')}</tr><tr>${v.map(n => `<td style="border:1px solid #333;padding:1px 6px;text-align:center">${n}</td>`).join('')}</tr></table>`, ok = sm.map(x => x[1]), i0 = rand(0, 3), w1 = ok.map((n, i) => i === i0 ? n + 1 : n), w2 = ok.map((n, i) => i === (i0 + 1) % 4 ? (n > 1 ? n - 1 : n + 2) : n), L = shuffle(['ア', 'イ', 'ウ']), C = [[L[0], ok], [L[1], w1], [L[2], w2]].sort((a, b) => a[0] < b[0] ? -1 : 1); return choice(`${ASOBI_T[t]}を 1人(ひとり)ずつ 聞(き)きました。<div style="text-align:center;font-size:.85em">${list.join('、')}</div>しゅるいごとに 数(かぞ)えた ひょうは どれ？${C.map(([l, v]) => `<b>${l}</b>${row(v)}`).join('')}`, L, L[0]); },
       ])();
     }), `${big('ひょう')}は、数(かず)を 数字(すうじ)で まとめた もの。${big('グラフ')}は、○の たかさで 多(おお)さを あらわした もの。`, `ぜんぶの 数(かず)は ひょうの 数(かず)を たそう。<br>${ENTER}`],
   ]);
@@ -167,13 +169,14 @@
         () => { const y = p ? rand(1, 9) : rand(1, 99); return q(`${fig}▲の けたが 一(いち)の 位(くらい)です。この 数(かず)に ${dec(y, p)}を たすと いくつ？`, dec(v + y, p)); },
         () => { const y = p ? rand(1, Math.min(9, v)) : rand(1, Math.min(99, v)); return q(`${fig}▲の けたが 一(いち)の 位(くらい)です。この 数(かず)から ${dec(y, p)}を ひくと いくつ？`, dec(v - y, p)); },
       ])();
-    }), `そろばんの 上(うえ)の 玉(たま)は ${big('5')}、下(した)の 玉(たま)は 1つ ${big('1')}。<br>まん中(なか)の はりに くっついて いる 玉(たま)だけ 数(かぞ)えるよ。`,
+    }), `そろばんの 上(うえ)の 玉(たま)は ${big('5')}、下(した)の 玉(たま)は 1つ ${big('1')}。<br>まん中(なか)の はりに よせた 玉(たま)を 数(かぞ)えるよ。下(した)の 図(ず)の だいだい色(いろ)の 玉(たま)が 数(かぞ)える 玉(たま)。${abacus(abDigits(372, 3), 2, true)}百(ひゃく)の 位(くらい) 3、十(じゅう)の 位(くらい) 5＋2＝7、一(いち)の 位(くらい) 2 → ${big('372')}`,
+      `${big('4 ＋ 3')}の 玉(たま)の 動(うご)かし方(かた)：下(した)の 玉(たま)が 4つ よって いて、もう 3つは 足(た)りない。<br>上(うえ)の 玉(たま)（5）を よせて、下(した)の 玉(たま)を 2つ もどす（＋5−2＝＋3）。<div style="display:flex;gap:8px;justify-content:center"><div style="text-align:center">${abacus(abDigits(4, 1), 0, true)}まえ：4</div><div style="text-align:center">${abacus(abDigits(7, 1), 0, true)}あと：7</div></div>`,
       `▲の けたが 一(いち)の 位(くらい)。その 左(ひだり)が 十(じゅう)の 位(くらい)、右(みぎ)が 小数第一位(しょうすうだいいちい)。<br>${ENTER}`],
   ]);
   add('m18', 'm18-a157', 3, [
     ['三角形(さんかくけい)と 角(かく)', retry(() => {
       if (Math.random() < 0.25) return pick([
-        () => q('二等辺三角形(にとうへんさんかくけい)には、同(おな)じ 大(おお)きさの 角(かく)が □つ ある', 2),
+        () => { const a = rand(4, 9), b = rand(3, 10); if (a === b) return null; return q(`3つの 辺(へん)が ${a}cm、${a}cm、${b}cmの 三角形(さんかくけい)では、同(おな)じ 大(おお)きさの 角(かく)は □つ`, 2); },
         () => q('正三角形(せいさんかくけい)には、同(おな)じ 大(おお)きさの 角(かく)が □つ ある', 3),
         () => q('三角形(さんかくけい)には、角(かく)が □つ ある', 3),
       ])();
@@ -182,13 +185,13 @@
       const fig = SVG(330, 150, angleFig('あ', a, la, 80, rand(0, 20)) + angleFig('い', b, lb, 245, rand(0, 20)));
       return choice(`${fig}角(かく)が 大(おお)きいのは どっち？`, ['あ', 'い'], a > b ? 'あ' : 'い');
     }), `1つの 点(てん)から 出(で)て いる 2本(ほん)の 辺(へん)が 作(つく)る 形(かたち)を ${big('角(かく)')}と いうよ。`,
-      `角(かく)の 大(おお)きさは、${big('辺(へん)の ひらきぐあい')}で きまる。辺(へん)の 長(なが)さには 関係(かんけい)ないよ。<br>${CHOOSE}`],
+      `角(かく)の 大(おお)きさは、${big('辺(へん)の ひらきぐあい')}で きまる。辺(へん)の 長(なが)さには 関係(かんけい)ないよ。<br>${SVG(200, 135, '<polygon points="100,12 35,120 165,120" fill="#eef5ff" stroke="#333" stroke-width="2"/><path d="M55 120 A20 20 0 0 0 46 102" fill="none" stroke="#c0392b" stroke-width="3"/><path d="M145 120 A20 20 0 0 1 154 102" fill="none" stroke="#c0392b" stroke-width="3"/>' + T(55, 70, '5cm') + T(145, 70, '5cm') + T(100, 133, '6cm'))}5cm、5cm、6cmの 二等辺三角形(にとうへんさんかくけい)：同(おな)じ 長(なが)さの 辺(へん)の むかいに ある 2つの 角(かく)（赤(あか)）が 同(おな)じ 大(おお)きさ。正三角形(せいさんかくけい)は 3つとも 同(おな)じ。<br>${CHOOSE}`],
   ]);
   add('m6', 'm6-a150', 3, [
     ['0や 1の わり算(ざん)', () => {
       const d = rand(1, 9), n = rand(2, 9);
       return pick([q(`0 ÷ ${d} ＝`, 0), q(`${d} ÷ ${d} ＝`, 1), q(`${n} ÷ 1 ＝`, n), q(`${d * n} ÷ ${d} ＝`, n)]);
-    }, `${big('0 ÷ 3 ＝ 0')}　0を いくつに 分(わ)けても 0。<br>${big('3 ÷ 3 ＝ 1')}　${big('3 ÷ 1 ＝ 3')}`, ENTER],
+    }, `${big('0 ÷ 3 ＝ 0')}　0を 1いじょうの 数(かず)で わると 0。0で わる ことは できないよ。<br>${big('3 ÷ 3 ＝ 1')}　${big('3 ÷ 1 ＝ 3')}`, ENTER],
     ['わり算(ざん)の 文章題(ぶんしょうだい)（同(おな)じ 数(かず)ずつ 分(わ)ける）', () => {
       const d = rand(2, 9), n = rand(2, 9), a = d * n;
       return pick([
