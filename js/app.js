@@ -520,7 +520,7 @@ function planTotals(subs) {
     <p class="note">変えた ロードマップを Claude に 見せる とき：<button class="mini" onclick="planExport()">ロードマップを ファイルに 書き出す</button>（roadmap.json が ダウンロードの フォルダに できます。名前や 記録は 入りません）</p></details>`;
 }
 function planExport() {
-  const S = Store.get(), d = { at: new Date().toISOString(), plan: S.plan || {}, startDef: S.startDef || {} };
+  const S = Store.get(), d = { at: new Date().toISOString(), plan: S.plan || {}, startDef: S.startDef || {}, month: S.month || {} };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = 'roadmap.json'; a.click();
 }
 function planHTML() {
@@ -554,14 +554,16 @@ function planHTML() {
         if (!open) return `<td class="pcell pc0" onclick="planOpen.add('${se.id}');showTeacher('plan')">${L.length ? `<span class="pcnt ${L.some(x => x.g !== unitGradeDefault(x.u)) ? 'moved' : ''}">${L.some(x => P.indexOf(x) === sp) ? ICO.flag + ' ' : ''}${L.length}</span>` : ''}</td>`;
         return `<td class="pcell" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
         ${L.map(x => `<div class="pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${P.indexOf(x) === sp ? 'startc' : ''} ${sp >= 0 && P.indexOf(x) < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
-          ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? ICO.flag + ' ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
+          ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? ICO.flag + ' ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}${monthTag(x.u)}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
     </table></div>`}
     ${pk && !planStartG ? (() => { const P = planOf(seriesById(UNITS[pk].series)), x = P.find(y => y.u === pk), i = P.indexOf(x);
       return `<div class="planbar"><b>${i + 1}. ${esc(nm(pk))}</b>（いま ${gName(x.g)}）
         <button ${x.g <= 1 ? 'disabled' : ''} onclick="planNudge('g',-1)">◀ 前の 学年へ</button><button ${x.g >= 9 ? 'disabled' : ''} onclick="planNudge('g',1)">後の 学年へ ▶</button>
         <button ${i <= 0 || P[i - 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',-1)">▲ 先に</button><button ${i >= P.length - 1 || P[i + 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',1)">▼ 後に</button>
+        ${monthable(pk) ? `<span class="pgrp">月：<select onchange="planSetMonth('${pk}',+this.value)">${[...MONTHS, 0].map(m => `<option value="${m}" ${unitMonth(pk) === m ? 'selected' : ''}>${m ? m + '月' : '月なし（もっと）'}</option>`).join('')}</select>${unitMonth(pk) !== unitMonthDefault(pk) ? `<button class="mini" onclick="planSetMonth('${pk}',null)">教科書の 月（${unitMonthDefault(pk) || 'なし'}）に もどす</button>` : ''}</span>` : ''}
         <button onclick="planPeek=planPeek===planPick?null:planPick;showTeacher('plan')">問題の 例を 見る</button>
         <button onclick="planPick=null;showTeacher('plan')">えらぶのを やめる</button>${planPeek === pk ? planPeekHTML(pk) : ''}</div>`; })() : ''}
+    ${FIN.subj.includes(s.id) ? `<p class="note">算数・国語の カードの「○月」＝月ごとの ロードマップの 月（算数は 教科書、国語・漢字は 月に 同じくらいずつ。仮）。カードを えらぶと 下で 月を 変えられます。${Object.keys(Store.get().month || {}).length ? ` <button class="mini" onclick="planMonthReset()">月を ぜんぶ 教科書の 割り当てに もどす</button>` : ''}</p>` : ''}
     <p class="note">色が ついた カード・数＝はじめの 学年から 動かした 単元。動かしても、子どもの 合格の 記録は 消えません（もう 合格した 単元は「おわった」の まま）。</p>
     ${log.length ? `<h3>さいきんの 変更</h3><table class="list">${log.map(l => { const b = users.find(u => u.id === l.by); return `<tr><td>${l.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(b ? b.name : '')}</td><td>${esc(l.what)}</td></tr>`; }).join('')}</table>` : ''}`;
 }
@@ -572,7 +574,7 @@ function planFlowHTML(sers, colName, pk, nm, hit) {
   const se = sers.find(x => x.id === planFlowSer) || (pk && sers.find(x => x.id === UNITS[pk].series)) || sers[0], P = planOf(se);
   const sp = planStartG ? startOf(planStartG, se) : -1, gs = PLAN_COLS.filter(g => g <= Math.max(6, ...P.map(x => x.g)));
   const node = x => { const i = P.indexOf(x); return `<div class="fnode pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${i === sp ? 'startc' : ''} ${sp >= 0 && i < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
-    ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${x.g},'${x.u}')"><span class="fno">${i + 1}</span>${i === sp ? ICO.flag + ' ' : ''}${esc(nm(x.u))}</div>`; };
+    ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${x.g},'${x.u}')"><span class="fno">${i + 1}</span>${i === sp ? ICO.flag + ' ' : ''}${esc(nm(x.u))}${monthTag(x.u)}</div>`; };
   return `<p class="plantools">シリーズ：<select onchange="planFlowSer=this.value;planPick=null;showTeacher('plan')">${sers.map(x => `<option value="${x.id}" ${x === se ? 'selected' : ''}>${esc(plainName(x.name))}（${planOf(x).length}）</option>`).join('')}</select>
     <span class="note">矢印の じゅんに ひらきます。箱を ほかの 箱の 上に ドラッグすると その 前へ、学年の 帯に ドラッグすると その 学年の おわりへ 動きます。</span></p>
     <div class="flow">${gs.map((g, k) => { const L = P.filter(x => x.g === g);
@@ -621,6 +623,22 @@ function planMove(u, sid, g, before) {
   if (oldG !== g || oldI !== newI) {
     S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(UNITS[u].name)}：${oldG === g ? '' : `${gName(oldG)} → ${gName(g)}、`}${oldI + 1}番目 → ${newI + 1}番目` });
   }
+  Store.save(); showTeacher('plan');
+}
+// 月ごとの ロードマップの 月（2026年12月4日）：算数・国語で 1〜6年の 単元だけ
+const monthable = u => !!UNITS[u] && FIN.subj.includes(monthSubj(u)) && unitGrade(u) >= 1 && unitGrade(u) <= 6;
+const monthTag = u => monthable(u) ? ` <small class="mtag ${unitMonth(u) !== unitMonthDefault(u) ? 'moved' : ''}">${unitMonth(u) ? unitMonth(u) + '月' : 'もっと'}</small>` : '';
+function planSetMonth(u, m) {
+  const S = Store.get(), old = unitMonth(u); S.month = S.month || {};
+  if (m === null || m === unitMonthDefault(u)) delete S.month[u]; else S.month[u] = m;
+  const nw = unitMonth(u), mn = x => x ? x + '月' : 'もっと';
+  if (old !== nw) { S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(UNITS[u].name)}：${mn(old)} → ${mn(nw)}${m === null ? '（教科書に もどした）' : ''}` }); }
+  planPick = u; Store.save(); showTeacher('plan');
+}
+function planMonthReset() {
+  if (!confirm('算数・国語の 月を ぜんぶ、はじめの 割り当て（教科書）に もどします。')) return;
+  const S = Store.get(); S.month = {};
+  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: '月を ぜんぶ 教科書の 割り当てに もどした' });
   Store.save(); showTeacher('plan');
 }
 function planReset(sid) {
