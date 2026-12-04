@@ -2,7 +2,8 @@
 // 設計：docs/superpowers/specs/2026-12-04-month-roadmap-design.md
 // 月を つけるのは 算数・国語（FIN.subj：math・kanken・x6）で、学年が 1〜6年の 単元だけ。
 //   算数：TEXT_MONTH（啓林館 わくわく算数 R6）
-//   国語（文法・古典 x6）：KOKUGO_MONTH（光村図書・仮）
+//   国語（文法・古典 x6）：KOKUGO_MONTH（光村図書の 年間計画で 入れる 予定。2026年12月4日に 公式サイトで 見つからなかったので いまは 空。
+//     空の あいだは 漢字と 同じく、いまの ならび順の まま 4〜3月に 同じくらいずつ）
 //   漢字（kanken）：その学年の 漢検 単元を、いまの ならび順の まま 4〜3月に 同じくらいずつ（仮）
 // 先生の 振り直しは Store.get().month[単元] に のこす（なければ 上の 割り当て）。
 // 月の 表示は 単元の ひらく しくみ・合格には かかわらない（やって いない 単元を「やった」に しない）。
@@ -18,9 +19,9 @@ function unitMonthDefault(u) {
   if (!UNITS[u]) return 0;
   const s = monthSubj(u);
   if (s === 'math') return TEXT_MONTH[u] || 0;
-  if (s === 'x6') return KOKUGO_MONTH[u] || 0;
-  if (s === 'kanken') {
-    const L = monthUnitsOf(unitGrade(u)).filter(x => monthSubj(x) === 'kanken'), k = L.indexOf(u);
+  if (s === 'x6' && KOKUGO_MONTH[u]) return KOKUGO_MONTH[u];
+  if (s === 'kanken' || s === 'x6') {   // 国語は 光村の 計画が 見つからなかったので、いまは 漢字と 同じく 同じくらいずつ（2026年12月4日）
+    const L = monthUnitsOf(unitGrade(u)).filter(x => monthSubj(x) === s), k = L.indexOf(u);
     return k < 0 ? 0 : MONTHS[Math.floor(k * MONTHS.length / L.length)];
   }
   return 0;

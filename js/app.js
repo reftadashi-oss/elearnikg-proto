@@ -431,6 +431,7 @@ function showTop() {
     <p class="note">${R('{合格|ごうかく}すると、つぎの {単元|たんげん}が ひらくよ。')}</p>
     ${weekKid(me.id)}
     ${paceKid(me.id)}
+    ${roadMonth(hist, unitBtn)}
     ${finBox(hist, unitBtn)}
     <details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
       <p class="note">${R('{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}までの {単元|たんげん}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」の テストが ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
@@ -441,6 +442,8 @@ function showTop() {
     ${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
     <p class="xfer">${R('{先生|せんせい}と いっしょに つかう ボタン')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
   </main>`;
+  const ob = document.querySelector('.mbox.open');   // 月の 箱は、えらんで いる 月（はじめは 今月）が 見える ところまで 横に ずらす
+  if (ob) ob.parentNode.scrollLeft = Math.max(0, ob.offsetLeft - ob.parentNode.offsetLeft - 60);
 }
 // 先生の画面（子どもごと）：シリーズごとに「いまの単元」を えらびなおす。前に もどす＝差し戻し、後ろ＝先に進める
 function roadAdminHTML(kid) {
@@ -722,6 +725,28 @@ function finBox(hist, unitBtn, detail) {
   // バーは「この 学年の 単元 ＋ 前の 学年の のこり」で 見る（1年からの 全部で 見ると、もう 進んで いるように 見えて しまう）。前の 学年の のこりが ない ときは 上の 📅 の バーと 同じなので 出さない
   const before = need.filter(u => unitGrade(u) < f.g && !cleared(hist, u)).length, base = need.filter(u => unitGrade(u) === f.g).length + before;
   return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の のこり ${left}{単元|たんげん}で ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
+}
+// 月ごとの ロードマップ（2026年12月4日 ユーザー。設計：docs/superpowers/specs/2026-12-04-month-roadmap-design.md）
+// その学年の 算数・国語を 4月 → 3月の 箱で 見せる。箱を おすと その月の 単元。月は 見せるだけで、ひらく しくみ・合格は かわらない。
+// 「教科から えらぶ」は のこす（学年より 先の 単元や 前の 級も えらべる ように）
+let monthOpen = null;
+function roadMonth(hist, unitBtn) {
+  const g = me.grade; if (!(g >= 1 && g <= 6)) return '';
+  const ok = u => cleared(hist, u), see = u => !hideUnit(u);
+  const prev = []; for (let k = 1; k < g; k++) prev.push(...monthUnitsOf(k).filter(u => see(u) && !ok(u)));
+  const now = monthNow(), ni = monthIdx(now);
+  const boxes = [...(prev.length ? [{ key: 'p', m: -1, units: prev }] : []), ...monthBoxes(g).map(b => ({ key: String(b.m), m: b.m, units: b.units.filter(see) })).filter(b => b.m || b.units.length)];
+  const open = boxes.find(b => b.key === monthOpen) || boxes.find(b => b.m === now) || boxes[0];
+  const label = b => b.m < 0 ? '{前|まえ}の {学年|がくねん}' : b.m === 0 ? 'もっと' : `${b.m}{月|がつ}`;
+  const box = b => { const d = b.units.filter(ok).length, n = b.units.length, past = b.m < 0 || (b.m > 0 && monthIdx(b.m) < ni);
+    const cls = [n && d === n ? 'done' : '', b.m === now ? 'now' : '', b.m > 0 && monthIdx(b.m) > ni ? 'later' : '', b === open ? 'open' : ''].join(' ');
+    return `<button class="mbox ${cls}" onclick="monthOpen='${b.key}';showTop()"><b>${n && d === n ? ICO.check + ' ' : ''}${R(label(b))}</b><small>${n ? R(`${d} / ${n}`) : '—'}</small>${b.m === now ? `<small class="mnow">${R('{今月|こんげつ}')}</small>` : past && d < n ? `<small class="left">${R(`のこり ${n - d}`)}</small>` : ''}</button>`; };
+  const lockBtn = u => `<button class="unit lock" disabled><small>${ICO.lock} ${R('まだ')}</small><span class="nm">${R(UNITS[u].name)}</span></button>`;
+  const btn = u => ok(u) ? unitBtn(u) : unitStep(u, hist) === 'lock' ? lockBtn(u) : unitBtn(u, 'いま');
+  const part = FIN.subj.map(id => [SUBJECTS.find(s => s.id === id), open.units.filter(u => monthSubj(u) === id)]).filter(x => x[1].length);
+  return `<div class="mroad"><h3>${ICO.cal} ${R(`${g}{年|ねん}の ロードマップ（{算数|さんすう}・{国語|こくご}）`)}</h3>
+    <div class="mflow">${boxes.map(box).join('<span class="marr">→</span>')}</div>
+    <div class="mdetail">${part.length ? part.map(([s, us]) => `<h4>${SUBJ_ICO[s.id] || ''}${R(s.name)}</h4><div class="units">${us.map(btn).join('')}</div>`).join('') : `<p class="note">${R('この {月|つき}の {単元|たんげん}は ないよ')}</p>`}</div></div>`;
 }
 // 科目ごとの ロードマップ。いまの 学年で できない（学年が まだの）単元・シリーズ・科目は 出さない（2026年11月13日）
 function roadSubject(s, hist, unitBtn) {
