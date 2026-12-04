@@ -686,7 +686,7 @@ function paceTable(kids) {
 // 子どもの 画面の すすみぐあいの バー（2026年11月26日 ユーザー）。おわった 分だけ。おくれ（目安）は 子どもには 出さない
 const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${Math.min(100, done / total * 100)}%"></span></div>` : '';
 // ================= 1週間の 目標（2026年12月3日 ユーザー） =================
-// 全員 1週間 10単元。教室で できなかった 分は、家で やる 量の 目安。数えるのは 5教科だけ（国語・算数・英語、3年から 理科・社会も）
+// 全員 1週間 10単元。月曜スタート・日曜の 夜（24時）に リセット（2026年12月4日 ユーザー。下の weekOf は そう 数えて いる）。教室で できなかった 分は、家で やる 量の 目安。数えるのは 5教科だけ（国語・算数・英語、3年から 理科・社会も）
 // 数え方（Claude 案）：その週（月曜〜日曜）に はじめて 合格した 単元の 数。先生の 調整（kind: teacher）は 数えない
 const WEEK = { goal: 10, low: ['kanken', 'x5', 'x6', 'x7', 'math', 'x3'], mid: ['x1', 'sci'] };
 function weekOf(kid) {
@@ -705,7 +705,7 @@ function weekBlock(kid) {
   return `<div class="summary pace"><h3>今週の 目標：${w.goal}単元（${w.from.slice(5).replace('-', '/')}〜）</h3>
     <div class="pbar"><span class="p-done" style="width:${Math.min(100, w.done / w.goal * 100)}%"></span></div>
     <p><b>${w.done} / ${w.goal}単元</b>　${w.done >= w.goal ? '今週の 目標は 達成' : `のこり ${w.goal - w.done}単元（教室で できなかった 分は、家で やる 量の 目安です）`}</p>
-    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週に はじめて 合格した 単元です。</p></div>`;
+    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週に はじめて 合格した 単元です。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
 }
 // 子どもの 画面
 function weekKid(kid) {
