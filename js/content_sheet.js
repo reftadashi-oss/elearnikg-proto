@@ -1,7 +1,7 @@
 // パソコン「表計算を さわろう」（2026年11月26日 ユーザー「1から 作ろう」＝まねの 表計算）。content_html.js の あと、review.js の 前に 読む。
 // 画面の 中の「にせの 表計算（Excel風）」。セルに 数字・文字・式（=A1+B1・=SUM(B2:B6) など）を 入れる、オートフィル、並べかえ、グラフ。
 // 「やる こと」が できると ✅。おわったら「できた」。表の 中身を プログラムが 見て たしかめる。本物の ファイルには さわらない。
-// 学年（5年）・1単元 3問・合格 0.6 は 仮。題材・数は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。データは 架空。
+// 学年（5年）・1単元 3問・合格 0.8（3問 ぜんぶ。ほかの 単元の 8割に そろえた。2026年12月4日）は 仮。題材・数は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。データは 架空。
 (() => {
   const pick = a => a[rand(0, a.length - 1)];
   const F = s => typeof s !== 'string' ? s : s.replace(/([一-鿿々]+)\(([ぁ-ゟ]+)\)/g, '{$1|$2}');
@@ -261,7 +261,7 @@
   };
   const three = list => () => [0, 1, 2].map(i => editQ(list.length >= 3 ? shuffle(list)[i % list.length] : list[i % list.length])());
   const three2 = list => { const L = list.length; return () => { const s = shuffle(list); return [0, 1, 2].map(i => editQ(s[i % L])()); }; };
-  const add = (n, name, lecture) => { const id = `x0s-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: '表計算', pass: 0.6, grade: 5, make: three2(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0s-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: '表計算', pass: 0.8, grade: 5, make: three2(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
   void three;
   const K = s => `<span style="font-family:Consolas,monospace;background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 5px">${s}</span>`;
   add(1, 'セルに 入(い)れる', [

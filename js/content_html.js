@@ -4,7 +4,7 @@
 // 安全：ページは 画面の 中だけ（インターネットに 公開しない）。script は 動かない（sandbox）。外の 画像や 読みこみは 止める（CSP）。
 // 画像は ROOTで 用意した 絵（neko.png など。中身は 絵文字の 絵）だけ。名前・学校・住所・顔写真は 書かない きまり（講義で 教える）。
 // 「できた」を おすと、作った HTML を 記録（Store の html）に のこす → 先生の 画面（子どもごと）で 見られる。保護者の 画面には 出さない（2026年11月26日 ユーザー決定）。
-// 学年（4年）・1単元 3問・合格 0.6 は 仮。題材・文は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
+// 学年（4年）・1単元 3問・合格 0.8（3問 ぜんぶ。ほかの 単元の 8割に そろえた。2026年12月4日）は 仮。題材・文は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
 (() => {
   const pick = a => a[rand(0, a.length - 1)];
   const F = s => typeof s !== 'string' ? s : s.replace(/([一-鿿々]+)\(([ぁ-ゟ]+)\)/g, '{$1|$2}');
@@ -230,12 +230,20 @@
           { t: 'どこかの 文字(もじ)に 色(いろ)を つける（<b>style="color: …"</b>）', ok: ({ V }) => [...V().querySelectorAll('body *')].some(x => { const c = getComputedStyle(x).color; return c !== 'rgb(0, 0, 0)' && !(x.closest('a')); }) },
           { t: '文(ぶん)（<b>p</b>）で、すきな わけを 書(か)く', ok: ({ D }) => [...D('index.html').querySelectorAll('p')].some(p => txt(p).length >= 5) }],
           `  <h1 style="color: green">${title}</h1>\n  <img src="${L[0][1]}.png" alt="${L[0][0]}の 絵">\n  <ul>\n${L.map(x => `    <li>${x[0]}</li>`).join('\n')}\n  </ul>\n  <p>${L[0][0]}が いちばん すき。かわいいから。</p>\n`, true); },
+      // 2026年12月4日：まとめが 1つの 形だけ だったので、2つめの 形を たした
+      () => { const { k, items } = theme(), L = items.slice(0, 2), title = `${k}の しょうかい`;
+        return one(`all2-${k}`, '  <!-- この 下に 書こう -->\n', [
+          { t: `見出(みだ)し（<b>h1</b>）に「<b>${title}</b>」`, ok: H1(title) },
+          { t: `${k}の 絵(え)を 2つ（<b>img</b>。${L.map(x => x[0]).join('・')} など。使(つか)える 絵から）`, ok: ({ D }) => [...D('index.html').querySelectorAll('img')].filter(i => PIC[(i.getAttribute('src') || '').toLowerCase().replace(/\.png$/, '')]).length >= 2 },
+          { t: '文(ぶん)（<b>p</b>）を 2つ 書(か)く', ok: ({ D }) => [...D('index.html').querySelectorAll('p')].filter(p => txt(p).length >= 5).length >= 2 },
+          { t: '文(ぶん)（<b>p</b>）の どれかの 文字(もじ)の 大(おお)きさを <b>24px</b> に する（<b>style="font-size: 24px"</b>）', ok: ({ V }) => [...V().querySelectorAll('p')].some(p => getComputedStyle(p).fontSize === '24px') }],
+          `  <h1>${title}</h1>\n  <img src="${L[0][1]}.png" alt="${L[0][0]}の 絵">\n  <img src="${L[1][1]}.png" alt="${L[1][0]}の 絵">\n  <p style="font-size: 24px">${L[0][0]}が すき。</p>\n  <p>${L[1][0]}も すき。</p>\n`, true); },
     ],
   };
   // 背景の 問題の 見本は body の 行を かえる
   const fixBg = w => { if (/^bg-/.test(w.key)) { const c = w.key.slice(3); w.model['index.html'] = w.model['index.html'].replace('<body>', `<body style="background-color: ${c}">`).replace(/<!-- body の 行を[^>]*-->\n/, ''); } return w; };
   const three = list => () => { const g = list.length >= 3 ? shuffle(list).slice(0, 3) : [0, 1, 2].map(i => list[i % list.length]); return g.map(f => editQ(() => fixBg(f()))()); };
-  const add = (n, name, lecture) => { const id = `x0h-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'HTML', pass: 0.6, grade: 4, make: three(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0h-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'HTML', pass: 0.8, grade: 4, make: three(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
   const C = s => `<code style="font-family:Consolas,monospace;background:#1d1f21;color:#e6e6e6;border-radius:4px;padding:1px 6px">${esc(s)}</code>`;
   const PRE = s => `<pre style="font-family:Consolas,monospace;background:#1d1f21;color:#e6e6e6;border-radius:6px;padding:8px;text-align:left;font-size:.8em;white-space:pre-wrap">${esc(s)}</pre>`;
   const RULE = '<b>やくそく</b>：作(つく)った ページに <b>名前(なまえ)・学校(がっこう)・住所(じゅうしょ)・電話(でんわ)番号(ばんごう)・顔(かお)写真(しゃしん)</b>は 書(か)かない。ネットに 出(で)ると、知(し)らない 人(ひと)にも 見(み)られるから。この 練習(れんしゅう)の ページは 先生(せんせい)も 見(み)るよ。';

@@ -1,7 +1,7 @@
 // パソコン「メールの 書き方」（2026年11月26日 ユーザー決定の ⑤）。content_save.js の あと、review.js の 前に 読む。
 // 画面の 中の「にせの メール」。宛先・CC・件名・本文、返信・転送。本当には 送らない（画面の 中の「送信済み」に 入るだけ）。
 // 人の 名前・アドレスは ぜんぶ 架空（example.jp）。子どもは 自分の 本当の 名前を 書かない（問題で 名前を わたす）。
-// 学年（5年）・1単元 3問・合格 0.6 は 仮。文の 形は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
+// 学年（5年）・1単元 3問・合格 0.8（3問 ぜんぶ。ほかの 単元の 8割に そろえた。2026年12月4日）は 仮。文の 形は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
 (() => {
   const pick = a => a[rand(0, a.length - 1)];
   const F = s => typeof s !== 'string' ? s : s.replace(/([一-鿿々]+)\(([ぁ-ゟ]+)\)/g, '{$1|$2}');
@@ -181,10 +181,15 @@
         return { key: `mt-${me}`, me, myAddr: myAddr(me), inbox: inboxFor(me), modelSent: [{ to: [ad], cc: [], subject: 'Re: あしたの クラブ', kind: 'reply', body: `山田先生\n\nこんにちは。${me}です。\nわかりました。よろしく おねがいします。\n\n${me}` }, { to: [P('ゆい')[1]], cc: [ad], subject: 'Fw: あしたの クラブ', kind: 'fwd', body: `ゆいさん\n\n山田先生からです。\n\n${me}` }],
           steps: [{ t: '山田先生(やまだせんせい)の「あしたの クラブ」に 返信(へんしん)。宛名(あてな)・あいさつ・用(よう)けん・むすび・名前(なまえ) の 形(かたち)で', ok: s => s.sent.some(m => m.ref === 1 && m.kind === 'reply' && atena(m.body, '山田先生') && aisatsu(m.body) && musubi(m.body) && sign(m.body, me)) },
             { t: `同(おな)じ メールを ゆい（${P('ゆい')[1]}）に 転送(てんそう)し、CC に 山田先生(やまだせんせい)を 入(い)れる`, ok: s => s.sent.some(m => m.ref === 1 && m.kind === 'fwd' && m.to.includes(P('ゆい')[1]) && m.cc.includes(ad)) }] }; },
+      // 2026年12月4日：まとめが 1つの 形だけ だったので、2つめの 形（あたらしく 書く ＋ CC）を たした
+      () => { const me = pick(ME), [nm, ad] = pick(PEOPLE.slice(3)), cc = P('山田先生');
+        return { key: `mt2-${me}-${nm}`, me, myAddr: myAddr(me), inbox: inboxFor(me), modelSent: [{ to: [ad], cc: [cc[1]], subject: 'はっぴょうの れんしゅう', body: `${nm}さん\n\nこんにちは。${me}です。\nあした いっしょに はっぴょうの れんしゅうを しませんか。\nよろしく おねがいします。\n\n${me}` }],
+          steps: [{ t: `あたらしい メールを 書(か)く。宛先(あてさき)は ${nm}（${ad}）、<b>CC</b> に 山田先生(やまだせんせい)（${cc[1]}）、件名(けんめい)「はっぴょうの れんしゅう」`, ok: s => sentTo(s, ad).some(m => m.subject.includes('はっぴょうの れんしゅう') && m.cc.includes(cc[1])) },
+            { t: `本文(ほんぶん)は 宛名(あてな)・あいさつ・用(よう)けん・むすび・名前(なまえ)「${me}」の 形(かたち)で`, ok: s => sentTo(s, ad).some(m => atena(m.body, nm) && aisatsu(m.body) && musubi(m.body) && sign(m.body, me)) }] }; },
     ],
   };
   const make = list => () => { const s = shuffle(list); return [0, 1, 2].map(i => editQ(s[i % s.length])()); };
-  const add = (n, name, lecture) => { const id = `x0w-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'メール', pass: 0.6, grade: 5, make: make(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0w-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'メール', pass: 0.8, grade: 5, make: make(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
   add(1, '宛先(あてさき)と 件名(けんめい)', [
     `メールは ①<b>宛先(あてさき)</b>（だれに）②<b>件名(けんめい)</b>（何(なん)の 話(はなし)か）③<b>本文(ほんぶん)</b> で できて いる。<br>宛先(あてさき)は メールアドレス（例(れい)：yamada@root.example.jp）。<b>半角(はんかく)</b>で、1文字(もじ)でも ちがうと とどかない。`,
     `件名(けんめい)は 短(みじか)く、見(み)ただけで 中身(なかみ)が わかるように（「しつもん」より「しゅくだいの しつもん」）。<br>送信(そうしん)した メールは <b>取(と)り消(け)せない</b>。送(おく)る 前(まえ)に 宛先(あてさき)を もう一度(いちど) 見(み)よう。`]);

@@ -420,7 +420,7 @@
         { t: `デスクトップに のこった 元(もと)の ファイルの 名前(なまえ)を「<b>${old}</b>」に 変(か)える（コピーの あとで）`, ok: x => same(where(x, f.id), [old]) }, keepAll(r)]); },
   ];
   const three = G => () => shuffle(G).slice(0, 3).map(g => editQ(g)());
-  const add3 = (n, name, make, lecture) => { add(n, name, make, lecture); UNITS[`x0f-${n}`].pass = 0.6; };
+  const add3 = (n, name, make, lecture) => { add(n, name, make, lecture); UNITS[`x0f-${n}`].pass = 0.8; };   // 3問の 回も 8割（＝3問 ぜんぶ）に そろえた（2026年12月4日）
   const KEYS = s => `<span style="font-family:Consolas,monospace;background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 5px">${s}</span>`;
   add3(7, '作(つく)る・名前(なまえ)を 変(か)える', three(G7), [
     `何(なに)も ない 所(ところ)で <b>右(みぎ)クリック</b>（マウスの 右(みぎ)の ボタン）すると メニューが 出(で)るよ。<br><b>新規(しんき)作成(さくせい)</b> ▸ フォルダー で、新(あたら)しい フォルダが できる。テキスト ドキュメント（.txt）や Word・Excel の ファイルも 作(つく)れる。`,

@@ -220,7 +220,7 @@
     return { key: `lx${stage}-${w.p}`, keys: true, boxes: ['あいことば'], answer: [w.p],
       text: F(`<div class="lxgoal">${w.goal}</div><div class="lxterm" data-w="${id}"></div><div class="lxgoal">見(み)つけた あいことばを 下(した)の 箱(はこ)に 入(い)れて Enter（箱(はこ)を おしてから 打(う)とう）。<br><span class="lxwarn">ひらがなに なったら「半角(はんかく)/全角(ぜんかく)」キーを 1回(かい) おそう。</span></div>`) }; };
   const three = stage => () => [q(stage)(), q(stage)(), q(stage)()];
-  const add = (n, name, lecture) => { const id = `x0n-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'Linux', pass: 0.6, grade: 5, make: three(n), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0n-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'Linux', pass: 0.8, grade: 5, make: three(n), lecture: lecture.map(F) }; se.units.push(id); };
   const ex = (cmd, out) => `<pre style="background:#1d1f21;color:#e6e6e6;text-align:left;padding:8px;border-radius:6px;font-size:.85em;white-space:pre-wrap">$ ${esc(cmd)}${out ? '\n' + esc(out) : ''}</pre>`;
   const COMMON = 'Linux（リナックス）は、サーバーや ロボットなどで 使(つか)われて いる パソコンの しくみ。マウスでは なく、<b>コマンド</b>（命令(めいれい)）を 打(う)って 動(うご)かすよ。この 宝(たから)さがしは 画面(がめん)の 中だけの「にせの Linux」なので、何(なに)を 打(う)っても こわれないよ。';
   add(1, 'ls と cat（ファイルを 見(み)る・読(よ)む）', [COMMON,

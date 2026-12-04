@@ -124,7 +124,8 @@
     ['□に あう {数|かず}', () => { const a = rand(2, 9), b = rand(2, 9); return pick([q(`□ × ${b} ＝ ${a * b}`, a), q(`${a} × □ ＝ ${a * b}`, b)]); }, `{九九|くく}を {逆|ぎゃく}に かんがえよう。<br>${big('□ × 4 ＝ 20')}<br>かける じゅんばんを 入れかえると 4 × □ ＝ 20。4の {段|だん}では 4 × 5 ＝ 20 なので、□は <b>5</b>`, ENTER],
   ]);
   // 2026年12月3日（点検の 追記）：1つの 段は ×1〜×9の 9通り なので 9問（同じ 問題を 2回 出さない）
-  ['m4-1', 'm4-2', 'm4-3', 'm4-4', 'm4-6', 'm4-7', 'm4-8'].forEach(id => { const o = UNITS[id].make; UNITS[id].make = () => { const k = new Set(); return o().filter(x => !k.has(x.key) && k.add(x.key)); }; });
+  // 2026年12月4日：10問目に「その 段の □に あう 数」（${d} × □）を 1問 たして 10問に そろえた
+  [['m4-1', 5], ['m4-2', 2], ['m4-3', 3], ['m4-4', 4], ['m4-6', 6], ['m4-7', 7], ['m4-8', 8]].forEach(([id, d]) => { const o = UNITS[id].make; UNITS[id].make = () => { const k = new Set(); const a = o().filter(x => !k.has(x.key) && k.add(x.key)); const n = rand(2, 9); if (a.length < 10) a.push(q(`${d} × □ ＝ ${d * n}`, n)); return a; }; });
 
   // ⑤ かけ算
   S(5, [

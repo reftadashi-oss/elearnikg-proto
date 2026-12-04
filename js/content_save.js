@@ -1,6 +1,6 @@
 // パソコン「保存と ひらく」（2026年11月26日 ユーザー決定の ②）。content_sheet.js の あと、review.js の 前に 読む。
 // 画面の 中の「にせの メモちょう」と「名前を つけて 保存」「開く」の 画面。保存場所（フォルダ）と ファイル名を えらぶ、上書き保存、開く、保存しないで 閉じる ときの 確認。
-// 「やる こと」が できると ✅。おわったら「できた」。本物の ファイルには さわらない。学年（4年）・1単元 3問・合格 0.6 は 仮。題材は ROOTの オリジナル（Claude の 案・仮）。
+// 「やる こと」が できると ✅。おわったら「できた」。本物の ファイルには さわらない。学年（4年）・1単元 3問・合格 0.8（3問 ぜんぶ。ほかの 単元の 8割に そろえた。2026年12月4日）は 仮。題材は ROOTの オリジナル（Claude の 案・仮）。
 (() => {
   const pick = a => a[rand(0, a.length - 1)];
   const F = s => typeof s !== 'string' ? s : s.replace(/([一-鿿々]+)\(([ぁ-ゟ]+)\)/g, '{$1|$2}');
@@ -187,10 +187,15 @@
           steps: [{ t: `ドキュメント → しゅくだい の「${tp}」を 開(ひら)く`, ok: s => s.log.some(l => l.act === 'open' && l.name === name) },
             { t: 'さいごに「よかった」を 書(か)きたして 上書(うわが)き保存(ほぞん)', ok: s => has(s, p, name, 'よかった') },
             { t: '同(おな)じ 文(ぶん)を、ドキュメント → クラブ に「クラブ」と いう 名前(なまえ)でも 保存(ほぞん)する', ok: s => has(s, ['ドキュメント', 'クラブ'], n2, 'よかった') }] }; },
+      // 2026年12月4日：まとめが 1つの 形だけ だったので、2つめの 形を たした
+      () => { const fs = baseFs(), [tp, body] = pick(TOPIC), p = ['ドキュメント', 'しゅくだい', 'こくご'], name = tp + '.txt'; const mf = clone(fs); at(mf, p).files[name] = body + '\nおわり';
+        return { key: `mt2-${tp}`, fs, doc: { text: body, name: '', path: null, dirty: true }, modelFs: mf, modelDoc: { text: body + '\nおわり', name, path: p, dirty: false },
+          steps: [{ t: `今(いま)の 文(ぶん)を、ドキュメント → しゅくだい → こくご に「${tp}」と いう 名前(なまえ)で 保存(ほぞん)する`, ok: s => has(s, p, name) },
+            { t: 'さいごに「おわり」と 書(か)きたして 上書(うわが)き保存(ほぞん)', ok: s => has(s, p, name, 'おわり') }] }; },
     ],
   };
   const make = list => () => { const s = shuffle(list); return [0, 1, 2].map(i => editQ(s[i % s.length])()); };
-  const add = (n, name, lecture) => { const id = `x0v-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: '保存', pass: 0.6, grade: 4, make: make(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0v-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: '保存', pass: 0.8, grade: 4, make: make(G[n]), lecture: lecture.map(F) }; se.units.push(id); };
   const K = s => `<span style="font-family:Consolas,monospace;background:#eee;border:1px solid #bbb;border-radius:4px;padding:0 5px">${s}</span>`;
   add(1, '名前(なまえ)を 付(つ)けて 保存(ほぞん)', [
     `作(つく)った ものは <b>保存(ほぞん)</b>しないと、ソフトを 閉(と)じた とき 消(き)えて しまう。<br>はじめて 保存(ほぞん)する ときは「ファイル」→「<b>名前(なまえ)を 付(つ)けて 保存(ほぞん)</b>」。`,

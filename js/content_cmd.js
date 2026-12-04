@@ -1,7 +1,7 @@
 // パソコン「コマンドプロンプト」（2026年11月26日 ユーザー決定の ⑦）。content_mail.js の あと、review.js の 前に 読む。
 // 画面の 中の「にせの コマンドプロンプト（Windows）」。Linuxの 宝さがし（content_linux.js）と 同じ 形：コマンドで「あいことば」などを 見つけて 下の 箱に 入れる。
 // 本物の パソコン・ネットには さわらない（ping・ipconfig の 答えも 画面の 中で 作った 架空の もの。IPは 192.168.x.x の 家の 中の 番号）。
-// 学年（5年）・1単元 3問・合格 0.6 は 仮。ステージと 文は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
+// 学年（5年）・1単元 3問・合格 0.8（3問 ぜんぶ。ほかの 単元の 8割に そろえた。2026年12月4日）は 仮。ステージと 文は ROOTの オリジナル（Claude の 案・仮。先生が 確かめる）。
 (() => {
   const pick = a => a[rand(0, a.length - 1)];
   const F = s => typeof s !== 'string' ? s : s.replace(/([一-鿿々]+)\(([ぁ-ゟ]+)\)/g, '{$1|$2}');
@@ -237,7 +237,7 @@
     return { key: `cm${stage}-${w.p}-${w.k || w.box}`, keys: true, ci: !!w.ci, boxes: [w.box], answer: [w.p],
       text: F(`<div class="lxgoal">${w.goal}</div><div class="cmterm" data-w="${id}"></div><div class="lxgoal">見(み)つけた 答(こた)えを 下(した)の 箱(はこ)に 入(い)れて Enter（箱(はこ)を おしてから 打(う)とう）。</div>`) }; };
   const three = stage => () => [q(stage)(), q(stage)(), q(stage)()];
-  const add = (n, name, lecture) => { const id = `x0c-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'コマンド', pass: 0.6, grade: 5, make: three(n), lecture: lecture.map(F) }; se.units.push(id); };
+  const add = (n, name, lecture) => { const id = `x0c-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'コマンド', pass: 0.8, grade: 5, make: three(n), lecture: lecture.map(F) }; se.units.push(id); };
   const ex = (cmd, out) => `<pre style="background:#0c0c0c;color:#ccc;text-align:left;padding:8px;border-radius:6px;font-size:.85em;white-space:pre-wrap">C:\\Users\\tanken&gt;${esc(cmd)}${out ? '\n' + esc(out) : ''}</pre>`;
   const COMMON = '<b>コマンドプロンプト</b>は、Windowsで コマンド（命令(めいれい)）を 打(う)って パソコンを 動(うご)かす 黒(くろ)い 画面(がめん)。Linuxの 宝(たから)さがしと にて いるけど、コマンドの 名前(なまえ)が ちがう（ls → dir、cat → type）。ここは 練習用(れんしゅうよう)の にせもので、本物(ほんもの)の パソコンには さわらない。';
   add(1, 'dir と type（見(み)る・読(よ)む）', [COMMON, `<b>dir</b> で ファイルと フォルダの 一覧(いちらん)（フォルダには &lt;DIR&gt; と 出(で)る）。<b>type 名前(なまえ)</b> で ファイルを 読(よ)む。${ex('type memo.txt', 'これは ただの メモだよ。')}`, '名前(なまえ)を 少(すこ)し 打(う)って <b>Tab</b> キーで のこりが 入(はい)る。↑ キーで 前(まえ)の コマンド。']);
