@@ -54,6 +54,12 @@
     'm17-t2': [HJ + `●●●<br>●●●<br>●●●<br>たて 3こ、よこ 3こ の {正方形|せいほうけい}に ならべると 3 × 3 ＝ 9こ。<br>{外|そと}がわの 1しゅう だけ {数|かぞ}える ときは、かどの ● を 2かい {数|かぞ}えないように しよう。`],
     'x3j-6': [HJ + `{名前|なまえ}の かわりに つかう ことばが あるよ。{日本語|にほんご}の「わたし」「あなた」「かれ」と おなじ。<br>{英語|えいご}では、{文|ぶん}の どこで つかうかで {形|かたち}が かわる。<br>I ＝ わたしは　my ＝ わたしの　me ＝ わたしを　mine ＝ わたしの もの`],
   };
+  // 2026年12月4日（Museの 再点検 v495）：九九の 表・×11の 分け方・そろばんの 小数と 4けた
+  const TBL = '<span class="lh">{九九|くく}の {表|ひょう}</span><br><table style="border-collapse:collapse;font-size:.85em">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(a => '<tr>' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(b => `<td style="border:1px solid #ccc;padding:1px 4px;text-align:right${a === 1 || b === 1 ? ';background:#eef5ef' : ''}">${a * b}</td>`).join('') + '</tr>').join('') + '</table>たての {数|かず} × よこの {数|かず}。わからない ときは この {表|ひょう}で たしかめよう。';
+  ['m4-5', 'm4-10', 'm4-11', 'm4-12', 'm4-a119', 'm4-a124'].forEach(u => { BRIDGE[u] = [...(BRIDGE[u] || []), TBL]; });
+  BRIDGE['m4-a123'] = [...BRIDGE['m4-a123'], HJ + `× 11 は、× 10 と × 1 に わけて たす。<br>3 × 11 → 3 × 10 ＝ 30、3 × 1 ＝ 3 → 30 ＋ 3 ＝ <b>33</b><br>× 12 も おなじ：4 × 12 → 4 × 10 ＝ 40、4 × 2 ＝ 8 → <b>48</b>`];
+  BRIDGE['m1-h4'] = [...BRIDGE['m1-h4'], HJ + `4けたの {数|かず}：{右|みぎ}から 一・十・百・千の {位|くらい}。4085 は 千が 4こ・百が 0こ・十が 8こ・一が 5こ。`,
+    HJ + `1を 10こに わけた 1つ{分|ぶん}が 0.1（れい{点|てん}いち）。<br>そろばんでは、一の{位|くらい}（▲）の {右|みぎ}の たてぼうが 0.1の {位|くらい}。<br>4.8 → 一の{位|くらい}に 4、その {右|みぎ}に 8。<br>{小数|しょうすう}の たし{算|ざん}・ひき{算|ざん}も、{同|おな}じ {位|くらい}どうしで {玉|たま}を うごかすよ。`];
   Object.entries(BRIDGE).forEach(([u, pages]) => { const U = UNITS[u]; if (U && Array.isArray(U.lecture)) U.lecture = [...pages, ...U.lecture]; });
   // ---------- 3. 社会の ふりがな（項目⑤ ×：5年「公害の 原因と 改善」x1s-23）----------
   // 問題は 作る ときに CHU の 読みの 表で ふりがなが つく。1字だけの ことば（国・市など）は、ほかの ことばの 読みを こわすので 入れない
@@ -81,5 +87,34 @@
     const U = UNITS[u]; if (!U) return;
     if (Array.isArray(U.lecture)) U.lecture = U.lecture.map(vert);
     const make = U.make; U.make = (...a) => make(...a).map(q => q && Object.assign(q, { text: vert(q.text), steps: q.steps && q.steps.map(vert) }));
+  });
+  // ---------- 6. 2年の 英単語（x3w-1・2・4）：読み方の ページと、つづり入力を へらす（2026年12月4日 Museの 再点検 ×）----------
+  // カタカナは 読みの めやす（ほんとうの 発音とは すこし ちがう）。つづりを 打つ 問題は 1回に 1問だけ「チャレンジ」として のこし、ほかは 3つから えらぶ 問題に する
+  const YOMI = {
+    'x3w-1': [['one', 'ワン'], ['two', 'トゥー'], ['three', 'スリー'], ['four', 'フォー'], ['five', 'ファイブ'], ['six', 'シックス'], ['seven', 'セブン'], ['eight', 'エイト'], ['nine', 'ナイン'], ['ten', 'テン'], ['eleven', 'イレブン'], ['twelve', 'トゥエルブ'],
+      ['thirteen', 'サーティーン'], ['fifteen', 'フィフティーン'], ['twenty', 'トゥエンティ'], ['thirty', 'サーティ'], ['forty', 'フォーティ'], ['fifty', 'フィフティ'], ['hundred', 'ハンドレッド'], ['thousand', 'サウザンド'],
+      ['first', 'ファースト'], ['second', 'セカンド'], ['third', 'サード'], ['fourth', 'フォース'], ['fifth', 'フィフス'], ['ninth', 'ナインス'], ['twelfth', 'トゥエルフス'], ['twentieth', 'トゥエンティエス']],
+    'x3w-2': [['Sunday', 'サンデー'], ['Monday', 'マンデー'], ['Tuesday', 'チューズデー'], ['Wednesday', 'ウェンズデー'], ['Thursday', 'サーズデー'], ['Friday', 'フライデー'], ['Saturday', 'サタデー'],
+      ['January', 'ジャニュアリー'], ['February', 'フェブルアリー'], ['March', 'マーチ'], ['April', 'エイプリル'], ['May', 'メイ'], ['June', 'ジューン'], ['July', 'ジュライ'], ['August', 'オーガスト'], ['September', 'セプテンバー'],
+      ['October', 'オクトーバー'], ['November', 'ノーベンバー'], ['December', 'ディセンバー'], ['spring', 'スプリング'], ['summer', 'サマー'], ['autumn', 'オータム'], ['fall', 'フォール'], ['winter', 'ウィンター'], ['season', 'シーズン']],
+    'x3w-4': [['school', 'スクール'], ['student', 'ステューデント'], ['teacher', 'ティーチャー'], ['classmate', 'クラスメイト'], ['class', 'クラス'], ['subject', 'サブジェクト'], ['math', 'マス'], ['science', 'サイエンス'],
+      ['history', 'ヒストリー'], ['music', 'ミュージック'], ['art', 'アート'], ['English', 'イングリッシュ'], ['Japanese', 'ジャパニーズ'], ['homework', 'ホームワーク'], ['test', 'テスト'], ['library', 'ライブラリー'],
+      ['gym', 'ジム'], ['classroom', 'クラスルーム'], ['club', 'クラブ'], ['desk', 'デスク'], ['notebook', 'ノートブック'], ['dictionary', 'ディクショナリー'], ['uniform', 'ユニフォーム'], ['lesson', 'レッスン']],
+  };
+  Object.entries(YOMI).forEach(([u, list]) => {
+    const U = UNITS[u]; if (!U) return;
+    const words = list.map(w => w[0]);
+    U.lecture = [`<span class="lh">{読|よ}み{方|かた}の めやす</span><br>{英語|えいご}の {音|おと}を カタカナで {書|か}くと こうなるよ（ほんとうの {音|おと}とは すこし ちがう）。<br>`
+      + list.map(([e, k]) => `<span style="white-space:nowrap">${e}（${k}）</span>`).join('　'), ...U.lecture];
+    const make = U.make;
+    U.make = (...a) => { let typed = 0; return make(...a).map(q => {
+      if (!q || !q.latin) return q;
+      const jp = (String(q.text).match(/^「([\s\S]*?)」を/) || [])[1];
+      if (!jp || !typed++) { if (jp) q.text = '<b>チャレンジ</b>　' + q.text; return q; }
+      const ans = q.answer[0], low = x => x.toLowerCase();
+      const near = shuffle(words.filter(w => low(w) !== low(ans) && w !== 'fourty'));
+      const opts = shuffle([ans, ...near.slice(0, 2)]);
+      return { key: q.key + '#c', text: `「${jp}」は {英語|えいご}で どれ？<br><span class="ch">${opts.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [opts.indexOf(ans) + 1] };
+    }); };
   });
 })();
