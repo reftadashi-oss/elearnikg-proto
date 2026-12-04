@@ -199,6 +199,10 @@ const OPTIONAL = new Set(['x4', 'x5']);   // x5＝国語おまけ「よめるか
 const unitGradeDefault = u => UNIT_GRADE[u] ?? UNITS[u].grade ?? SERIES_GRADE[UNITS[u].series] ?? 1;   // UNITS[u].grade＝content_add.js で 足した 単元の 学年
 const seriesById = id => SUBJECTS.flatMap(s => s.series).find(x => x.id === id);
 const subjectOf = se => SUBJECTS.find(s => s.series.includes(se));
+// 2026年12月4日 ユーザー：5年の 英語で、中1の 英語と かさなる 単元は ロードマップから 外す（中1の 英語を 5年で はじめるため）。
+//   x3e-23「したこと（I went 〜.）」＝中1の 過去形（3単元）と 同じ／x3e-24「季節と 行事」＝季節は 中1の 英単語に ある。
+//   単元の 中身（UNITS）は のこす（前の 記録が こわれない ように）。x3e-15「しごとの ことば」は 中1に ない 単語（doctor・nurse など）が あるので のこす
+{ const se = seriesById('x3e'); if (se) se.units = se.units.filter(u => u !== 'x3e-23' && u !== 'x3e-24'); }
 // シリーズの ならび：[{ u: 単元, g: 学年 }]（学年の 小さい順）。先生が 変えたものは Store の plan に のこる
 function planOf(se) {
   const base = se.units.filter(u => !UNITS[u].extra), P = (Store.get().plan || {})[se.id];
