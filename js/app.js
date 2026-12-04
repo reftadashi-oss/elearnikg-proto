@@ -875,6 +875,7 @@ function memoPages(u, qs = []) {
     const before = items.size;
     for (const q of (t < 0 ? qs : u.make(new Set())) || []) {
       if (!q || q.tap || q.sound || q.judge || q.keys || q.arrows || q.term || items.has(qKey(q))) continue;
+      if (/いちばん(古|新)/.test(memoPlain(q.text))) continue;   // ならべかえの 問題は 表に しない（講義の 年表で おぼえる。2026年12月4日）
       const ap = autoPick(q);
       let stem = q.memo ? R(q.memo) : ap ? ap.stem : R(q.text);   // q.memo：表に のせる 文（点検 第90回：故事の 話・慣用句の 意味が <br> の あとで 消えて いた）
       const cut = stem.split(/<br\s*\/?>/i); if (!q.memo && cut.length > 1 && memoPlain(cut[0])) stem = cut[0];   // 「<br>この ことばに あう 絵は？」などの 指示は けす

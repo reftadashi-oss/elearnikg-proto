@@ -57,6 +57,9 @@
     () => { const k = pick(keys), o = shuffle(keys.filter(x => x !== k)).slice(0, 2); return choice(`${yomi[k]}の 調号(ちょうごう)は どれ？`, [k, ...o].map(x => kStaff(K[x].s, undefined, 130)), kStaff(K[k].s, undefined, 130), 'b' + k); },
     // 調を 見て 調号を ことばで
     () => { const k = pick(keys), all = [...new Set(keys.map(x => K[x].s).concat([1, -1, 0]))], o = shuffle(all.filter(s => s !== K[k].s)).slice(0, 2); return choice(`${yomi[k]}の 調号(ちょうごう)は？`, [K[k].s, ...o].map(sigName), sigName(K[k].s), 'c' + k); },
+    // 2026年12月4日（Museの 点検：問題の 種類が 少ない）：ことばの 調号 → 調、♯・♭が つく 音
+    () => { const k = pick(keys), o = shuffle(keys.filter(x => x !== k)).slice(0, 2); return choice(`調号(ちょうごう)が「${sigName(K[k].s)}」の 長調(ちょうちょう)は？`, [k, ...o].map(x => yomi[x]), yomi[k], 'd' + k); },
+    () => { const NOTE = { ト長調: 'ファ', ヘ長調: 'シ', ニ長調: 'ファと ド', 変ロ長調: 'シと ミ' }, ks = keys.filter(x => NOTE[x]); if (!ks.length) return null; const k = pick(ks), o = shuffle(['ファ', 'シ', 'ド', 'ミ', 'ソ', 'ファと ド', 'シと ミ'].filter(x => x !== NOTE[k])).slice(0, 2); return choice(`${yomi[k]}で、${K[k].s > 0 ? '♯' : '♭'}が つく 音(おと)は？`, [NOTE[k], ...o], NOTE[k], 'e' + k); },
   ];
   const sigLec = `調号(ちょうごう)は、ト音記号(おんきごう)の すぐ 右(みぎ)に ある ♯や ♭。曲(きょく)の あいだ ずっと、その 高(たか)さの 音(おと)に ♯や ♭が つくよ。`;
 
