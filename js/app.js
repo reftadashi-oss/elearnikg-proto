@@ -374,7 +374,11 @@ const SERIES_AFTER = { x3k5: ['x3j'], x3j2: ['x3j'], x3k4: ['x3j2'], x3j3: ['x3j
 const seriesAfterOK = (se, hist) => (SERIES_AFTER[se.id] || []).every(id => { const p = seriesById(id); return !p || realUnits(p).every(u => cleared(hist, u)); });
 function seriesOpen(se, hist, grade = me.grade) {
   const us = realUnits(se);
-  return !us.length || us.some(u => cleared(hist, u)) || (gradeOK(us[0], hist, grade) && seriesAfterOK(se, hist));
+  // 2026年12月4日（Museの 点検 9b）：合格が 1つ あっても、順番を 守る シリーズは 前の まとまりが 終わるまで ひらかない
+  // （宿題で 中2の 1単元に 合格 → 中2 ぜんぶ ひらく、を ふさぐ。合格の 記録は そのまま。宿題に 出した 単元は canOpen で ひらく）
+  return !us.length
+    || (us.some(u => cleared(hist, u)) && seriesAfterOK(se, hist))
+    || (gradeOK(us[0], hist, grade) && seriesAfterOK(se, hist));
 }
 // 単元の じょうたい：'done'（合格した）・'now'（いま やる）・'lock'（まだ）
 function unitStep(u, hist) {
