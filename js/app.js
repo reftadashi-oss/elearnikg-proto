@@ -368,9 +368,13 @@ function finCurrent(hist, grade = me.grade) {
 }
 
 // シリーズが ひらくか：さいしょの 単元が その学年で ひらくか
+// 前の まとまりが ぜんぶ 合格するまで ひらかない シリーズ（2026年12月4日 ユーザー：「ROOTに 通った 子は 中学で 学習に 困らない 基盤を」）。
+// 英語は 学年で ひらく ように したので（v=478）、とちゅうで 入った 子が 中1の 文法を とばして 中2に 進まない ように 順番を 守る
+const SERIES_AFTER = { x3k5: ['x3j'], x3j2: ['x3j'], x3k4: ['x3j2'], x3j3: ['x3j2'], x3k3: ['x3j3'] };
+const seriesAfterOK = (se, hist) => (SERIES_AFTER[se.id] || []).every(id => { const p = seriesById(id); return !p || realUnits(p).every(u => cleared(hist, u)); });
 function seriesOpen(se, hist, grade = me.grade) {
   const us = realUnits(se);
-  return !us.length || us.some(u => cleared(hist, u)) || gradeOK(us[0], hist, grade);
+  return !us.length || us.some(u => cleared(hist, u)) || (gradeOK(us[0], hist, grade) && seriesAfterOK(se, hist));
 }
 // 単元の じょうたい：'done'（合格した）・'now'（いま やる）・'lock'（まだ）
 function unitStep(u, hist) {
