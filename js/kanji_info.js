@@ -12,5 +12,7 @@ const KANJI_INFO = (() => {
   const info = {};
   SRC.split(',').forEach(s => { const a = [...s]; info[a[0]] = { r: a[1], n: Number(a.slice(2).join('')) }; });
   [...OLD].forEach(c => { if (info[c] && (!KEEP.has(info[c].r) || NOT.has(c))) info[c].noRad = true; });
+  // 今の 漢字辞典の 部首に 直す：医＝匚（はこがまえ）、円＝冂（けいがまえ）（2026-12-08 Museの 再点検）
+  info['医'].r = '匚'; info['円'].r = '冂';
   return info;
 })();

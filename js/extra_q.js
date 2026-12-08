@@ -6,6 +6,11 @@
     return { key: 'fx:' + stem, text: `${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [o.indexOf(right) + 1] }; };
   const N = (text, a) => ({ key: 'fx:' + text, text, boxes: [''], answer: [a] });
   const OTO = '{音|おと}';
+  // ひらがなの ぎょう：「これは なに？」と「〇で はじまる ものは どれ？」を ことばの 表から 作る
+  const HR = s => { const L = s.split('|').map(x => x.split(' ')); const other = (w, f) => shuffle(L.filter(x => f(x) && x !== w)).slice(0, 2);
+    return L.flatMap(w => [C(`<span class="big">${w[0]}</span><br>これは なに？`, [w[1], ...other(w, x => x[1][0] !== w[1][0]).map(x => x[1])]),
+      C(`<span class="big">${w[1][0]}</span><br>「${w[1][0]}」で はじまる ものは どれ？`, [w[0], ...other(w, x => x[1][0] !== w[1][0]).map(x => x[0])])]); };
+  const DOT = n => `<div style="text-align:center;font-size:1.3em;letter-spacing:2px;color:#2f6f4f">${'●'.repeat(Math.min(n, 5))}${n > 5 ? '<br>' + '●'.repeat(n - 5) : ''}</div>`;
   const EX = {
     'x7h-7': () => [C('👂 これは なに？', ['みみ', 'はな', 'くち']), C('🐛 これは なに？', ['むし', 'とり', 'いぬ']), C('👓 これは なに？', ['めがね', 'ぼうし', 'くつ']),
       C('「む」で はじまる ものは どれ？', ['🐛', '🍎', '🚗']), C('「め」で はじまる ものは どれ？', ['👓', '🐶', '🌸']), C('「ま」で はじまる ものは どれ？', ['🪟', '🍊', '🐟']),
@@ -106,6 +111,24 @@
         ['エミは {日本|にほん}に {住|す}んで います。', 'Emi lives in Japan.']]
         .map(([j, e, ...alts]) => ({ key: 'fx:' + e, text: j + note, boxes: [''], answer: [e], alts, latin: true }));
     },
+    // ---- 2026-12-08 Museの 再点検 v502：⑬ 1年で 回ごとに 同じ 問題が 多かった 単元 ----
+    'x7h-2': () => HR('🦀 かに|☂️ かさ|🦊 きつね|👟 くつ|🌰 くり|🧶 けいと|🧊 こおり|🐻 くま'),
+    'x7h-3': () => HR('🐵 さる|🌸 さくら|🧂 しお|🍣 すし|🔔 すず|🦗 せみ|🍜 そば'),
+    'x7h-4': () => HR('🐙 たこ|🥚 たまご|🗺️ ちず|🌙 つき|✉️ てがみ|✋ て|🐦 とり|⏰ とけい'),
+    'x7h-5': () => HR('🍐 なし|🌈 にじ|🐓 にわとり|🧸 ぬいぐるみ|🐭 ねずみ|🪚 のこぎり'),
+    'x7h-6': () => HR('🌷 はな|🥢 はし|🐤 ひよこ|✈️ ひこうき|🚢 ふね|🎈 ふうせん|🐍 へび|⭐ ほし|🦴 ほね'),
+    'x7k-5': () => [['🍔', 'ハンバーガー', 'ホットドッグ', 'サンドイッチ'], ['🍩', 'ドーナツ', 'ドーム', 'クッキー'], ['🎸', 'ギター', 'ピアノ', 'ラッパ'], ['🍟', 'ポテト', 'トマト', 'ピザ'],
+      ['🚌', 'バス', 'バナナ', 'タクシー'], ['🍋', 'レモン', 'メロン', 'リンゴ'], ['🍈', 'メロン', 'レモン', 'ミカン'], ['🍅', 'トマト', 'ポテト', 'トースト'], ['🎾', 'テニス', 'テレビ', 'サッカー'], ['🧈', 'バター', 'バナナ', 'パター']]
+      .map(([e, ...w]) => C(`<span class="big">${e}</span><br>これは なに？`, w)),
+    'x7k-3': () => [C('「シーソー」の はじめの もじは どれ？', ['シ', 'ツ', 'ソ']), C('「ツリー」の はじめの もじは どれ？', ['ツ', 'シ', 'ン']), C('「ソフトクリーム」の はじめの もじは どれ？', ['ソ', 'ン', 'リ']),
+      C('「パン」の おわりの もじは どれ？', ['ン', 'ソ', 'シ']), C('「クッキー」の はじめの もじは どれ？', ['ク', 'ケ', 'タ']), C('「ケーキ」の はじめの もじは どれ？', ['ケ', 'ク', 'ナ']),
+      C('「ワニ」の はじめの もじは どれ？', ['ワ', 'ウ', 'フ']), C('「ウサギ」の はじめの もじは どれ？', ['ウ', 'ワ', 'ク']), C('「ヌードル」の はじめの もじは どれ？', ['ヌ', 'ス', 'メ']),
+      C('「スイカ」の はじめの もじは どれ？', ['ス', 'ヌ', 'マ'])],
+    'm1-a69': () => [...Array.from({ length: 10 }, (_, i) => N(`${DOT(i + 1)}●は いくつ？（5の まとまりを みよう）`, i + 1)),
+      ...[['🍎', 2], ['🍎', 4], ['🍓', 3], ['🍓', 6], ['🐟', 5], ['🐟', 7], ['🌸', 8], ['🌸', 9], ['⭐', 10], ['⭐', 1]].map(([e, n]) => N(`<div style="text-align:center;font-size:1.4em;letter-spacing:2px">${e.repeat(n)}</div>${e}は いくつ？`, n))],
+    'm1-1': () => [5, 6, 7].flatMap(n => Array.from({ length: n - 1 }, (_, i) => N(`□と ${i + 1}で ${n}`, n - i - 1))),
+    'm1-2': () => [8, 9, 10].flatMap(n => [1, 3, 5, 7].filter(a => a < n).map(a => N(`□と ${a}で ${n}`, n - a))),
+    'm2-2': () => [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(a => [N(`□ ＋ 0 ＝ ${a}`, a), N(`0 ＋ □ ＝ ${a}`, a)]),
   };
   Object.entries(EX).forEach(([u, build]) => {
     const U = UNITS[u]; if (!U) return; const make = U.make; let extra = null, rate = 0;
@@ -138,4 +161,99 @@
     'm17-k3': '{前|まえ}から 6{番目|ばんめ}と 12{番目|ばんめ}の {間|あいだ}の {人数|にんずう}は、12 − 6 − 1 ＝ 5。<br>{木|き}が 7{本|ほん}、2mおき → {間|あいだ}は 6つ。2 × 6 ＝ 12m<br>15mの {道|みち}に 5mおき → {間|あいだ}は 15 ÷ 5 ＝ 3つ。{両|りょう}はしにも {立|た}てると、はたは 3 ＋ 1 ＝ 4{本|ほん}。',
   };
   Object.entries(MORE).forEach(([u, page]) => { const U = UNITS[u]; if (U && Array.isArray(U.lecture)) U.lecture.splice(Math.max(U.lecture.length - 1, 1), 0, page); });
+})();
+
+// ---- ふりがなの ない 漢字に ふりがなを つける（3年の 理科・社会。2026-12-08 Museの 再点検 v502） ----
+// 問題の 表（「問い|答え|…」）を ふつうの 漢字で 書いた 単元で、読みの 表に ない ことばが そのまま 出て いた。
+// ことばごとに 読みを 足す。長い ことばから 先に あてる。読みが いくつか ある 字は、おくりがなごと 書く。
+(() => {
+  const D = {};
+  `上皿:うわざら 重さ:おもさ 重い:おもい 重く:おもく 重:おも 入れ物:いれもの 食べ物:たべもの 買い物:かいもの 品物:しなもの 物:もの 軽:かる 体積:たいせき 体重計:たいじゅうけい
+  鉄道:てつどう 鉄:てつ 平たい:ひらたい 平らな:たいらな 片足:かたあし 両足:りょうあし 乗:の 倍:ばい 正面:しょうめん 自動:じどう 動:うご 進:すす 実験:じっけん 例:れい 短:みじか
+  道具:どうぐ 受付:うけつけ 受:う 返:かえ 集:あつ 暗:くら 温度計:おんどけい 温度:おんど 地面:じめん 低:ひく 消火:しょうか 消防本部:しょうぼうほんぶ 消防署:しょうぼうしょ 消防:しょうぼう
+  消費期限:しょうひきげん 消え:きえ 消:け 指:ゆび 反対:はんたい 伝:つた 安全:あんぜん 安心:あんしん 安:やす 客:きゃく 開け:あけ 開いて:ひらいて 開く:ひらく 開店日:かいてんび
+  方法:ほうほう 保存:ほぞん 期限:きげん 店員:てんいん 産地:さんち 仕入:しい 商店:しょうてん 注文:ちゅうもん 配送:はいそう 取:と 野菜:やさい 輸入:ゆにゅう 加工:かこう 置:お
+  回収:かいしゅう 再利用:さいりよう 送風機:そうふうき 機:き 資源:しげん 袋:ぶくろ 調:しら 理由:りゆう 図書館:としょかん 公民館:こうみんかん 館:かん 駅前:えきまえ 駅:えき 年表:ねんぴょう
+  洗:せん 光灯:こうとう 電球:でんきゅう 井戸:いど 燃料:ねんりょう 油:あぶら 炭火:すみび 炭:すみ 家事:かじ 火事:かじ 事件:じけん 交通事故:こうつうじこ 事故:じこ 交差点:こうさてん
+  交通安全教室:こうつうあんぜんきょうしつ 交通安全運動:こうつうあんぜんうんどう 警察本部:けいさつほんぶ 警察署:けいさつしょ 警察官:けいさつかん 警察:けいさつ 協力:きょうりょく 病院:びょういん
+  道路:どうろ 信号機:しんごうき 信号:しんごう 救急車:きゅうきゅうしゃ 急:きゅう 病気:びょうき 通報:つうほう 通信指令室:つうしんしれいしつ 通学路:つうがくろ 通勤:つうきん 連:れん 命:いのち
+  見守:みまも 守:まも 仕事:しごと 地震:じしん 公共:こうきょう 方位:ほうい 材料:ざいりょう 運転:うんてん 運動会:うんどうかい 運:はこ 景色:けしき 畑:はたけ 路線図:ろせんず 線路:せんろ 場所:ばしょ
+  使:つか 出荷:しゅっか 用意:ようい 検査:けんさ 服:ふく 身:み 寒:さむ 大量生産:たいりょうせいさん 生産:せいさん 地産地消:ちさんちしょう 農家:のうか 練習:れんしゅう 育:そだ 工夫:くふう
+  向:む 責任:せきにん 遊:あそ 給食:きゅうしょく 夏祭:なつまつ 役:やく 注意:ちゅうい 標識:ひょうしき 時期:じき 表:ひょう 写真:しゃしん 住:す 老人:ろうじん 福祉:ふくし 休業日:きゅうぎょうび
+  特売日:とくばいび 授業参観:じゅぎょうさんかん 職員室:しょくいんしつ 地図記号:ちずきごう 太陽光:たいようこう 駐車場:ちゅうしゃじょう 避難訓練:ひなんくんれん 熱:ねつ
+  産:さん 板:いた 箱:ばこ 年代:ねんだい 出来事:できごと 浄水場:じょうすいじょう 消防団:しょうぼうだん 商店街:しょうてんがい 図書委員会:としょいいんかい 水道局:すいどうきょく 直売所:ちょくばいじょ
+  横断歩道:おうだんほどう 郵便配達:ゆうびんはいたつ 遊園地:ゆうえんち 交通安全:こうつうあんぜん 資料:しりょう`
+    .split(/\s+/).filter(Boolean).forEach(p => { const [k, v] = p.split(':'); D[k] = v; });
+  const RX = new RegExp(Object.keys(D).sort((a, b) => b.length - a.length).join('|'), 'g');
+  const fz = s => typeof s !== 'string' ? s : s.split(/(\{[^{}]*\}|\[\[[^\]]*\]\]|<[^>]*>)/).map((p, i) => i % 2 ? p : p.replace(RX, w => `{${w}|${D[w]}}`)).join('');
+  const deep = x => typeof x === 'string' ? fz(x) : Array.isArray(x) ? x.map(deep) : x;
+  ['r2-5', 'r2-6', 'r7-5', 'x1s-5', 'x1s-6', 'x1s-11', 'x1a-5', 'x1s-12', 'x1s-13', 'x1s-14', 'x0f-9'].forEach(u => {
+    const U = UNITS[u]; if (!U) return;
+    if (U.lecture) U.lecture = deep(U.lecture);
+    const mk = U.make; U.make = (...a) => mk(...a).map(q => ({ ...q, text: fz(q.text), steps: q.steps && q.steps.map(fz) }));
+  });
+})();
+
+// ---- 1年「絵と ことば」：問題に 出る ことばを ぜんぶ 講義で 見せる（2026-12-08 Museの 再点検 v502：⑧×） ----
+(() => {
+  const T = {
+    'x3e-e1': '❤️ あか=red=レッド|💙 あお=blue=ブルー|💛 きいろ=yellow=イエロー|💚 みどり=green=グリーン|🧡 オレンジ=orange=オレンジ|💜 むらさき=purple=パープル|🖤 くろ=black=ブラック|🤍 しろ=white=ホワイト',
+    'x3e-e2': '1 いち=one=ワン|2 に=two=ツー|3 さん=three=スリー|4 し・よん=four=フォー|5 ご=five=ファイブ|6 ろく=six=シックス|7 しち・なな=seven=セブン|8 はち=eight=エイト|9 く・きゅう=nine=ナイン|10 じゅう=ten=テン',
+    'x3e-e3': '🐶 いぬ=dog=ドッグ|🐱 ねこ=cat=キャット|🐰 うさぎ=rabbit=ラビット|🐭 ねずみ=mouse=マウス|🐦 とり=bird=バード|🐟 さかな=fish=フィッシュ|🐻 くま=bear=ベア|🐵 さる=monkey=モンキー|🦁 ライオン=lion=ライオン|🐘 ぞう=elephant=エレファント',
+    'x3e-e4': '🍎 りんご=apple=アップル|🍊 オレンジ=orange=オレンジ|🍌 バナナ=banana=バナナ|🍇 ぶどう=grapes=グレイプス|🍓 いちご=strawberry=ストロベリー|🍚 ごはん=rice=ライス|🍞 パン=bread=ブレッド|🥛 ぎゅうにゅう=milk=ミルク|🥚 たまご=egg=エッグ|🍰 ケーキ=cake=ケーキ',
+    'x3e-e5': '📚 ほん=book=ブック|✏️ えんぴつ=pencil=ペンシル|🖊️ ペン=pen=ペン|📓 ノート=notebook=ノートブック|📏 じょうぎ=ruler=ルーラー|🖍️ クレヨン=crayon=クレヨン|🎒 かばん=bag=バッグ|🪑 いす=chair=チェア|🏫 がっこう=school=スクール|👩‍🏫 せんせい=teacher=ティーチャー',
+  };
+  Object.entries(T).forEach(([u, s]) => {
+    const U = UNITS[u]; if (!U || !Array.isArray(U.lecture)) return;
+    const rows = s.split('|').map(r => r.split('=')).map(([jp, en, kana]) => `<tr><td>${jp}</td><td><b style="font-size:1.2em">${en}</b></td><td>${kana}</td></tr>`).join('');
+    U.lecture.splice(1, 0, `<b>この {単元|たんげん}に {出|で}る ことば</b>（{右|みぎ}は {読|よ}み{方|かた}）<br><table class="list" style="margin:4px auto">${rows}</table>`);
+  });
+})();
+
+// ---- 将棋：駒の 字の 読み方の 表（2026-12-08 Museの 再点検 v502：⑤ 駒の 漢字に 読みが ない） ----
+(() => {
+  const K = '玉:ぎょく（おうさま）|飛:ひしゃ|角:かく|金:きん|銀:ぎん|桂:けいま|香:きょうしゃ|歩:ふ|竜:りゅう（なった ひしゃ）|馬:うま（なった かく）|と:と（なった ふ）';
+  const rows = K.split('|').map(s => s.split(':')).map(([k, y]) => `<tr><td><b style="font-size:1.3em">${k === 'と' ? 'と' : `{${k}|${y.replace(/（.*/, '')}}`}</b></td><td>${y}</td></tr>`).join('');
+  const page = `<b>{駒|こま}の {字|じ}の {読|よ}み{方|かた}</b><table class="list" style="margin:4px auto">${rows}</table>`;
+  Object.keys(UNITS).filter(u => /^x4[tkj]-/.test(u)).forEach(u => { const U = UNITS[u]; if (Array.isArray(U.lecture)) U.lecture.splice(1, 0, page); });
+})();
+
+// ---- 1年 ひらがな・ローマ字の 講義を ととのえる（2026-12-08 Museの 再点検 v502） ----
+(() => {
+  const L = u => UNITS[u] && Array.isArray(UNITS[u].lecture) ? UNITS[u].lecture : null;
+  const sp = c => `<span style="font-size:1.5em">${c}</span>`;
+  // 例の ことばが なかった 字に 絵と ことばを 足す（⑧）
+  const addEx = (u, c, ex) => { const l = L(u); if (l) l[0] = l[0].replace(`${sp(c)}　`, `${sp(c)}（${ex}）　`).replace(new RegExp(`${sp(c)}$`), `${sp(c)}（${ex}）`); };
+  addEx('x7h-3', 'せ', '🦗 せみ'); addEx('x7h-5', 'ぬ', '🧸 ぬいぐるみ'); addEx('x7h-5', 'の', '🪚 のこぎり');
+  // 50音：問題に 出る 字 ぜんぶの 表（⑧ ひ・も・む・ほ が 表に なかった）
+  const G = [['あ', 'a i u e o', 'あいうえお'], ['か', 'ka ki ku ke ko', 'かきくけこ'], ['さ', 'sa si su se so', 'さしすせそ'], ['た', 'ta ti tu te to', 'たちつてと'], ['な', 'na ni nu ne no', 'なにぬねの'],
+    ['は', 'ha hi hu he ho', 'はひふへほ'], ['ま', 'ma mi mu me mo', 'まみむめも'], ['や', 'ya yu yo', 'やゆよ'], ['ら', 'ra ri ru re ro', 'らりるれろ'], ['わ', 'wa wo nn', 'わをん']];
+  const tbl = `<b>50{音|おん}の ローマ{字|じ}</b><table class="list" style="margin:4px auto">${G.map(([, r, k]) => `<tr><td>${[...k].join(' ')}</td><td><b>${r}</b></td></tr>`).join('')}</table>`;
+  const l2 = L('x0r-2'); if (l2) l2.splice(l2.length - 1, 0, tbl);
+  // にごる 音・のばす 音：「し」の 話は この 単元と 関係が ないので、その 単元の 字に かえる（⑧）
+  const l3 = L('x0r-3'); if (l3) l3[0] = l3[0].replace('「し」は si でも shi でも', '「じ」は zi でも ji でも');
+  const l6 = L('x0r-6'); if (l6) l6[0] = l6[0].replace('「し」は si でも shi でも {正解|せいかい}だよ。', 'のばす {音|おん}も、ひらがなの とおりに {打|う}とう（おかあさん → okaasann）。「し」は si でも shi でも {正解|せいかい}だよ。');
+})();
+
+// ---- 漢検「書き」：この 単元に 出る 字の 一覧（読み → 字）を 講義に 足す（2026-12-08 Museの 再点検 v502：⑧②） ----
+// 問題を 何回か 作って「[[よみ]]」と 答えの 字を あつめる。はじめて 講義を ひらいた ときに 作る。
+(() => {
+  Object.keys(UNITS).filter(u => /^k(8|9|10)-a\d+$/.test(u)).forEach(u => {
+    const U = UNITS[u]; if (!Array.isArray(U.lecture)) return;
+    const base = U.lecture; let made = null;
+    Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set(v) { made = null; Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true }); }, get() {
+      if (made) return made;
+      const m = new Map();
+      try { for (let i = 0; i < 15; i++) U.make().forEach(q => { const k = /^w\[\[([^\]]+)\]\]/.exec(q.key || ''), y = /^\[\[([^\]]+)\]\]/.exec(q.text || ''); if (k && y && !m.has(k[1])) m.set(k[1], y[1]); }); } catch (e) { }
+      if (m.size < 3) return (made = base);
+      const list = [...m].map(([kan, yomi]) => `<td>${yomi}</td><td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td>`);
+      const pages = [];
+      for (let i = 0; i < list.length; i += 15) {
+        const part = list.slice(i, i + 15), rows = [];
+        for (let j = 0; j < part.length; j += 3) rows.push(`<tr>${part.slice(j, j + 3).join('')}</tr>`);
+        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / 15 + 1}/${Math.ceil(list.length / 15)}）<br>{読|よ}み → {字|じ}の {形|かたち}<table class="list" style="margin:4px auto">${rows.join('')}</table>`);
+      }
+      return (made = [base[0], ...pages, ...base.slice(1)]);
+    } });
+  });
 })();

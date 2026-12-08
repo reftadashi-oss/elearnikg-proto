@@ -1421,8 +1421,9 @@ function ansText(unit, arr, boxes) {
   if (L[0] === '県' && window.PREF_NAME) return esc(arr.map(x => PREF_NAME(Number(x)) || 'こたえなし').join(''));   // 地図をクリックする問題（県のコード → 名前）
   if (L.join() === '分子,分母') return esc(`${arr[0]}/${arr[1]}`);
   // 詰将棋の答え：マスの 番号（21＝上の 数字 2・右の 数字 1）を、盤の 数字で 読める 形に（2026年11月15日 社長：「21 → 23」は わかりにくい）
-  const SQ = n => `「上 ${Math.floor(n / 10)}・右 ${n % 10}」`;
-  const TE = (s, start) => s.map((n, i) => `${start + i * 2}手目は ${SQ(n)}`).join('、') + ' の マス';
+  // 1年でも 読めるように ひらがなで（ここは ふりがなを つけられない。2026-12-08 Museの 再点検）
+  const SQ = n => `「うえ ${Math.floor(n / 10)}・みぎ ${n % 10}」`;
+  const TE = (s, start) => s.map((n, i) => `${start + i * 2}かいめは ${SQ(n)}`).join('、') + ' の マス';
   if (L[0] === 'マス' && String(arr[0]).length === 6) { const v = Number(arr[0]), s = [Math.floor(v / 10000), Math.floor(v / 100) % 100, v % 100].filter(Boolean); return esc(TE(s, 1)); }   // 5手詰の答え（1手目 → 3手目 → 5手目）
   if (L[0] === 'マス' && String(arr[0]).length === 4) { const v = Number(arr[0]), s = [Math.floor(v / 100), v % 100].filter(Boolean); return esc(TE(s, 1)); }   // 3手詰の答え（1手目 → 3手目）
   if (L[0] === 'マス' && String(arr[0]).length === 2 && String(arr[0])[1] !== '0') return esc(`${SQ(Number(arr[0]))} の マス`);   // 1手詰
