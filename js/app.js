@@ -439,7 +439,7 @@ function showTop() {
   const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
-    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける ▶' : 'はじめる ▶')}</span>` : ''}</button>`;
+    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
