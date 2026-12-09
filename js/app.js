@@ -457,9 +457,9 @@ function showTop() {
     ${paceKid(me.id)}
     ${roadMonth(hist, unitBtn)}
     ${finBox(hist, unitBtn)}
-    <details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
+    ${kinderNow(hist) ? '' : `<details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
       <p class="note">${R('{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}までの {単元|たんげん}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」の テストが ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
-      ${finBox(hist, unitBtn, true)}</details>
+      ${finBox(hist, unitBtn, true)}</details>`}
     <h2>${R('{教科|きょうか}から えらぶ')}</h2>
     ${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
     <h2>${R('すきな ときに できる {学習|がくしゅう}')}</h2>
@@ -739,6 +739,7 @@ function weekKid(kid) {
 }
 // 子どもの 画面：やさしい ことばだけ
 function paceKid(kid) {
+  if (kinderNow(Store.attemptsOf(kid))) return paceKinder(kid);
   const p = paceOf(kid); if (!p) return '';
   const msg = p.done >= p.total ? 'ぜんぶ おわったよ！ すごい！' : p.diff >= 0 ? 'いい ペース！ この ちょうしで いこう' : 'すこしずつ すすめて いこう。おうちでも できるよ';
   return `<div class="pacebig">${ICO.cal}<span>${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}`)}</span>${p.done < p.total ? `<b>${R('あと')} <em>${p.total - p.done}</em> ${R('{単元|たんげん}')}</b>` : ''}<small>${R(`{合格|ごうかく} ${p.done} / ${p.total}`)}</small></div><p class="soon pacekid">${R(msg)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
@@ -759,6 +760,7 @@ function paceNext(g) {
 // 学年の 仕上げ：ひらいたら ボタン、まだなら「あと 何単元で ひらくか」
 // 2026年12月3日：detail＝「くわしく 見る」の 中。ひらいた／きょうは もう やった は 上に、「のこり ○単元で ひらく」は 中に 出す
 function finBox(hist, unitBtn, detail) {
+  if (kinderNow(hist)) return '';
   const f = finCurrent(hist); if (!f) return '';
   const id = finId(f.g);
   if (!detail !== (f.s === 'now' || f.s === 'wait')) return '';
@@ -769,11 +771,34 @@ function finBox(hist, unitBtn, detail) {
   const before = need.filter(u => unitGrade(u) < f.g && !cleared(hist, u)).length, base = need.filter(u => unitGrade(u) === f.g).length + before;
   return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の のこり ${left}{単元|たんげん}で ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
 }
+// 年長・年少の 子（label あり）：年長むけの 単元（ひらがな・カタカナ・かず など）が のこって いる あいだは、
+// 「1年の ロードマップ」の かわりに「年長の ロードマップ」を 出す（2026年12月9日 ユーザー）。ぜんぶ 合格したら 1年の ロードマップに もどる
+const kinderUnits = () => SUBJECTS.find(s => s.id === 'x7').series.flatMap(realUnits).filter(u => UNITS[u] && !hideUnit(u));
+const kinderNow = (hist, c = me) => !!(c && c.label) && kinderUnits().some(u => !cleared(hist, u, c.id));
+function paceKinder(kid) {
+  const c = Store.get().users.find(u => u.id === kid), hist = Store.attemptsOf(kid), us = kinderUnits(), done = us.filter(u => cleared(hist, u, kid)).length;
+  return `<div class="pacebig">${ICO.cal}<span>${R(`${c.label}さんの {単元|たんげん}`)}</span><b>${R('あと')} <em>${us.length - done}</em> ${R('{単元|たんげん}')}</b><small>${R(`{合格|ごうかく} ${done} / ${us.length}`)}</small></div><p class="soon pacekid">${R('ぜんぶ おわったら、1{年生|ねんせい}の {算数|さんすう}と {国語|こくご}に すすめるよ')}</p>${kidBar(done, us.length)}`;
+}
+let kinderOpen = null;
+function roadKinder(hist, unitBtn) {
+  const ok = u => cleared(hist, u);
+  const boxes = SUBJECTS.find(s => s.id === 'x7').series.map(se => ({ se, units: realUnits(se).filter(u => UNITS[u] && !hideUnit(u)) })).filter(b => b.units.length);
+  const cur = boxes.find(b => b.units.some(u => !ok(u)));
+  const open = boxes.find(b => b.se.id === kinderOpen) || cur || boxes[0];
+  const box = b => { const d = b.units.filter(ok).length, n = b.units.length;
+    return `<button class="mbox ${d === n ? 'done' : ''} ${b === cur ? 'now' : ''} ${b === open ? 'open' : ''}" onclick="kinderOpen='${b.se.id}';showTop()"><b>${d === n ? ICO.check + ' ' : ''}${R(b.se.name)}</b><small>${R(`${d} / ${n}`)}</small>${d < n ? `<small class="left">${R(`のこり ${n - d}`)}</small>` : ''}</button>`; };
+  const lockBtn = u => `<button class="unit lock" disabled><small>${ICO.lock} ${R('まだ')}</small><span class="nm">${R(UNITS[u].name)}</span></button>`;
+  const btn = u => ok(u) ? unitBtn(u) : unitStep(u, hist) === 'lock' ? lockBtn(u) : unitBtn(u, 'いま');
+  return `<div class="mroad"><h3>${ICO.cal} ${R(`${me.label}さんの ロードマップ`)}</h3>
+    <div class="mflow">${boxes.map(box).join('<span class="marr">→</span>')}</div>
+    <div class="mdetail"><h4>${R(open.se.name)}</h4><div class="units">${open.units.map(btn).join('')}</div></div></div>`;
+}
 // 月ごとの ロードマップ（2026年12月4日 ユーザー。設計：docs/superpowers/specs/2026-12-04-month-roadmap-design.md）
 // その学年の 算数・国語を 4月 → 3月の 箱で 見せる。箱を おすと その月の 単元。月は 見せるだけで、ひらく しくみ・合格は かわらない。
 // 「教科から えらぶ」は のこす（学年より 先の 単元や 前の 級も えらべる ように）
 let monthOpen = null;
 function roadMonth(hist, unitBtn) {
+  if (kinderNow(hist)) return roadKinder(hist, unitBtn);
   const g = me.grade; if (!(g >= 1 && g <= 6)) return '';
   const ok = u => cleared(hist, u), see = u => !hideUnit(u);
   const prev = []; for (let k = 1; k < g; k++) prev.push(...monthUnitsOf(k).filter(u => see(u) && !ok(u)));
