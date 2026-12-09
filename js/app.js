@@ -433,13 +433,15 @@ function recommendations(hist) {
   const seen = new Set(); let weak = 0, sf = 0; return rec.filter(r => unitStep(r.unit, hist) !== 'lock' && !seen.has(r.unit) && seen.add(r.unit) && !(UNITS[r.unit].kind === 'weak' && weak++) && !(UNITS[r.unit].kind === 'sofuku' && sf++)).slice(0, 4);
 }
 
+// 単元の 名前の「（1〜5）」などは 1つの かたまりで 折る（「（」だけ 行の さいごに のこらない ように。2026年12月9日 ユーザー）
+const nowrapParen = h => h.replace(/[（(][^（()）]{1,40}[）)]/g, m => `<span class="nw">${m}</span>`);
 function showTop() {
   delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
   const hist = Store.attemptsOf(me.id);
   const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
-    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${R(U.name)}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
