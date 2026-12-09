@@ -133,7 +133,7 @@ let parentKid = null;
 // ruto＝普通預金の残高を出すか。Eラーニングの画面では出さない（2026年11月12日。口座の画面だけ出す）
 function header(extra = '', ruto = false) {
   // 親戚の 子は 年長・年少なので、学年（1ねん）の かわりに label（ねんちょう など）を 出す。内容は 1年生
-  return `<header><span>${me.ruby ? R(me.ruby) : esc(me.name)}（${me.label ? R(me.label) : Furigana.gradeLabel(me.grade, me.grade)}）</span>
+  return `<header><span>${me.ruby ? R(me.ruby) : esc(me.name)}<span class="nw">（${me.label ? R(me.label) : Furigana.gradeLabel(me.grade, me.grade)}）</span></span>
     ${me.role === 'child' ? `<span class="clock" id="clock">${ICO.clock} 0:00</span><span class="swaptip" id="swaptip" hidden>${R('そろそろ {交代|こうたい}の {時間|じかん}。いまの {単元|たんげん}が おわったら {交代|こうたい}しよう')}</span>` : ''}
     ${ruto ? `<span class="ruto">${R('{普通預金|ふつうよきん}')}：<b>${Store.balance(me.id).toLocaleString()}</b> ルト</span>` : ''}<button class="hmenu" onclick="this.parentNode.classList.toggle('open')">≡ ${R('メニュー')}</button><span class="hbtns">${extra}
     ${me.test ? `<button onclick="testToTeacher()">${R('{先生|せんせい}の {画面|がめん}へ')}</button>` : isGuest(me) ? `<button onclick="guestToTeacher()">${R('{先生|せんせい}の {画面|がめん}で {記録|きろく}を {見|み}る')}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>`;
@@ -434,14 +434,15 @@ function recommendations(hist) {
 }
 
 // 単元の 名前の「（1〜5）」などは 1つの かたまりで 折る（「（」だけ 行の さいごに のこらない ように。2026年12月9日 ユーザー）
-const nowrapParen = h => h.replace(/[（(][^（()）]{1,40}[）)]/g, m => `<span class="nw">${m}</span>`);
+const nowrapParen = h => h.replace(/[（(【][^（()）【】]{1,60}[）)】]/g, m => `<span class="nw">${m}</span>`);
 function showTop() {
   delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
   const hist = Store.attemptsOf(me.id);
   const unitBtn = (u, why, go) => {
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
-    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\(([ぁ-ん]+)\)/g, ''), dup = why && plain(U.name).startsWith(plain(why));   // 「苦手」と「苦手まとめ」の ように、名前と 同じ ことばの ラベルは 出さない（2026年12月9日）
+    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
