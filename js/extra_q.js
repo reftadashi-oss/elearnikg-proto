@@ -177,7 +177,12 @@
       const qs = make(...a);
       if (!extra) { extra = build(qs.find(q => q) || {}); const k = new Set(); for (let i = 0; i < 30; i++) make(new Set()).forEach(q => q && k.add(q.key || q.text)); rate = extra.length / (extra.length + k.size); }
       const pool = shuffle(extra.slice()); let j = 0;
-      return qs.map(q => (q && j < pool.length && Math.random() < rate) ? pool[j++] : q);
+      // 同じ 回に 同じ 問題文（「は」で はじまる ものは どれ？ など）が 2つ 出ない ように する（Claude の 全問点検 1年・2026年12月10日）
+      const stem = q => String(q.text || '').split('<span class="ch">')[0].replace(/<[^>]+>/g, '').replace(/\s+/g, ''), seen = new Set();
+      return qs.map(q => { let r = (q && j < pool.length && Math.random() < rate) ? pool[j++] : q;
+        while (r && seen.has(stem(r)) && j < pool.length) r = pool[j++];
+        if (r && seen.has(stem(r)) && q && !seen.has(stem(q))) r = q;
+        if (r) seen.add(stem(r)); return r; });
     };
   });
   // 1年「あと いくつで 10」：足した 形（10は 7と □・7と □で 10）を 講義でも 見せる
