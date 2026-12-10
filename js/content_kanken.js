@@ -380,9 +380,10 @@
       // 部首（ぜんぶ）：字の形が変わって部首が見えない字は出さない
       const rk = ks.filter(c => !KANJI_INFO[c].noRad), pool = [...new Set(rk.map(c => KANJI_INFO[c].r))];
       // 点検 第101回：「ぜんぶ」と 書くと 出ない 字（形が かわって 部首が 見えにくい 字）が あるので、出る 字の 数を 名前に 書き、出ない 字は 講義で 知らせる
-      const noR = ks.filter(c => KANJI_INFO[c].noRad), RLEC = noR.length ? [...RADLEC, `この {級|きゅう}の ${ks.length}{字|じ}の うち、{字|じ}の {形|かたち}が かわって {部首|ぶしゅ}が {見|み}えにくい ${noR.length}{字|じ}（<i class="nf">${noR.join('・')}</i>）は、ここでは {出|で}ないよ。`] : RADLEC;
+      const noR = ks.filter(c => KANJI_INFO[c].noRad), who = sid in LV ? `{小|しょう}${LV[sid] + 1}で ならう` : `この {級|きゅう}の`,   // 点検 第109回：9級は 小1の 80字も ふくむので「小2で ならう 160字」と 書く
+        RLEC = noR.length ? [...RADLEC, `${who} ${ks.length}{字|じ}の うち、この れんしゅうでは ${rk.length}{字|じ}が {出|で}るよ。{字|じ}の {形|かたち}が かわって {部首|ぶしゅ}が {見|み}えにくい ${noR.length}{字|じ}（<i class="nf">${noR.join('・')}</i>）は、ここでは {出|で}ないよ。`] : RADLEC;
       chunks(rk, 40).forEach((list, i) => {
-        addU(sid, `${sid}-r${i + 1}`, `{部首|ぶしゅ}（${rk.length}{字|じ}）${NUM[i]}`, BU, pass, tenBuild(list, c => { const r = KANJI_INFO[c].r; const others = shuffle(pool.filter(x => x !== r && rv(x) !== rv(r))).slice(0, 2); return ch(`[[${c}]]の {部首|ぶしゅ}は`, [r, ...others].map(rv), rv(r), true); }), RLEC);
+        addU(sid, `${sid}-r${i + 1}`, `{部首|ぶしゅ}（${rk.length}{字|じ}）${NUM[i]}`, BU, pass, tenBuild(list, c => { const r = KANJI_INFO[c].r; const others = shuffle(pool.filter(x => x !== r && rv(x) !== rv(r))).slice(0, 2); const sv = x => x === c ? x : rv(x);   /* 点検 第109回：字 そのものが 部首（心・刀）の ときは 忄・刂 では なく その 形 */ return ch(`[[${c}]]の {部首|ぶしゅ}は`, [r, ...others].map(sv), sv(r), true); }), RLEC);
       });
       // 筆順：赤い線は何画目か（kanji_strokes.js。KanjiVG から・仮）。画数が kanji_info.js と合わない字は出さない
       if (typeof KANJI_STROKES !== 'undefined') {

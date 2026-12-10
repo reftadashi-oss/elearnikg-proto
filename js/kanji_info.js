@@ -14,5 +14,7 @@ const KANJI_INFO = (() => {
   [...OLD].forEach(c => { if (info[c] && (!KEEP.has(info[c].r) || NOT.has(c))) info[c].noRad = true; });
   // 今の 漢字辞典の 部首に 直す：医＝匚（はこがまえ）、円＝冂（けいがまえ）（2026-12-08 Museの 再点検）
   info['医'].r = '匚'; info['円'].r = '冂';
+  // 帰＝巾（今の 字の 形。漢字ペディア）。旧字体（歸）の 止では ない（点検 第109回）
+  info['帰'].r = '巾'; delete info['帰'].noRad;
   return info;
 })();
