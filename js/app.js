@@ -1126,7 +1126,7 @@ function isRight(q, ans) {
     if (q.judge) return q.judge(s);     // プログラミング（ロボット）：命令を動かして確かめる（道は何とおりでもよい）
     if (q.latin) { const n = s.toLowerCase().replace(/\s+/g, ' '); return (q.roma && Kana.finish(n) === q.roma) || [a, ...(q.alts || [])].some(x => String(x).toLowerCase() === n); }
     if (!q.kana && s !== '' && !isNaN(Number(s)) && !isNaN(Number(a))) return Number(s) === Number(a);
-    if (q.kana) return toHira(String(a)) === toHira(s).replace(/\s+/g, ''); // スマホで カタカナに なっても 同じに あつかう
+    if (q.kana) return [a, ...(q.alts || [])].some(x => toHira(String(x)) === toHira(s).replace(/\s+/g, '')); // スマホで カタカナに なっても 同じに あつかう。alts：ほかの 読みも ○
     return String(a) === s;
   });
 }
@@ -1197,6 +1197,11 @@ function showQuestion() {
 // まちがえた 問題は、このあと 自分で なおすので 出さない（正しい 答えを 見せる 回だけ 出す）
 // 筆順（赤い 線は 何画目）：答え合わせで、その 線の 書きはじめ（青い 点）と すすむ 向き（矢じるし）を 出す（点検 第100回の 任意）。
 // 何画目かの 答えは 出さないので、まちがえた 問題でも 出す
+// 点検 第104回：読みの 問題で、下線の 字の 前後に 漢字が つづく とき（北極・同時）、語 ぜんたいの 読みも ならべる。れい：北 → ほっ（北極：ほっきょく）
+const yomiWord = a => { const c = a.correct && a.correct[0], k = (String(a.text || '').match(/\[\[(.)\]\]/u) || [])[1]; if (!c || !k || !/^[ぁ-ゖー]+$/.test(c)) return '';
+  const m = String(a.text || '').match(new RegExp(String.raw`((?:\{[^|}]+\|[^}]+\})*)\[\[${k}\]\]((?:\{[^|}]+\|[^}]+\})*)([ぁ-ゖー]*)`)); if (!m || (!m[1] && !m[2])) return '';
+  const rb = (x, i) => [...x.matchAll(/\{([^|}]+)\|([^}]+)\}/g)].map(y => y[i]).join(''), t = m[3].replace(/[をがにはでとのへもや]$/, '').replace(/(する|な)$/, ''), w = rb(m[1], 1) + k + rb(m[2], 1) + t, r = rb(m[1], 2) + c + rb(m[2], 2) + t;   // うしろの ひらがな（気持ち・北極ぐま）も 入れて、さいごの「を・が・に」などは とる
+  return `<div class="kakidone">→ ${k}は「${c}」。<i class="nf">${w}</i>（${r}）</div>`; };
 const hituGuide = a => { const m = String(a.key || '').match(/^(.):(\d+)$/u);
   if (!m || typeof strokeGuideSvg !== 'function' || !/\{何画目\|なんかくめ\}/.test(a.text || '')) return '';
   const svg = strokeGuideSvg(m[1], +m[2]); return svg ? `<div class="hituguide">${svg}<span>${R('{青|あお}い {点|てん}から {書|か}きはじめて、{矢|や}じるしの {向|む}きへ')}</span></div>` : ''; };
@@ -1219,7 +1224,7 @@ function grade() {
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
     <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) : ''}${hituGuide(a)}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) : ''}${hituGuide(a)}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
     <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }

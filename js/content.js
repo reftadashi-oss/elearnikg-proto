@@ -35,8 +35,9 @@ function kankenPool(list) {
   return list.map(s => {
     const m = s.match(/\[\[([^|]+)\|([^\]]+)\]\]/);
     // まぜ書き（ぎゅう乳）は 漢字に 直す（kanken_words.js の 表。ふりがなは 学年に 合わせて つく）
-    const t = s.replace(m[0], `[[${m[1]}]]`);
-    return { key: m[1], text: typeof mazeFix === 'function' ? mazeFix(t, m[2]) : t, boxes: [''], answer: [m[2]], kana: true };
+    // [[行|い/ゆ]]：どちらの 読みも ○（点検 第104回）
+    const t = s.replace(m[0], `[[${m[1]}]]`), [ans, ...alts] = m[2].split('/');
+    return { key: m[1], text: typeof mazeFix === 'function' ? mazeFix(t, ans) : t, boxes: [''], answer: [ans], kana: true, ...(alts.length ? { alts } : {}) };
   });
 }
 
