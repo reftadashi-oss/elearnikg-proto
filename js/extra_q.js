@@ -432,3 +432,30 @@
     const mk = U.make; U.make = (...a) => mk(...a).map(q => ({ ...q, text: f(q.text), steps: q.steps && q.steps.map(f), ...(q.pick && !q.pickHTML ? { pick: q.pick.map(f) } : {}) }));
   });
 })();
+
+// ---- 漢検「部首①②」：同じ 部首の 字を ならべて 見せる 講義の ページ（点検 第101回・推奨：「泳」と「湖」は どちらも さんずい） ----
+// 部首の 形・名前・いみ と、その 単元に 出る 字を 1行に ならべる。字の 一覧は 問題を 何回か 作って あつめる（はじめて 講義を ひらいた とき）
+(() => {
+  const RAD = { さんずい: ['氵', '水'], にんべん: ['亻', '人'], てへん: ['扌', '手'], きへん: ['木', '木'], いとへん: ['糸', '糸・ぬの'], ごんべん: ['言', 'ことば・いう'],
+    こざとへん: ['阝', 'おか・土地'], にくづき: ['月', 'からだ'], うかんむり: ['宀', 'いえ・やね'], くさかんむり: ['艹', 'くさ・しょくぶつ'], しんにょう: ['辶', 'みち・すすむ'],
+    たけかんむり: ['竹', 'たけ'], こころ: ['心', 'こころ'], ちから: ['力', 'ちから'], まだれ: ['广', 'たてもの'], れんが: ['灬', 'ひ'], おおがい: ['頁', 'あたま'],
+    のぎへん: ['禾', 'いね・こくもつ'], ひへん: ['日', 'ひ・じかん'], りっとう: ['刂', 'かたな・きる'], かい: ['貝', 'おかね・たから'], かねへん: ['金', 'きんぞく'],
+    ぎょうがまえ: ['行', 'みち・いく'], くにがまえ: ['囗', 'かこむ'], つちへん: ['土', 'つち'], りっしんべん: ['忄', 'こころ'] };
+  const page = id => {
+    const g = {};
+    for (let t = 0; t < 60; t++) for (const q of UNITS[id].make(new Set()) || []) {
+      const c = (q.text.match(/\[\[(.)\]\]/) || [])[1], ch = [...q.text.matchAll(/<b>\d<\/b> ([^　<]+)/g)].map(m => m[1]), nm = ch[q.answer[0] - 1];
+      if (c && nm && RAD[nm]) (g[nm] = g[nm] || new Set()).add(c);
+    }
+    const rows = Object.entries(g).sort((a, b) => b[1].size - a[1].size);
+    if (rows.length < 2) return null;
+    return `<span class="lh memo">{同|おな}じ {部首|ぶしゅ}の {字|じ}</span>{同|おな}じ {部首|ぶしゅ}の {字|じ}は、{意味|いみ}も にて いる ことが 多いよ。` +
+      `<table class="memo"><tr><th>{部首|ぶしゅ}</th><th>{字|じ}</th><th>{意味|いみ}</th></tr>` +
+      rows.map(([nm, cs]) => `<tr><td><i class="nf"><b style="font-size:1.4em">${RAD[nm][0]}</b></i> ${nm}</td><td><i class="nf" style="font-size:1.25em;letter-spacing:.15em">${[...cs].slice(0, 8).join('')}</i></td><td>${RAD[nm][1]}に かんけい</td></tr>`).join('') +
+      `</table>れい：<i class="nf">泳</i>（およぐ）と <i class="nf">湖</i>（みずうみ）は、どちらも {左|ひだり}が <i class="nf"><b>氵</b></i>（さんずい）。どちらも {水|みず}に かんけい する {字|じ}だよ。`;
+  };
+  Object.keys(UNITS).filter(u => /^k\d+-\d+$/.test(u) && /\{部首\|ぶしゅ\}[①②③④]$/.test(UNITS[u].name)).forEach(id => {
+    const U = UNITS[id], base = U.lecture || []; let cache = null;
+    Object.defineProperty(U, 'lecture', { configurable: true, get() { if (!cache) { const p = page(id); cache = p ? [...base, p] : base; } return cache; }, set(v) { cache = v; } });
+  });
+})();
