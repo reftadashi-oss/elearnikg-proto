@@ -147,7 +147,7 @@
     const ch = shuffle([right, ...shuffle([...wrong]).slice(0, 2)]);
     return { key: `fxp-${right}`, boxes: [''], answer: [ch.indexOf(right) + 1], pick: ch.map(esc), pickHTML: true, exAns: esc(right),
       text: `${F('青(あお)く なって いる ファイルの パスは どれ？')}<div class="fxgoal fxins" style="font-size:.8em">ひらいた じゅん：${road}</div>${viewHTML(w, tr.length ? tr : [w.root])}` }; };
-  const five = make => () => Array.from({ length: 5 }, make);
+  const five = make => () => { const out = [], seen = new Set(); for (let t = 0; out.length < 5 && t < 60; t++) { const q = make(); if (!seen.has(q.key) || t > 40) { seen.add(q.key); out.push(q); } } return out; };   // 1回の 中で 同じ ファイルを 2回 出さない（Claude の 全問点検 3年・2026-12-10）
   const add = (n, name, make, lecture) => { const id = `x0f-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'フォルダ', pass: 0.8, grade: 3, make, lecture: lecture.map(F) }; se.units.push(id); };
 
   // ---------- 講義 ----------
@@ -366,7 +366,7 @@
   const editQ = gen => () => { const w = gen(); const id = 'w' + (++wid); W[id] = w;
     return { key: `fe-${w.key}`, tap: { code: 0 }, boxes: [''], answer: ['できた'],
       exHint: F('右(みぎ)クリックの メニュー・ドラッグ・キーで ファイルを 動(うご)かして、さいごに「できた」を おそう。'),
-      text: `<div class="fxgoal"><span class="fxsum">${w.task.steps.slice(0, -1).map(s => F(s.t)).join('／')}</span><span class="fxins">${F('下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう（まちがえたら Ctrl+Z で もどせるよ）。')}</span></div><div class="fxedit" data-w="${id}"></div>` }; };
+      text: `<div class="fxgoal"><span class="fxsum">${w.task.steps.slice(0, -1).map(s => F(s.t)).join('／')}</span><span class="fxins">${F(w.task.steps.some(s => /空/.test(s.t)) ? '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう。ごみ箱(ばこ)を 空(から)に すると もどせないので、中(なか)みを よく 見(み)てから やろう。' : '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう（まちがえたら Ctrl+Z で もどせるよ）。')}</span></div><div class="fxedit" data-w="${id}"></div>` }; };
   const task = (r, key, steps) => ({ root: r, key, task: { steps } });
   const fsDir = (d, n) => d.c.find(x => x.n === n);
 
