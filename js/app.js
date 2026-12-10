@@ -894,6 +894,8 @@ function lecturePages(u, qs) {
 // 知識の 単元（漢検・社会・理科・英単語・故事成語・情報モラル など）は、講義に 答えが ないと 初見では 解けない。
 // その 単元の 問題を 何回か 作って「問題 → 答え」の 表に し、例題の 前に 入れる。問題の データから 作るので、新しい 事実は 足さない。
 // 出さない もの：算数（考え方で 解く）・音や リズム・プログラム・盤面・長い 文の 問題。講義に もう 答えが 半分 以上 出て いる 単元
+// 点検 第112回：正しい 読みが 2つ ある 問題（十＝とお・じゅう）は、講義の 表と 例題にも 両方を 出す
+const altOf = q => (q.altRead || (q.kana && q.alts) || []).filter(Boolean), withAlt = (q, a) => altOf(q).length ? `${a}・${altOf(q).join('・')}（どちらも ○）` : a;
 const MEMO = { per: 8, maxPages: 5, tries: 8, longText: 70 };
 const memoPlain = h => String(h).replace(/<rt>[^<]*<\/rt>/g, '').replace(/<[^>]+>/g, ' ').replace(/\{([^|}]+)\|[^}]*\}/g, '$1').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
 function memoPages(u, qs = []) {
@@ -910,8 +912,9 @@ function memoPages(u, qs = []) {
       const cut = stem.split(/<br\s*\/?>/i); if (!q.memo && cut.length > 1 && memoPlain(cut[0])) stem = cut[0];   // 「<br>この ことばに あう 絵は？」などの 指示は けす
       const ans = ap ? ap.pick[Number(q.answer[0]) - 1] : ansText(u.id, q.answer.map(String), q.boxes);
       if (!ans) continue;
+      const ansA = withAlt(q, ans);
       const long = /<(table|div|svg)/i.test(stem) || memoPlain(stem).length > (q.memo ? 120 : MEMO.longText);
-      items.set(qKey(q), long ? null : { stem, ans, mine: mine.has(qKey(q)) });
+      items.set(qKey(q), long ? null : { stem, ans: ansA, mine: mine.has(qKey(q)) });
     }
     still = items.size === before ? still + 1 : 0;
   }
@@ -943,6 +946,7 @@ function exampleHTML(u, qs) {
     <p class="hint" style="font-size:1.15em;text-align:center;margin:4px 0">${q.exHint || (q.tap.p ? '「スタート」を おして、{音符|おんぷ}の リズムに {合|あ}わせて「タン」を おそう。' : '')}</p>`;
   let a = q.exAns || ansText(u.id, q.answer.map(String), q.boxes);
   if (/[一-鿿]/.test(a) && q.boxes[0] !== 'マス') a = `[[${a}]]`;                   // 県の名前など（ふりがなの しくみで 線つきに なる）
+  a = withAlt(q, a);
   const snd = q.sound ? `<p class="note">（{音|おと}が {出|で}る {問題|もんだい}だよ。{問題|もんだい}の ときに「きく」ボタンで {聞|き}けるよ）</p>` : '';
   return `<span class="lh ex">{例題|れいだい}</span>この {単元|たんげん}の {問題|もんだい}は、こんな {形|かたち}だよ。
     <div class="q ex lbox" style="pointer-events:none;margin:10px 0;font-size:1.05em;text-align:center">${q.text}</div>${snd}

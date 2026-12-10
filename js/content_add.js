@@ -82,7 +82,7 @@
         const yomi = String(x.answer[0]), L = levelMap(), own = L.get(m[1]) || new Set();
         const all = shuffle([...new Set([...L.values()].flatMap(s => [...s].map(String)))].filter(y => y !== yomi && !own.has(y) && !(x.alts || []).includes(y) && Math.abs(y.length - yomi.length) <= 1));
         if (all.length < 2) return null;
-        return choiceQ(`${x.text}<br>{線|せん}の {字|じ}の {読|よ}みは？`, [yomi, all[0], all[1]], yomi, null, `e${x.key}`);
+        const cq = choiceQ(`${x.text}<br>{線|せん}の {字|じ}の {読|よ}みは？`, [yomi, all[0], all[1]], yomi, null, `e${x.key}`); if (cq && x.alts) cq.altRead = x.alts; return cq;
       };
       const mixR = () => { const x = pick(poolOf(pick(reads))); return Object.assign({}, x, { key: `m${x.key}` }); };
       const mixW = () => wgen(pick(reads))();
