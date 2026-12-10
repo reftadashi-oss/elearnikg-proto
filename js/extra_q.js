@@ -345,13 +345,24 @@
   const fixLec = l => l.map(x => typeof x !== 'string' ? x : x
     .replace('つくり（{右|みぎ}）：[[頭]]', 'つくり（{右|みぎ}）：{頭|あたま}').replace('あし（{下|した}）：[[思]]', 'あし（{下|した}）：{思|おも}う').replace('たれ（{上|うえ}から {左|ひだり}）：[[広]]', 'たれ（{上|うえ}から {左|ひだり}）：{広|ひろ}い')
     .replace('にょう（{左|ひだり}から {下|した}）：[[近]]', 'にょう（{左|ひだり}から {下|した}）：{近|ちか}い').replace('かまえ（かこむ）：[[国]]', 'かまえ（かこむ）：{国|くに}')
-    .replace('<i class="nf">氵（水）　扌（手）　忄（心）　艹　辶</i>', '<i class="nf">氵</i> さんずい（{水|みず}）　<i class="nf">扌</i> てへん（{手|て}）　<i class="nf">忄</i> りっしんべん（{心|こころ}）<br><i class="nf">艹</i> くさかんむり（{草|くさ}）　<i class="nf">辶</i> しんにょう（{道|みち}）<br><i class="nf">忄</i>は {心|こころ}が {左|ひだり}に くる ときの {形|かたち}（{情|じょう}・{性|せい}）、<i class="nf">刂</i>（りっとう）は {刀|かたな}が {右|みぎ}に くる ときの {形|かたち}（{前|まえ}・{刻|こく}）だよ。<i class="nf">心</i>・<i class="nf">刀</i> そのものの {部首|ぶしゅ}は、<i class="nf">心</i>・<i class="nf">刀</i>。<br><i class="nf">口</i>（くち）は <i class="nf">右</i>の {下|した}の 小さい しかく、<i class="nf">囗</i>（くにがまえ）は <i class="nf">四</i>の そとがわを かこむ 大きい しかく。<br><i class="nf">巛</i>（まげかわ）は <i class="nf">川</i>（かわ）と {同|おな}じ {部首|ぶしゅ}の べつの {形|かたち}だよ。')
+    .replace('<i class="nf">氵（水）　扌（手）　忄（心）　艹　辶</i>', '<i class="nf">氵</i> さんずい（{水|みず}）　<i class="nf">扌</i> てへん（{手|て}）　<i class="nf">忄</i> りっしんべん（{心|こころ}）<br><i class="nf">艹</i> くさかんむり（{草|くさ}）　<i class="nf">辶</i> しんにょう（{道|みち}）%RADNOTE%')
     .replace('⑤{外|そと} → {中|なか}（[[国]]：', '⑤{外|そと} → {中|なか}（{国|くに}：')
     .replace('⑦つらぬく たては さいご', '⑦つらぬく（ほかの {線|せん}を つきぬける）たては さいご')
     .replace('⑥{左|ひだり}はらい → {右|みぎ}はらい', '⑥{左|ひだり}はらい → {右|みぎ}はらい（はらい＝{先|さき}を ほそく ぬいて おわる {線|せん}）'));
+  // 点検 第109・115回の 部首の 説明。例の 字は その 級の 学年 までに ならう 字だけに する（1年の 講義に 5年の 字を 出さない）
+  const radNote = u => {
+    const g = { k10: 1, k9: 2, k8: 3, k7: 4, k6: 5, k5: 6 }[u.split('-')[0]] || 6, ok = new Set(KANJI_BY_GRADE.slice(0, g).flatMap(x => [...x]));
+    const ex = L => L.filter(([c]) => ok.has(c)).slice(0, 2).map(([c, y]) => `{${c}|${y}}`).join('・'), n = s => `<i class="nf">${s}</i>`;
+    const e1 = ex([['情', 'じょう'], ['性', 'せい'], ['快', 'かい']]), e2 = ex([['前', 'まえ'], ['列', 'れつ'], ['別', 'べつ'], ['刻', 'こく']]), out = [];
+    if (e1) out.push(`${n('忄')}は {心|こころ}が {左|ひだり}に くる ときの {形|かたち}（${e1}）`);
+    if (e2) out.push(`${n('刂')}（りっとう）は {刀|かたな}が {右|みぎ}に くる ときの {形|かたち}（${e2}）`);
+    let h = out.length ? `<br>${out.join('、')}だよ。` : '';
+    if (ok.has('心') && ok.has('刀')) h += `${n('心')}・${n('刀')} そのものの {部首|ぶしゅ}は、${n('心')}・${n('刀')}。`;
+    return h + `<br>${n('口')}（くち）は ${n('右')}の {下|した}の {小|ちい}さい しかく、${n('囗')}（くにがまえ）は ${n('四')}の そとがわを かこむ {大|おお}きい しかく。<br>${n('巛')}（まげかわ）は ${n('川')}（かわ）と {同|おな}じ {部首|ぶしゅ}の べつの {形|かたち}だよ。`;
+  };
   Object.keys(UNITS).filter(u => /^k\d+-(r\d+|h\d+|1[34])$/.test(u)).forEach(u => {
     const U = UNITS[u]; if (!Array.isArray(U.lecture)) return;
-    U.lecture = fixLec(U.lecture);
+    U.lecture = fixLec(U.lecture).map(x => typeof x === 'string' ? x.replace('%RADNOTE%', radNote(u)) : x);
     if (!/-h\d/.test(u)) {   // 部首：この 単元に 出る 部首の 一覧（⑧）
       const base = U.lecture; let made = null;
       Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set(v) { made = null; Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true }); }, get() {

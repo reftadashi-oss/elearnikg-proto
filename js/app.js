@@ -1205,7 +1205,7 @@ function showQuestion() {
 const yomiWord = a => { const c = a.correct && a.correct[0], k = (String(a.text || '').match(/\[\[(.)\]\]/u) || [])[1]; if (!c || !k || !/^[ぁ-ゖー]+$/.test(c)) return '';
   const m = String(a.text || '').match(new RegExp(String.raw`((?:\{[^|}]+\|[^}]+\})*)\[\[${k}\]\]((?:\{[^|}]+\|[^}]+\})*)([ぁ-ゖー]*)`)); if (!m || (!m[1] && !m[2])) return '';
   const rb = (x, i) => [...x.matchAll(/\{([^|}]+)\|([^}]+)\}/g)].map(y => y[i]).join(''), tx = String(a.text || ''), o = /[おご]/.test(tx[m.index - 1] || '') && /^[\s　「（]?$/.test(tx[m.index - 2] || '') ? tx[m.index - 1] : '',   // お月様・お年玉の「お」も 入れる（点検 第110回）
-    t = m[3].replace(/[をがにはでとのへもや]$/, '').replace(/(する|な|から|まで|より)$/, ''), w = o + rb(m[1], 1) + k + rb(m[2], 1) + t, r = o + rb(m[1], 2) + c + rb(m[2], 2) + t;   // うしろの ひらがな（気持ち・北極ぐま）も 入れて、さいごの「を・が・に」などは とる
+    END = /(ですか|です|します|しない|させる|した|して|する|だった|だね|だ|から|まで|より|な)$/, t = m[3].replace(END, '').replace(/[をがにはでとのへもや]$/, '').replace(END, '').replace(/^か$/, '')   /* 長い おわりを 先に 切る（まで → ま に ならない ように） */, w = o + rb(m[1], 1) + k + rb(m[2], 1) + t, r = o + rb(m[1], 2) + c + rb(m[2], 2) + t;   // うしろの ひらがな（気持ち・北極ぐま）も 入れて、さいごの「を・が・に」などは とる
   return `<div class="kakidone">→ ${k}は「${c}」。<i class="nf">${w}</i>（${r}）</div>`; };
 // 点検 第107回：画数の 答え合わせに、1画ずつ 番号を つけた 図
 const kakuNum = a => { const m = String(a.key || '').match(/^画(.)$/u); if (!m || typeof strokeNumSvg !== 'function') return ''; const svg = strokeNumSvg(m[1]);

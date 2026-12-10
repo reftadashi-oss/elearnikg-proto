@@ -356,12 +356,13 @@
       if (typeof KANJI_STROKES === 'undefined' || !KANJI_STROKES[c]) return '';
       const COL = ['#e0302a', '#1f6fd1', '#1a9a4a', '#d17a00', '#8a3fc7', '#0f8f8f'];
       const ds = KANJI_STROKES[c].split('|'), ps = ds.map((d, i) => `<path d="${d}" stroke="${COL[i % COL.length]}"/>`).join('');
+      const fs = ds.length > 12 ? 11 : 13, gx = ds.length > 12 ? 8 : 9, gy = ds.length > 12 ? 9 : 10;   // 画数が 多い 字は 番号を 少し 小さく
       const placed = [], ns = ds.map((d, i) => { const m = d.match(/^M(-?[\d.]+)[, ]?(-?[\d.]+)/); if (!m) return '';
         let x = +m[1] - 6, y = +m[2] - 3;   // ほかの 番号と かさなる ときは ずらす
-        const cand = [[0, 0], [-9, 0], [0, 11], [-9, 11], [9, -4], [-14, -6], [0, -10], [12, 8]].map(([dx, dy]) => [Math.max(7, Math.min(102, x + dx)), Math.max(11, Math.min(106, y + dy))]);
-        [x, y] = cand.find(([a, b]) => placed.every(([p, q]) => Math.abs(p - a) > 9 || Math.abs(q - b) > 10)) || cand[0]; placed.push([x, y]);
-        return `<text x="${x}" y="${y}" fill="${COL[i % COL.length]}" stroke="#fff" stroke-width="2.5" paint-order="stroke" font-size="13" font-weight="700" text-anchor="middle" font-family="sans-serif">${i + 1}</text>`; }).join('');
-      return `<svg class="kvg snum" viewBox="0 0 109 109" width="150" height="150" style="background:#fff;border:1px solid #ccc;border-radius:6px" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ps}<g stroke="none">${ns}</g></svg>`;
+        const cand = [[0, 0], [-9, 0], [0, 11], [-9, 11], [9, -4], [-14, -6], [0, -10], [12, 8], [-16, 6], [16, 0], [-6, 18], [8, 16], [-18, -12], [14, -12]].map(([dx, dy]) => [Math.max(7, Math.min(102, x + dx)), Math.max(11, Math.min(106, y + dy))]);
+        [x, y] = cand.find(([a, b]) => placed.every(([p, q]) => Math.abs(p - a) > gx || Math.abs(q - b) > gy)) || cand[0]; placed.push([x, y]);
+        return `<text x="${x}" y="${y}" fill="${COL[i % COL.length]}" stroke="#fff" stroke-width="2.5" paint-order="stroke" font-size="${fs}" font-weight="700" text-anchor="middle" font-family="sans-serif">${i + 1}</text>`; }).join('');
+      return `<svg class="kvg snum" viewBox="0 0 109 109" width="${ds.length > 12 ? 210 : 150}" height="${ds.length > 12 ? 210 : 150}" style="background:#fff;border:1px solid #ccc;border-radius:6px" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ps}<g stroke="none">${ns}</g></svg>`;
     };
     const HLEC = typeof KANJI_STROKES === 'undefined' ? [] : [
       // 点検 第114回：さいしょに「一」で 書きはじめ（青い 点）と 向き（矢じるし）の 見方を しめす
