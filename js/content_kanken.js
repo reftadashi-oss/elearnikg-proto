@@ -365,7 +365,7 @@
     };
     const HLEC = typeof KANJI_STROKES === 'undefined' ? [] : [
       `{漢字|かんじ}は {書|か}く {順番|じゅんばん}（{筆順|ひつじゅん}）が {決|き}まって いるよ。<br>${strokeSvg('右', undefined, true)} ${strokeSvg('左', undefined, true)}<br>「みぎ」と「ひだり」は 1{画目|かくめ}と 2{画目|かくめ}が ぎゃく。`,
-      `{赤|あか}い {線|せん}は {何画目|なんかくめ}かな？<br>${strokeSvg('田', 2)}<br>こたえ：3（{数|かず}を テンキーで いれて Enter）`];
+      `{赤|あか}い {線|せん}は {何画目|なんかくめ}かな？<br>${strokeSvg('田', 2)}<br>こたえ：3<br>3を いれて、「こたえる」を おそう。キーボードなら Enterでも こたえられるよ。`];
     Object.entries({ k10: 0.8, k9: 0.8, k8: 0.8, k7: 0.7, k6: 0.7, k5: 0.7, k4: 0.7, k3: 0.7, k2p: 0.7, ...(typeof KANKEN_UPPER !== 'undefined' && KANKEN_UPPER.k2 ? { k2: 0.7 } : {}) }).forEach(([sid, pass]) => {
       const ser = k.series.find(s => s.id === sid), ks = kanjiOf(sid).filter(c => KANJI_INFO[c]);
       // 画数：前からある「画数①②」の単元は、全部の字を分けたものに入れかえる

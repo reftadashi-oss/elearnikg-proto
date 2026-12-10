@@ -876,7 +876,7 @@ const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '')
 function qHow(q) {
   if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
   if (q.pick || autoPick(q)) return 'こたえの ボタンを おそう';
-  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : q.kana ? 'こたえを いれて、Enterを おそう' : 'こたえを テンキーで いれて、Enterを おそう';
+  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : q.kana ? 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）' : 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）'   /* 点検 第108回：画面の ボタンでも わかる ように */;
 }
 function lecturePages(u, qs) {
   const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
