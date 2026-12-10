@@ -1195,6 +1195,11 @@ function showQuestion() {
 // 漢字の 書き取り（えらぶ）：答え合わせで、正しい 字を 入れた 文ぜんたいを 出す（点検 第98回：「かき氷を たべる。」「発表する。」）。
 // 問題の key は「w ＋ 字を 入れた 文 ＋ # ＋ 字」なので、そこから 文を とりだす。入れた 字は [[ ]] で 線つきに なる
 // まちがえた 問題は、このあと 自分で なおすので 出さない（正しい 答えを 見せる 回だけ 出す）
+// 筆順（赤い 線は 何画目）：答え合わせで、その 線の 書きはじめ（青い 点）と すすむ 向き（矢じるし）を 出す（点検 第100回の 任意）。
+// 何画目かの 答えは 出さないので、まちがえた 問題でも 出す
+const hituGuide = a => { const m = String(a.key || '').match(/^(.):(\d+)$/u);
+  if (!m || typeof strokeGuideSvg !== 'function' || !/\{何画目\|なんかくめ\}/.test(a.text || '')) return '';
+  const svg = strokeGuideSvg(m[1], +m[2]); return svg ? `<div class="hituguide">${svg}<span>${R('{青|あお}い {点|てん}から {書|か}きはじめて、{矢|や}じるしの {向|む}きへ')}</span></div>` : ''; };
 const kakiDone = a => { const k = String(a.key || ''), i = k.lastIndexOf('#');
   if (!/^w/.test(k) || i < 0 || !/\[\[[^\]]+\]\]/.test(k) || !/\{線\|せん\}の ところを \{漢字\|かんじ\}で/.test(a.text || '')) return '';
   return `<div class="kakidone">→ ${R(k.slice(1, i))}</div>`; };
@@ -1214,7 +1219,7 @@ function grade() {
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
     <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) : ''}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) : ''}${hituGuide(a)}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
     <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
