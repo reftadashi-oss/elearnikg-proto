@@ -364,6 +364,8 @@
       return `<svg class="kvg snum" viewBox="0 0 109 109" width="150" height="150" style="background:#fff;border:1px solid #ccc;border-radius:6px" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ps}<g stroke="none">${ns}</g></svg>`;
     };
     const HLEC = typeof KANJI_STROKES === 'undefined' ? [] : [
+      // 点検 第114回：さいしょに「一」で 書きはじめ（青い 点）と 向き（矢じるし）の 見方を しめす
+      `{答|こた}え{合|あ}わせの {図|ず}の 見かただよ。<br><span style="display:inline-flex;align-items:center;gap:12px">${window.strokeGuideSvg('一', 0)}<span>「<i class="nf">一</i>」は {左|ひだり}から {右|みぎ}へ {書|か}くよ。<br>{青|あお}い {点|てん}から {書|か}きはじめて、{矢|や}じるしの {向|む}きへ すすむ。</span></span>`,
       `{漢字|かんじ}は {書|か}く {順番|じゅんばん}（{筆順|ひつじゅん}）が {決|き}まって いるよ。<br>${strokeSvg('右', undefined, true)} ${strokeSvg('左', undefined, true)}<br>「みぎ」と「ひだり」は 1{画目|かくめ}と 2{画目|かくめ}が ぎゃく。`,
       `{赤|あか}い {線|せん}は {何画目|なんかくめ}かな？<br>${strokeSvg('田', 2)}<br>こたえ：3<br>3を いれて、「こたえる」を おそう。キーボードなら Enterでも こたえられるよ。`];
     Object.entries({ k10: 0.8, k9: 0.8, k8: 0.8, k7: 0.7, k6: 0.7, k5: 0.7, k4: 0.7, k3: 0.7, k2p: 0.7, ...(typeof KANKEN_UPPER !== 'undefined' && KANKEN_UPPER.k2 ? { k2: 0.7 } : {}) }).forEach(([sid, pass]) => {
