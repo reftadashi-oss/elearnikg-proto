@@ -57,7 +57,8 @@
     // その級の 字 → 読みの セット（同じ 読みの 字を まちがいの えらぶものに しない）
     let level = null;
     const pools = new Map();
-    const poolOf = rid => { if (!pools.has(rid)) { const m = new Map(); for (let i = 0; i < 40; i++) UNITS[rid].make(new Set()).forEach(x => m.set(x.key, x)); pools.set(rid, [...m.values()]); } return pools.get(rid); };
+    // 点検 第111回：候補は もとの 文 ぜんぶ（UNITS[rid].all）から 作る。ランダムに 40回 作るだけだと 出ない 字（石・二 など）が あった
+    const poolOf = rid => { if (!pools.has(rid)) { const m = new Map(); if (UNITS[rid].all) kankenPool(UNITS[rid].all).forEach(x => m.set(x.text, Object.assign(x, { key: x.text }))); else for (let i = 0; i < 40; i++) UNITS[rid].make(new Set()).forEach(x => m.set(x.key, x)); pools.set(rid, [...m.values()]); } return pools.get(rid); };
     const levelMap = () => { if (level) return level; level = new Map(); reads.forEach(r => poolOf(r).forEach(x => { const m = x.text.match(/\[\[([^|\]]+)/); if (!m) return; if (!level.has(m[1])) level.set(m[1], new Set()); level.get(m[1]).add(x.answer[0]); })); return level; };
     const wgen = rid => () => {
       const x = pick(poolOf(rid)), m = x.text.match(/\[\[([^|\]]+)(\|[^\]]*)?\]\]/); if (!m) return null;

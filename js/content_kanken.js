@@ -18,7 +18,7 @@
   // more=false：熟語の単元（読みの文をまぜない）
   const reading = (id, series, name, pass, list, ex, more = true) => {
     const all = more ? withMore(series, list) : list;
-    UNITS[id] = { id, subject: 'kanken', series, name, col: '読み', pass, make: () => pickSentences(all), lecture: [READ, ex] };
+    UNITS[id] = { id, subject: 'kanken', series, name, col: '読み', pass, make: () => pickSentences(all), all, lecture: [READ, ex] };   // all：書き取りの 候補を もとの 文 ぜんぶから 作る（点検 第111回）
   };
   const strokes = (id, series, name, pass, s) => {
     const items = s.trim().split(/\s+/).map(x => { const c = [...x][0]; return [c, Number(x.slice(c.length))]; });   // 𠮟 のように 2文字分の 字が あるので [...x] で 分ける（2026年11月18日）
@@ -47,7 +47,7 @@
   reading('k10-8', 'k10', '{読|よ}み⑧（まとめ）', 0.8, [...KANKEN_10_1, ...KANKEN_10_2, ...Object.values(K10).flat()], '10{級|きゅう}の {漢字|かんじ}が ぜんぶ {出|で}るよ。');
   strokes('k10-9', 'k10', '{画数|かくすう}①', 0.8, '一1 右5 雨8 円4 王4 音9 下3 火4 花7 貝7 学8 気6 九2 休6 玉5 金8 空8 月4 犬4 見7 五4 口3 校10 左5 三3 山3 子3 四5 糸6 字6 耳6 七2 車7 手4 十2 出5 女3 小3 上3 森12');
   strokes('k10-10', 'k10', '{画数|かくすう}②', 0.8, '人2 水4 正5 生5 青8 夕3 石5 赤7 千3 川3 先6 早6 草9 足7 村7 大3 男7 竹6 中4 虫6 町7 天4 田5 土3 二2 日4 入2 年6 白5 八2 百6 文4 木4 本5 名6 目5 立5 力2 林8 六4');
-  [['k10-1', KANKEN_10_1], ['k10-2', KANKEN_10_2]].forEach(([id, list]) => { const all = withMore('k10', list); UNITS[id].make = () => pickSentences(all); });
+  [['k10-1', KANKEN_10_1], ['k10-2', KANKEN_10_2]].forEach(([id, list]) => { const all = withMore('k10', list); UNITS[id].make = () => pickSentences(all); UNITS[id].all = all; });
   setUnits('k10', ['k10-1', 'k10-2', 'k10-3', 'k10-4', 'k10-5', 'k10-6', 'k10-7', 'k10-8', 'k10-9', 'k10-10']);
 
   // ---- 9級 ----
