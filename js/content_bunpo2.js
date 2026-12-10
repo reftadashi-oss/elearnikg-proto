@@ -12,7 +12,7 @@
     付属語: 'ふぞくご', 文章: 'ぶんしょう', 動作: 'どうさ', 相手: 'あいて', 自分: 'じぶん' });
   const f = s => CHU.fz(String(s));
   const big = s => `<span class="big">${s}</span>`;
-  const CHOOSE = '答(こた)えの番号をテンキーで入(い)れよう。';
+  const CHOOSE = 'こたえの 番号(ばんごう)を テンキーで いれよう。';
   const choice = (stem, opts, correct, key, tate) => { const o = shuffle([...new Set(opts)]); return { key: key + '#' + correct, text: f(`${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join(tate ? '<br>' : '　')}</span>`), boxes: [''], answer: [o.indexOf(correct) + 1] }; };
   const ten = pool => () => { const m = new Map(); for (let i = 0; i < 400 && m.size < 10; i++) { const x = pick(pool)(); if (x && !m.has(x.key)) m.set(x.key, x); } const a = [...m.values()]; for (let i = 0; a.length < 10; i++) a.push(a[i]); return shuffle(a); };
   const subj = SUBJECTS.find(s => s.id === 'x6'), COL = '中学の文法・ことば';

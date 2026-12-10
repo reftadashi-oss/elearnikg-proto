@@ -12,7 +12,7 @@
     火成岩: 'かせいがん', 火山岩: 'かざんがん', 深成岩: 'しんせいがん', 斑状組織: 'はんじょうそしき', 等粒状組織: 'とうりゅうじょうそしき', 石基: 'せっき', 斑晶: 'はんしょう', 鉱物: 'こうぶつ', 玄武岩: 'げんぶがん', 安山岩: 'あんざんがん', 流紋岩: 'りゅうもんがん', 斑れい岩: 'はんれいがん', 閃緑岩: 'せんりょくがん', 花こう岩: 'かこうがん', 堆積岩: 'たいせきがん', 堆積: 'たいせき', 地層: 'ちそう', 化石: 'かせき', 示相化石: 'しそうかせき', 示準化石: 'しじゅんかせき', 震源: 'しんげん', 震央: 'しんおう', 震度: 'しんど', 初期微動継続時間: 'しょきびどうけいぞくじかん', 初期微動: 'しょきびどう', 主要動: 'しゅようどう', 断層: 'だんそう', 隆起: 'りゅうき', 沈降: 'ちんこう', 浸食: 'しんしょく', 運搬: 'うんぱん', 風化: 'ふうか', 凝灰岩: 'ぎょうかいがん', 石灰岩: 'せっかいがん', 泥岩: 'でいがん', 砂岩: 'さがん', 津波: 'つなみ', 液状化: 'えきじょうか' });
   const F = s => CHU.fz(String(s));
   const big = s => `<span class="big">${s}</span>`;
-  const CHOOSE = '答(こた)えの番号をテンキーで入(い)れよう。', ENTER = '答(こた)えをテンキーで入(い)れて、Enterを押(お)そう。';
+  const CHOOSE = 'こたえの 番号(ばんごう)を テンキーで いれよう。', ENTER = 'こたえを テンキーで いれて、Enterを おそう。';
   const choiceQ = (stem, opts, correct, key) => { const o = shuffle([...new Set(opts)]); return { key: (key || stem) + '#' + correct, text: F(`${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`), boxes: [''], answer: [o.indexOf(correct) + 1] }; };
   const numQ = (text, ans, steps, key, box = '') => ({ key: key || text, text: F(text), boxes: [box], answer: [ans], steps: steps && steps.map(F) });
   const bank = list => () => { const [s, c, ...w] = pick(list); return choiceQ(s, [c, ...w], c); };

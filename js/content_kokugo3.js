@@ -12,7 +12,7 @@
   const f = s => CHU.fz(String(s));
   const big = s => `<span class="big">${s}</span>`;
   const box = t => `<div style="text-align:left;background:#f6f3ea;border-radius:8px;padding:8px 12px;margin:4px 0;line-height:2;font-size:.9em">${t}</div>`;
-  const CHOOSE = '答(こた)えの番号をテンキーで入(い)れよう。';
+  const CHOOSE = 'こたえの 番号(ばんごう)を テンキーで いれよう。';
   const choice = (stem, opts, correct, key, tate) => { const o = shuffle([...new Set(opts)]); return { key: key + '#' + correct, text: f(`${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join(tate ? '<br>' : '　')}</span>`), boxes: [''], answer: [o.indexOf(correct) + 1] }; };
   const ten = pool => () => { const m = new Map(); for (let i = 0; i < 400 && m.size < 10; i++) { const x = pick(pool)(); if (x && !m.has(x.key)) m.set(x.key, x); } const a = [...m.values()]; for (let i = 0; a.length < 10; i++) a.push(a[i]); return shuffle(a); };
   const COLK = '中学の古典';
