@@ -442,7 +442,15 @@ function showTop() {
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\(([ぁ-ん]+)\)/g, ''), dup = why && plain(U.name).startsWith(plain(why));   // 「苦手」と「苦手まとめ」の ように、名前と 同じ ことばの ラベルは 出さない（2026年12月9日）
-    return `<button class="unit ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    return `<button class="unit s-${U.subject} ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+  };
+  // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
+  const mission = (u, why) => {
+    const st = Rules.unitState(hist, u), U = UNITS[u], sj = SUBJECTS.find(x => x.id === U.subject), tot = (st.last && st.last.total) || 10, need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
+    const goal = st.reviewNext ? `あと <b>1{回|かい}</b>で おしまい` : st.tries && st.best < need ? `{合格|ごうかく}まで あと <b>${need - st.best}{点|てん}</b>` : st.tries ? `つぎは <b>${tot}{点|てん}</b>を めざそう` : `<b>${need}{点|てん}</b>で {合格|ごうかく}`;
+    const sub = st.tries && !st.reviewNext ? `さいこう ${st.best}{点|てん}／${tot}{点|てん}` : st.tries ? '' : `${tot}{問|もん}`;
+    return `<button class="mission s-${U.subject}" onclick="startUnit('${u}')"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}${R(sj.name)}</span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
+      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${R(goal)}${sub ? `<small>${R(sub)}</small>` : ''}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
@@ -450,8 +458,8 @@ function showTop() {
   <main>
     ${todayDots()}
     ${hw.length ? `<h2>${R('{先生|せんせい}からの{宿題|しゅくだい}')}</h2><div class="units rec-sub">${hw.map(u => unitBtn(u, '{宿題|しゅくだい}')).join('')}</div>` : ''}
-    <h2>${R('おすすめ')}</h2>
-    ${rec.length ? `<div class="units rec-main">${unitBtn(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why, true)}</div>
+    <h2>${R('きょうの ミッション')}</h2>
+    ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {単元|たんげん}')}</p>
     <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{単元|たんげん}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
     <h2>${R('すすみぐあい')}</h2>

@@ -5,7 +5,8 @@
   const BIG = s => `<span style="font-size:2.4em;line-height:1.3">${s}</span>`;
   const MID = s => `<span style="font-size:1.5em">${s}</span>`;
   const CHOOSE = 'こたえの ばんごうを えらぼう。';
-  const choice = (stem, opts, correct, key) => { const o = shuffle([...new Set(opts)]); return { key: key + '#' + correct, text: `${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${MID(x)}`).join('　')}</span>`, boxes: [''], answer: [o.indexOf(correct) + 1] }; };
+  const PIC = s => `<span class="kpic">${s}</span>`;   // 絵の こたえは 大きく（こどもちゃれんじを 参考に 2026年12月10日）
+  const choice = (stem, opts, correct, key, wrap = MID) => { const o = shuffle([...new Set(opts)]); return { key: key + '#' + correct, text: `${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${wrap(x)}`).join('　')}</span>`, boxes: [''], answer: [o.indexOf(correct) + 1] }; };
   const ten = pool => () => { const m = new Map(); for (let i = 0; i < 400 && m.size < 10; i++) { const x = pick(pool)(); if (x && !m.has(x.key)) m.set(x.key, x); } const a = [...m.values()]; for (let i = 0; a.length < 10; i++) a.push(a[i]); return shuffle(a); };
   const subj = { id: 'x7', name: 'ひらがな・カタカナ', series: [] };
   SUBJECTS.unshift(subj);
@@ -28,11 +29,12 @@
 
   // ひらがなの 問題
   const same = c => () => choice(`${BIG(c)}<br>おなじ もじは どれ？`, [c, ...NITA[c]], c, 's' + c);
-  const start = (c, cs) => EMO[c] && (() => { const ws = cs.filter(x => x !== c && EMO[x] && EMO[x][0][0] !== c); if (ws.length < 2) return null; return choice(`${BIG(c)}<br>「${c}」で はじまる ものは どれ？`, [EMO[c][1], ...others(ws, null).map(x => EMO[x][1])], EMO[c][1], 'b' + c); });
+  const start = (c, cs) => EMO[c] && (() => { const ws = cs.filter(x => x !== c && EMO[x] && EMO[x][0][0] !== c); if (ws.length < 2) return null; return choice(`${BIG(c)}<br>「${c}」で はじまる ものは どれ？`, [EMO[c][1], ...others(ws, null).map(x => EMO[x][1])], EMO[c][1], 'b' + c, PIC); });
   const name = (c, cs) => EMO[c] && (() => { const ws = cs.filter(x => x !== c && EMO[x]); if (ws.length < 2) return null; return choice(`${BIG(EMO[c][1])}<br>これは なに？`, [EMO[c][0], ...others(ws, null).map(x => EMO[x][0])], EMO[c][0], 'n' + c); });
   const order = row => () => { const i = rand(0, row.length - 1), c = row[i]; const s = [...row].map((x, j) => j === i ? '（　）' : x).join(' '); return choice(`${MID(s)}<br>（　）に はいる もじは？`, [c, ...others([...ALL].filter(x => !row.includes(x)), null)], c, 'o' + c); };
   const pool = (cs, rows, near) => [...cs].flatMap(c => [same(c), start(c, near), name(c, near)]).filter(Boolean).concat(rows.map(order));
-  const lec = cs => `${[...cs].map(c => `${MID(c)}${EMO[c] ? `（${EMO[c][1]} ${EMO[c][0]}）` : ''}`).join('　')}`;
+  // 講義：絵・もじ・ことばを 1まいの カードに して ならべる（絵が 主役、もじは 大きく 1つ）
+  const lec = cs => `<span class="kcards">${[...cs].map(c => `<span class="kcard">${EMO[c] ? `<span class="ke">${EMO[c][1]}</span>` : '<span class="ke"></span>'}<span class="kc">${c}</span><span class="kw">${EMO[c] ? EMO[c][0] : ''}</span></span>`).join('')}</span>`;
   const HU = [['あ', 0], ['か', 1], ['さ', 2], ['た', 3], ['な', 4], ['は', 5], ['ま', 6]];
   HU.forEach(([h, r]) => { const near = [...ROWS[r], ...ROWS[(r + 1) % 7], ...ROWS[(r + 6) % 7]].filter(x => EMO[x]);
     add(sH, 'ひらがな', `ひらがな「${h}」の ぎょう`, pool(ROWS[r], [ROWS[r]], near), `「${h}」の ぎょうの もじを おぼえよう。<br>${lec(ROWS[r])}`, `① おなじ かたちの もじを さがそう。<br>② その もじで はじまる え を さがそう。<br>${CHOOSE}`); });
