@@ -79,7 +79,7 @@
       const rgen = list => () => {
         const x = pick(poolOf(pick(list))), m = x.text.match(/\[\[([^|\]]+)/); if (!m) return null;
         const yomi = String(x.answer[0]), L = levelMap(), own = L.get(m[1]) || new Set();
-        const all = shuffle([...new Set([...L.values()].flatMap(s => [...s].map(String)))].filter(y => y !== yomi && !own.has(y) && Math.abs(y.length - yomi.length) <= 1));
+        const all = shuffle([...new Set([...L.values()].flatMap(s => [...s].map(String)))].filter(y => y !== yomi && !own.has(y) && !(x.alts || []).includes(y) && Math.abs(y.length - yomi.length) <= 1));
         if (all.length < 2) return null;
         return choiceQ(`${x.text}<br>{線|せん}の {字|じ}の {読|よ}みは？`, [yomi, all[0], all[1]], yomi, null, `e${x.key}`);
       };
