@@ -459,3 +459,20 @@
     Object.defineProperty(U, 'lecture', { configurable: true, get() { if (!cache) { const p = page(id); cache = p ? [...base, p] : base; } return cache; }, set(v) { cache = v; } });
   });
 })();
+
+// ---- 8級 対義語（k8-17）：「高い」の 反対は 文で かわる（点検 第102回・任意）。ねだんが 高い → 安い／山が 高い → 低い ----
+(() => {
+  const U = UNITS['k8-17']; if (!U) return;
+  const CQ = [['ねだんが', '安い'], ['やまが', '低い']];
+  const mk = U.make;
+  U.make = (...a) => {
+    const qs = mk(...a); if (!qs || !qs.length || Math.random() < 0.5) return qs;
+    const [pre, ans] = CQ[Math.floor(Math.random() * 2)], opts = shuffle(['安い', '低い', '長い']), i = opts.indexOf(ans) + 1;
+    const q = { key: `ctx:${pre}高い`, boxes: [''], answer: [i],
+      text: `${pre} [[高い]]。<br>この 「[[高い]]」の {反対|はんたい}の いみの ことばは<br><span class="ch">${opts.map((o, k) => `<b>${k + 1}</b> ${o === '低い' ? '{低|ひく}い' : `[[${o}]]`}`).join('　')   /* 低は 4年の 字なので ふりがな */}</span>`,
+      memo: `${pre} [[高い]] → ${pre} ${ans === '低い' ? '{低|ひく}い' : `[[${ans}]]`}` };
+    const j = qs.findIndex(x => /\[\[(高い|安い)\]\]の/.test(x.text)); qs[j >= 0 ? j : qs.length - 1] = q;
+    return qs;
+  };
+  U.lecture = [...(U.lecture || []), '{同|おな}じ ことばでも、{何|なに}の ことかで {反対|はんたい}が かわるよ。<br>ねだんが [[高い]] ⇔ ねだんが [[安い]]<br>やまが [[高い]] ⇔ やまが {低|ひく}い'];
+})();

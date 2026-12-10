@@ -198,10 +198,17 @@
     addU(sid, id, name, BU, pass, tenBuild(items, ([c, nm]) => ch(`[[${c}]]の {部首|ぶしゅ}は`, [nm, ...shuffle(names.filter(n => n !== nm)).slice(0, 2)], nm)),
       ['{漢字|かんじ}を なかまに {分|わ}ける ときの {目印|めじるし}に なる {部分|ぶぶん}が {部首|ぶしゅ}だよ。', `${g[0][0]}の なかま：${[...g[0][1]].slice(0, 3).map(c => `[[${c}]]`).join('、')}<br>${CHOOSE}`]);
   };
+  const OKU_CTX = { '暑い': ['きょうは きおんが たかくて ', '。'], '熱い': ['', ' おちゃを ふうふう する。'], '厚い': ['', ' ほんを よむ。'],
+    '温かい': ['', ' スープを のむ。'], '暖かい': ['はるに なって ', ' ひが つづく。'], '速い': ['はしるのが ', '。'], '早い': ['あさ ', ' じかんに おきる。'] };
   const okuri = (sid, id, name, pass, str) => {
     const items = (str + ' ' + (XCH[id] || '')).trim().split(/\s+/).map(x => x.split('|'));
-    addU(sid, id, name, OKU, pass, tenBuild(items, ([K, st, ok]) => { const r = st + ok, L = st.length; return ch(`${r}を {漢字|かんじ}と {送|おく}り{仮名|がな}で {書|か}くと`, [K + ok, K + r.slice(L - 1), K + r.slice(L + 1)].map(opt), opt(K + ok)); }),
-      ['{漢字|かんじ}の {後|うし}ろに つづく ひらがなが {送|おく}り{仮名|がな}だよ。', `{例|れい}：うごかす → [[動かす]]<br>${CHOOSE}`]);
+    // 点検 第102回：①「終る」の ように 送り仮名を へらした 書き方も みとめられる ことが あるので、「きほんの 書き方」を えらぶ 問いに する。
+    // ② 同じ 読みで 字が ちがう 語（あつい：暑・熱・厚 など）は、どの 意味か わかる 短い 文の 中で 出す
+    addU(sid, id, name, OKU, pass, tenBuild(items, ([K, st, ok]) => { const r = st + ok, L = st.length, c = OKU_CTX[K + ok];
+      const head = c ? `${c[0]}<b class="tg">${r}</b>${c[1]}<br><b class="tg">${r}</b>を` : `${r}を`;
+      return ch(`${head} {漢字|かんじ}と {送|おく}り{仮名|がな}で {書|か}くと？（きほんの {書|か}き{方|かた}）`, [K + ok, K + r.slice(L - 1), K + r.slice(L + 1)].map(opt), opt(K + ok)); }),
+      ['{漢字|かんじ}の {後|うし}ろに つづく ひらがなが {送|おく}り{仮名|がな}だよ。', `{例|れい}：うごかす → [[動かす]]<br>${CHOOSE}`,
+       'ことばに よっては、{送|おく}り{仮名|がな}を すくなく した {書|か}き{方|かた}（{例|れい}：[[終る]]）も みとめられる ことが あるよ。ここでは、きほんの {書|か}き{方|かた}（[[終わる]]）を えらぼう。<br>おなじ {読|よ}みで {字|じ}が ちがう ことば（あつい：[[暑い]]・[[熱い]]・[[厚い]]）は、{文|ぶん}を {読|よ}んで えらぼう。']);
   };
   const pairs = (sid, id, name, pass, str, label) => {
     const p = (str + ' ' + (XCH[id] || '')).trim().split(/\s+/).map(x => x.split('-')), all = p.flat(), items = p.flatMap(([a, b]) => [[a, b], [b, a]]);
