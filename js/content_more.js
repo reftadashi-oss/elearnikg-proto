@@ -10,7 +10,7 @@
   const tenOf = pool => () => {
     let a = shuffle(pool).slice(0, 10);
     for (let i = 0; a.length < 10; i++) a.push(pool[i % pool.length]);
-    return shuffle(a);
+    return shuffle(a).map(q => typeof q === 'function' ? q() : q);
   };
   // gen()で10問。同じ問題はなるべく出さず、同じ答えが6問をこえないように
   const genTen = gen => () => {
@@ -272,8 +272,12 @@
     const list = s.split(' ').map(x => x.split(':'));
     const pool = list.flatMap(([ken, ky, city, cy]) => [
       { key: 'c' + ken, text: `${ken}の {県庁所在地|けんちょうしょざいち}（{市|し}の {名前|なまえ}）は`, boxes: ['{市|し}'], answer: [cy], kana: true },
-      { key: 'k' + ken, text: `${city}{市|し}が {県庁所在地|けんちょうしょざいち}の {都道府県|とどうふけん}は`, boxes: [''], answer: [ky], kana: true },
-    ]);
+      { key: 'k' + ken, text: `${city}{市|し}が {県庁所在地|けんちょうしょざいち}の {都道府県|とどうふけん}は`, boxes: [''], answer: [ky], kana: true },    ]).concat(list.flatMap(([ken, , city], j) => {
+      // 3つから えらぶ 形（同じ 地方の ほかの 県・市から 2つ）。問題の 種類を ふやす（4年の 全問点検）
+      const oth = f => shuffle(list.filter((_, m) => m !== j)).slice(0, 2).map(f);
+      return [() => choice(`${ken}の {県庁所在地|けんちょうしょざいち}は どれ？`, [city + '{市|し}', ...oth(x => x[2] + '{市|し}')], city + '{市|し}'),
+        () => choice(`${city}{市|し}は どこの {県庁所在地|けんちょうしょざいち}？`, [ken, ...oth(x => x[0])], ken)];
+    }));
     const diff = list.filter(([, ky, , cy]) => ky !== cy);
     const table = `<table class="xl" style="font-size:.7em"><tr><th>{都道府県|とどうふけん}</th><th>{県庁所在地|けんちょうしょざいち}</th></tr>${list.map(([ken, ky, city, cy]) => `<tr${ky !== cy ? ' style="background:#fff3b0"' : ''}><td>${ken}</td><td>${city}{市|し}（${cy}）</td></tr>`).join('')}</table><span style="font-size:.75em">{黄色|きいろ}の {行|ぎょう}は、{県|けん}の {名前|なまえ}と {市|し}の {名前|なまえ}が ちがうよ。</span>`;
     const tip = diff.length ? `<b>{名前|なまえ}が ちがう ${diff.length}つを {先|さき}に おぼえよう</b><br>${diff.map(([ken, , city]) => `${ken} → ${city}`).join('<br>')}<br><span style="font-size:.8em">のこりは {県|けん}の {名前|なまえ}と {同|おな}じ {名前|なまえ}の {市|し}だよ。</span>` : '';
@@ -325,7 +329,8 @@
       `<b>{全国|ぜんこく}まとめの コツ</b><br>どの {地方|ちほう}に ある {県|けん}かを {先|さき}に {考|かんが}えよう。{地方|ちほう}が わかれば、さがす {場所|ばしょ}が せまく なるよ。<br>{小|ちい}さい {県|けん}（{東京都|とうきょうと}・{神奈川県|かながわけん}・{大阪府|おおさかふ}・{香川県|かがわけん}など）は、{地図|ちず}を よく {見|み}て クリックしよう。`,
     ];
     const withPages = (L, pages) => [L[0], ...pages, ...L.slice(1)];
-    AREAS.forEach((ar, i) => add('x1', mapS, `x1m-${i + 1}`, KEN[i][0], '都道府県【地方編】', tenOf(codes(ar).flatMap(c => [pickQ(ar, c), nameQ(ar, c)])), withPages(MAPL, areaPages(i))));
+    const selQ = (area, c) => () => { const o = shuffle(codes(area).filter(x => x !== c)).slice(0, 2); const q = choice(`${mapSVG(area, c)}<br>{色|いろ}の ついた {都道府県|とどうふけん}は どれ？`, [PN(c), ...o.map(PN)], PN(c)); return { ...q, key: 's' + c }; };
+    AREAS.forEach((ar, i) => add('x1', mapS, `x1m-${i + 1}`, KEN[i][0], '都道府県【地方編】', tenOf(codes(ar).flatMap(c => [pickQ(ar, c), nameQ(ar, c), selQ(ar, c)])), withPages(MAPL, areaPages(i))));
     add('x1', mapS, 'x1m-7', '{全国|ぜんこく}まとめ', '都道府県【地方編】', tenOf(codes([1, 47]).map(c => pickQ(null, c))), withPages(MAPL, allPages));
 
     // ドラッグ＆ドロップ：県のピース（形）を、地図の その県の 上に はこんで はなす。ちがう県に はなすと ×。地図の外に はなすと やりなおし
