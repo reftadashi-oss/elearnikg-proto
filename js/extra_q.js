@@ -351,6 +351,7 @@
   const HEN = new Set([...'木糸口日女土金石目禾米車足貝火王子山耳虫馬魚弓牛舟工酉']);
   const radName = (r, k) => { const src = (typeof KANJI_INFO !== 'undefined' && KANJI_INFO[k] || {}).r;   // 形が 同じで 名前が ちがう 部首は、もとの 部首で 名前を きめる（Claude の 全問点検 3年・2026-12-10：育が「つき」、都が「こざとへん・おおざと」と 出て いた）
     if (r === '月' && src === '肉') return '腐脊膚背胃肯'.includes(k) ? 'にく' : 'にくづき';
+    if (r === '食' && '食養'.includes(k)) return 'しょく';
     if (r === '阝') return src === '邑' ? 'おおざと' : src === '阜' ? 'こざとへん' : NAME[r];
     if (r === '火・灬') return /[灬]/.test(k) || '点照然熱無焦煮烈黙熟燕熊煎'.includes(k) ? 'れんが' : '炎災炭灰'.includes(k) ? 'ひ' : 'ひへん';
     const n = NAME[r] || ''; if (!HEN.has(r) || !/へん$/.test(n)) return n; const b = n.replace(/へん$/, '') || n;
