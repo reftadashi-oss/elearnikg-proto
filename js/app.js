@@ -446,9 +446,13 @@ function showTop() {
   };
   // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
   const mission = (u, why) => {
-    const st = Rules.unitState(hist, u), U = UNITS[u], sj = SUBJECTS.find(x => x.id === U.subject), tot = (st.last && st.last.total) || 10, need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
+    const st = Rules.unitState(hist, u), U = UNITS[u], sj = SUBJECTS.find(x => x.id === U.subject);
+    // まだ やって いない 単元は、問題を 1回 作って 何問・何点か 数える（漢検の まとめテストは 1問の 点数が ちがう。10問と きめつけない）
+    let tot = st.last && st.last.total, nq = 0; if (!tot) { try { const z = U.make(new Set()); nq = z.length; tot = z.reduce((t, q) => t + (q.pts || 1), 0); } catch (e) { tot = 10; } }
+    const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); if (why && plain(U.name).startsWith(plain(why))) why = '';   // 「苦手」と「苦手まとめ」が ならばない ように
+    const need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
     const goal = st.reviewNext ? `あと <b>1{回|かい}</b>で おしまい` : st.tries && st.best < need ? `{合格|ごうかく}まで あと <b>${need - st.best}{点|てん}</b>` : st.tries ? `つぎは <b>${tot}{点|てん}</b>を めざそう` : `<b>${need}{点|てん}</b>で {合格|ごうかく}`;
-    const sub = st.tries && !st.reviewNext ? `さいこう ${st.best}{点|てん}／${tot}{点|てん}` : st.tries ? '' : `${tot}{問|もん}`;
+    const sub = st.tries && !st.reviewNext ? `さいこう ${st.best}{点|てん}／${tot}{点|てん}` : st.tries ? '' : nq && nq !== tot ? `${nq}{問|もん}（${tot}{点|てん}まんてん）` : `${tot}{問|もん}`;
     return `<button class="mission s-${U.subject}" onclick="startUnit('${u}')"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}${R(sj.name)}</span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
       <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${R(goal)}${sub ? `<small>${R(sub)}</small>` : ''}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
   };
