@@ -366,7 +366,16 @@
       };
       mv(e); document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', cancel);
     };
-    const dropQ = (area, c) => ({ key: 'd' + c, tap: { code: 0 }, text: `<div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap"><div>${piece(c)}<br><b>${PN(c)}</b></div>${mapSVG(area, 0, true)}</div>{県|けん}の ピースを、{地図|ちず}の {正|ただ}しい {場所|ばしょ}まで ドラッグしよう。`, boxes: ['{県|けん}'], answer: [c] });
+    // 第164回点検：全国まとめは 地方を えらんで 地図を 大きく できる（置いた 場所の 判定は 同じ）
+    window.mapZoom = (b, i) => {
+      const svg = document.querySelector('.q svg.jmap'); if (!svg) return;
+      const inA = c => i < 0 || (c >= AREAS[i][0] && c <= AREAS[i][1]), bx = Object.entries(JAPAN_MAP.boxes).filter(([c]) => inA(+c) && !(i >= 0 && +c === 47 && i !== 5)).map(([, v]) => v);
+      const pad = 25, x0 = Math.min(...bx.map(v => v[0])) - pad, y0 = Math.min(...bx.map(v => v[1])) - pad, x1 = Math.max(...bx.map(v => v[2])) + pad, y1 = Math.max(...bx.map(v => v[3])) + pad;
+      svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    };
+    const ZOOMB = `<div class="zoomb" style="text-align:center;margin:4px 0;font-size:.8em"><style>.zoomb button{margin:2px;padding:4px 8px;border:1px solid #c9a04a;border-radius:6px;background:#fff}.zoomb button.on{background:#e0a030;color:#fff}</style>{大|おお}きく {見|み}る：<button type="button" class="on" onclick="mapZoom(this,-1)">{全国|ぜんこく}</button>${KEN.map(([a], i) => `<button type="button" onclick="mapZoom(this,${i})">${a}</button>`).join('')}</div>`;
+    const dropQ = (area, c) => ({ key: 'd' + c, tap: { code: 0 }, text: `<div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap"><div>${piece(c)}<br><b>${PN(c)}</b></div>${mapSVG(area, 0, true)}</div>${area ? '' : ZOOMB}{県|けん}の ピースを、{地図|ちず}の {正|ただ}しい {場所|ばしょ}まで ドラッグしよう。`, boxes: ['{県|けん}'], answer: [c] });
     const dropS = newSeries(soc, 'x1d', '{県|けん}を {地図|ちず}に {置|お}く');
     const DROPL = ['{県|けん}の ピース（{形|かたち}）を {指|ゆび}か マウスで おさえた まま、{地図|ちず}の {同|おな}じ {形|かたち}の {場所|ばしょ}まで {動|うご}かそう。{同|おな}じ {形|かたち}の {都道府県|とどうふけん}の {内側|うちがわ}で、{指|ゆび}や マウスを はなそう。', '{形|かたち}と {名前|なまえ}を ヒントに しよう。{海|うみ}に {面|めん}して いるか、となりに どの {県|けん}が あるかも {考|かんが}えよう。{地図|ちず}の {外|そと}で はなしたら、もう{一度|いちど} できるよ。'];
     const OKIDROP = '{沖縄県|おきなわけん}の {島々|しまじま}は、この {地図|ちず}では {右下|みぎした}の {点線|てんせん}の {囲|かこ}みに うつして かいて いるよ。{沖縄県|おきなわけん}の ピースは、{囲|かこ}みの {中|なか}の {島|しま}の {上|うえ}で はなそう。';
