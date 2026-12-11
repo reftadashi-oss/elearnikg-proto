@@ -343,14 +343,14 @@
     const strokeSvg = (c, hi, nums) => {
       const ds = KANJI_STROKES[c].split('|');
       const ps = ds.map((d, i) => `<path d="${d}"${i === hi ? ' stroke="#e0302a" stroke-width="6"' : hi === undefined ? ' stroke="#222"' : ''}/>`).join('');
-      const ns = nums ? ds.map((d, i) => { const m = d.match(/^M(-?[\d.]+)[, ]?(-?[\d.]+)/); return `<text x="${+m[1] - 4}" y="${+m[2] - 2}" font-size="11" font-weight="bold" fill="#1a66cc" stroke="none">${i + 1}</text>`; }).join('') : '';
+      const ns = nums ? ds.map((d, i) => { const m = d.match(/^[Mm]\s*(-?[\d.]+)[, ]?(-?[\d.]+)/); return `<text x="${+m[1] - 4}" y="${+m[2] - 2}" font-size="11" font-weight="bold" fill="#1a66cc" stroke="none">${i + 1}</text>`; }).join('') : '';
       return `<svg class="kvg" viewBox="0 0 109 109" width="160" height="160" style="background:#fff;border:1px solid #ccc;border-radius:8px" fill="none" stroke="#9a9a9a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ps}${ns}</svg>`;
     };
     // 答え合わせ用：赤い 線の 書きはじめに 点、すすむ 向きに 矢じるし（点検 第100回の 任意）。app.js の 答え合わせから つかう
     window.strokeGuideSvg = (c, hi) => {
       if (typeof KANJI_STROKES === 'undefined' || !KANJI_STROKES[c]) return '';
       const ds = KANJI_STROKES[c].split('|'), d = ds[hi]; if (!d) return '';
-      const m = d.match(/^M(-?[\d.]+)[, ]?(-?[\d.]+)/);
+      const m = d.match(/^[Mm]\s*(-?[\d.]+)[, ]?(-?[\d.]+)/);
       const ps = ds.map((x, i) => `<path d="${x}"${i === hi ? ' stroke="#e0302a" stroke-width="6" marker-end="url(#sgArr)"' : ''}/>`).join('');
       return `<svg class="kvg sguide" viewBox="0 0 109 109" width="130" height="130" style="background:#fff;border:1px solid #ccc;border-radius:6px" fill="none" stroke="#c8c8c8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><defs><marker id="sgArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="2.4" markerHeight="2.4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0302a" stroke="none"/></marker></defs>${ps}${m ? `<circle cx="${m[1]}" cy="${m[2]}" r="6" fill="#1a66cc" stroke="#fff" stroke-width="2"/>` : ''}</svg>`;
     };
@@ -360,7 +360,7 @@
       const COL = ['#e0302a', '#1f6fd1', '#1a9a4a', '#d17a00', '#8a3fc7', '#0f8f8f'];
       const ds = KANJI_STROKES[c].split('|'), ps = ds.map((d, i) => `<path d="${d}" stroke="${COL[i % COL.length]}"/>`).join('');
       const fs = ds.length > 12 ? 11 : 13, gx = ds.length > 12 ? 8 : 9, gy = ds.length > 12 ? 9 : 10;   // 画数が 多い 字は 番号を 少し 小さく
-      const placed = [], ns = ds.map((d, i) => { const m = d.match(/^M(-?[\d.]+)[, ]?(-?[\d.]+)/); if (!m) return '';
+      const placed = [], ns = ds.map((d, i) => { const m = d.match(/^[Mm]\s*(-?[\d.]+)[, ]?(-?[\d.]+)/); if (!m) return '';
         let x = +m[1] - 6, y = +m[2] - 3;   // ほかの 番号と かさなる ときは ずらす
         const cand = [[0, 0], [-9, 0], [0, 11], [-9, 11], [9, -4], [-14, -6], [0, -10], [12, 8], [-16, 6], [16, 0], [-6, 18], [8, 16], [-18, -12], [14, -12]].map(([dx, dy]) => [Math.max(7, Math.min(102, x + dx)), Math.max(11, Math.min(106, y + dy))]);
         [x, y] = cand.find(([a, b]) => placed.every(([p, q]) => Math.abs(p - a) > gx || Math.abs(q - b) > gy)) || cand[0]; placed.push([x, y]);
