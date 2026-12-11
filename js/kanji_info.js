@@ -16,5 +16,7 @@ const KANJI_INFO = (() => {
   info['医'].r = '匚'; info['円'].r = '冂';
   // 帰＝巾（今の 字の 形。漢字ペディア）。旧字体（歸）の 止では ない（点検 第109回）
   info['帰'].r = '巾'; delete info['帰'].noRad;
+  // 衛＝行（ぎょうがまえ）。今の 字の 形でも 術と 同じ（漢字ペディア・点検 第125回）
+  delete info['衛'].noRad;
   return info;
 })();
