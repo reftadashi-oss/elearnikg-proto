@@ -212,7 +212,8 @@
   const SAME = [['〜ので', 'だから'], ['〜のに', 'しかし'], ['〜が（〜けれど）', 'でも'], ['〜と（すぐあとに）', 'すると']];
   const tnQ = [
     () => { const [a, ok, w] = pick(TN); return choice(`${big(a)}<br>2つの 文(ぶん)を 1つに した とき、意味(いみ)が かわらないのは？`, [ok, ...w], ok, 'a' + a, true); },
-    () => { const [x, y] = pick(SAME); return choice(`${big(x)}と おなじ はたらきの つなぎ言葉(ことば)は？`, [y, ...others(SAME.map(s => s[1]), y)], y, 'b' + x); },
+    () => { const [x, y] = pick(SAME); const GYAKU = ['しかし', 'でも'];   // 点検 第129回：逆接（しかし・でも）は どちらも 正しいので、選択肢には 1つだけ 入れる
+      return choice(`${big(x)}と おなじ はたらきの つなぎ言葉(ことば)は？`, [y, ...others(SAME.map(s => s[1]).filter(v => !(GYAKU.includes(v) && GYAKU.includes(y))), y)], y, 'b' + x); },
   ];
   add('文(ぶん)と 文(ぶん)の つなぎ方(かた)', 6, tnQ,
     `2つの 文(ぶん)は、つなぎ言葉(ことば)の かわりに ${big('「ので」「のに」「が」「と」')}などを つかって、1つの 文(ぶん)に できるよ。`,
