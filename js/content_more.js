@@ -333,7 +333,7 @@
       'まず {瀬戸内海|せとないかい}を {見|み}つけよう。{海|うみ}を はさんで、{本州|ほんしゅう}がわに {岡山県|おかやまけん}、{四国|しこく}がわに {香川県|かがわけん}が あるよ。',
       'まず {九州|きゅうしゅう}の {北|きた}の {福岡県|ふくおかけん}と、{南|みなみ}の はしの {鹿児島県|かごしまけん}を {見|み}つけよう。{沖縄県|おきなわけん}は {九州|きゅうしゅう}の {南西|なんせい}の {島々|しまじま}だよ。'];
     const areaPages = i => [
-      `<div style="text-align:center">${nameMap(AREAS[i])}</div><span style="font-size:.8em">${KEN[i][0]}{地方|ちほう}の {都道府県|とどうふけん}（{北|きた}から {順|じゅん}に）：${areaList(i)}。{全部|ぜんぶ}で ${codes(AREAS[i]).length}つ。</span>`,
+      `<div style="text-align:center">${nameMap(AREAS[i])}</div><span style="font-size:.8em">${KEN[i][0]}{地方|ちほう}の {都道府県|とどうふけん}：${areaList(i)}。{全部|ぜんぶ}で ${codes(AREAS[i]).length}つ。</span>`,
       `<b>おぼえかたの コツ</b><br>①${TIP1[i]}<br>②つぎに、{大|おお}きい {県|けん}・{形|かたち}が おもしろい {県|けん}を {目印|めじるし}に しよう。<br>③{目印|めじるし}の となりに ある {県|けん}を、{順|じゅん}に おぼえて いこう。<br>{心|こころ}の {中|なか}で {言|い}いながら、{地図|ちず}を ゆびで さしながら {言|い}うと おぼえやすいよ。`,
     ];
     const allPages = [
@@ -357,20 +357,23 @@
       Object.assign(g.style, { position: 'fixed', pointerEvents: 'none', opacity: '0.85', zIndex: 50, width: r.width + 'px', height: r.height + 'px', border: 'none', background: 'none' });
       document.body.appendChild(g);
       const mv = ev => { g.style.left = (ev.clientX - r.width / 2) + 'px'; g.style.top = (ev.clientY - r.height / 2) + 'px'; };
+      const end = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', cancel); g.remove(); };
+      const cancel = () => end();   // 第161〜164回点検：操作が 取り消されたら 表示を 消して、採点せずに やりなおし
       const up = ev => {
-        document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); g.remove();
+        end();
         const el = document.elementFromPoint(ev.clientX, ev.clientY), p = el && el.closest ? el.closest('path.dp') : null;
         if (p) mapPick(+p.dataset.c);
       };
-      mv(e); document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+      mv(e); document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', cancel);
     };
     const dropQ = (area, c) => ({ key: 'd' + c, tap: { code: 0 }, text: `<div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap"><div>${piece(c)}<br><b>${PN(c)}</b></div>${mapSVG(area, 0, true)}</div>{県|けん}の ピースを、{地図|ちず}の {正|ただ}しい {場所|ばしょ}まで ドラッグしよう。`, boxes: ['{県|けん}'], answer: [c] });
     const dropS = newSeries(soc, 'x1d', '{県|けん}を {地図|ちず}に {置|お}く');
-    const DROPL = ['{県|けん}の ピース（{形|かたち}）を マウスで つかんで、{地図|ちず}の その {県|けん}の {上|うえ}まで はこんで はなそう。', '{形|かたち}と {名前|なまえ}を ヒントに しよう。{海|うみ}に {面|めん}して いるか、となりに どの {県|けん}が あるかも {考|かんが}えよう。{地図|ちず}の {外|そと}で はなしたら、もう{一度|いちど} できるよ。'];
+    const DROPL = ['{県|けん}の ピース（{形|かたち}）を {指|ゆび}か マウスで おさえた まま、{地図|ちず}の {同|おな}じ {形|かたち}の {場所|ばしょ}まで {動|うご}かそう。{同|おな}じ {形|かたち}の {都道府県|とどうふけん}の {内側|うちがわ}で、{指|ゆび}や マウスを はなそう。', '{形|かたち}と {名前|なまえ}を ヒントに しよう。{海|うみ}に {面|めん}して いるか、となりに どの {県|けん}が あるかも {考|かんが}えよう。{地図|ちず}の {外|そと}で はなしたら、もう{一度|いちど} できるよ。'];
+    const OKIDROP = '{沖縄県|おきなわけん}の {島々|しまじま}は、この {地図|ちず}では {右下|みぎした}の {点線|てんせん}の {囲|かこ}みに うつして かいて いるよ。{沖縄県|おきなわけん}の ピースは、{囲|かこ}みの {中|なか}の {島|しま}の {上|うえ}で はなそう。';
     const shapeTip = `<b>{形|かたち}を {見|み}るときの コツ</b><br>・{海|うみ}に {面|めん}した がわ（でこぼこした {線|せん}）は どっちかな。<br>・{細長|ほそなが}い？ まるい？ {島|しま}が ついている？<br>・ピースは {地図|ちず}と {同|おな}じ {向|む}きだよ（{回|まわ}して いないよ）。<br>{形|かたち}の とくちょうを 1つ {見|み}つけてから はこぼう。`;
     // 2026年12月3日（点検の 追記）：地方の 県は 7〜9つ なので、1回の 問題数を 県の 数に（同じ 県が 2回 出ない）
-    AREAS.forEach((ar, i) => add('x1', dropS, `x1d-${i + 1}`, KEN[i][0], '都道府県【地方編】', (p => () => shuffle(p.slice(0, 10)))(codes(ar).map(c => dropQ(ar, c))), withPages(DROPL, [areaPages(i)[0], shapeTip])));
-    add('x1', dropS, 'x1d-7', '{全国|ぜんこく}まとめ', '都道府県【地方編】', tenOf(codes([1, 47]).map(c => dropQ(null, c))), withPages(DROPL, [allPages[0], shapeTip]));
+    AREAS.forEach((ar, i) => add('x1', dropS, `x1d-${i + 1}`, KEN[i][0], '都道府県【地方編】', (p => () => shuffle(p.slice(0, 10)))(codes(ar).map(c => dropQ(ar, c))), withPages(DROPL, [areaPages(i)[0], shapeTip, ...(i === 5 ? [OKIDROP] : [])])));
+    add('x1', dropS, 'x1d-7', '{全国|ぜんこく}まとめ', '都道府県【地方編】', tenOf(codes([1, 47]).map(c => dropQ(null, c))), withPages(DROPL, [allPages[0], shapeTip, OKIDROP]));
   }
 
   // ================= プログラミング（仮。ROOTで作った問題） =================

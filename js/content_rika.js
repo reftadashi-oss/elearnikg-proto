@@ -82,7 +82,7 @@
     町村役場: svgS('<circle cx="20" cy="20" r="14"/>'),
     図書館: svgS('<path d="M20 12 Q12 7 4 10 V32 Q12 29 20 34 Q28 29 36 32 V10 Q28 7 20 12 Z M20 12 V34"/>'),
     博物館: svgS('<path d="M4 16 L20 5 L36 16 Z M6 35 H34 M10 18 V33 M17 18 V33 M23 18 V33 M30 18 V33"/>'),
-    老人ホーム: svgS('<path d="M5 19 L20 6 L35 19 V35 H5 Z M17 33 V20 Q17 15 22 15 Q26 15 26 19"/>'),
+    老人ホーム: svgS('<path d="M5 19 L20 6 L35 19 V35 H5 Z"/><path d="M22 31 V19 Q22 14 18 14 Q14.5 14 14.5 17.5" stroke-width="2.6" stroke-linecap="round"/>'),
     工場: svgS('<circle cx="20" cy="20" r="8"/><path d="M20 4 V10 M20 30 V36 M4 20 H10 M30 20 H36 M8.7 8.7 L13 13 M27 27 L31.3 31.3 M8.7 31.3 L13 27 M27 13 L31.3 8.7"/>'),
     寺: box('<i class="nf">卍</i>'),
     神社: svgS('<path d="M4 9 Q20 5 36 9 M8 16 H32 M12 9 V36 M28 9 V36"/>'),
@@ -97,9 +97,9 @@
     () => { const n = pick(names), o = shuffle(names.filter(x => x !== n)).slice(0, 2); return choiceQ(`「${n}」の 地図記号は どれ？`, [SYM[n], ...o.map(x => SYM[x])], SYM[n], `b${n}`); },
   );
   const symTable = names => `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center">${names.map(n => `<span style="display:inline-flex;align-items:center;gap:4px">${SYM[n]} ${n}</span>`).join('')}</div>`;
-  const TOWN = ['小・中学校', '高等学校', '郵便局', '交番', '警察署', '消防署', '市役所', '町村役場', '図書館', '博物館', '老人ホーム', '工場'];
+  const TOWN = ['小・中学校', '高等学校', '郵便局', '交番', '警察署', '消防署', '市役所', '町村役場', '図書館', '博物館', '老人ホーム'];   // 第165回点検：歯車の 工場の 記号は 平成25年図式で なくなったので 出題しない
   const LAND = ['田', '畑', '果樹園', '茶畑', '寺', '神社', '温泉'];
-  unit('x1', sMap, SC.map, '地図記号①（まちの たてもの）', symQ(TOWN), `地図記号は、地図に 何が あるかを 小さな しるしで あらわした もの。<br>${symTable(TOWN.slice(0, 6))}`, `${symTable(TOWN.slice(6))}<br>○が つくと、より 大きな しせつに なるものが あるよ（文＝小・中学校 → ○つきの 文＝高等学校、× → 警察署）。<br>${CHOOSE}`);
+  unit('x1', sMap, SC.map, '地図記号①（まちの たてもの）', symQ(TOWN), `地図記号は、地図に 何が あるかを 小さな しるしで あらわした もの。<br>${symTable(TOWN.slice(0, 6))}`, `${symTable(TOWN.slice(6))}<br><span style="font-size:.85em">歯車の 形の 工場の 記号は、以前の 地形図で 使われた もので、今の 2万5千分の1地形図には ないよ。</span><br>○が つくと、より 大きな しせつに なるものが あるよ（文＝小・中学校 → ○つきの 文＝高等学校、× → 警察署）。<br>${CHOOSE}`);
   unit('x1', sMap, SC.map, '地図記号②（土地の ようす・寺・神社）', mix(symQ(LAND), symQ([...LAND, ...TOWN])), `${symTable(LAND)}`, `田は いねを かりとった あと、畑は ふたばの 形が もとに なって いるよ。<br>${CHOOSE}`);
   // 八方位
   const DIRS = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
@@ -114,9 +114,9 @@
   const scaleName = s => s === 25000 ? '2万5千分の1' : s === 50000 ? '5万分の1' : '1万分の1';
   unit('x1', sMap, SC.map, '縮尺（地図の 長さと 本当の きょり）', () => {
     const s = pick(SCALES), cm = rand(1, 12), m = s * cm / 100;
-    return rand(0, 3) ? numQ(`縮尺 ${scaleName(s)}の 地図で、${cm}cmの 長さは、本当は 何m？`, m, [`地図の 1cmは 本当は ${s.toLocaleString()}cm ＝ ${s / 100}m`, `${s / 100} × ${cm} ＝ ${m}`], `f${s}.${cm}`, 'm')
-      : numQ(`縮尺 ${scaleName(s)}の 地図で、本当の きょりが ${m}mの とき、地図では 何cm？`, cm, [`地図の 1cmは 本当は ${s / 100}m`, `${m} ÷ ${s / 100} ＝ ${cm}`], `r${s}.${cm}`, 'cm');
-  }, `縮尺は、本当の きょりを どれだけ 小さく したかを あらわす。<br>${big('2万5千分の1')}：地図の 1cmが 本当は 25000cm ＝ 250m`, `5万分の1なら 1cmが 500m、1万分の1なら 1cmが 100m。<br>${ENTER}`);
+    return { ...(rand(0, 3) ? numQ(`縮尺 ${scaleName(s)}の 地図で、${cm}cmの 長さは、本当は 何m？`, m, [`地図の 1cmは 本当は ${s.toLocaleString()}cm ＝ ${s / 100}m`, `${s / 100} × ${cm} ＝ ${m}`], `f${s}.${cm}`, 'm')
+      : numQ(`縮尺 ${scaleName(s)}の 地図で、本当の きょりが ${m}mの とき、地図では 何cm？`, cm, [`地図の 1cmは 本当は ${s / 100}m`, `${m} ÷ ${s / 100} ＝ ${cm}`], `r${s}.${cm}`, 'cm')), labAfter: true };   // 第160回：単位を 入力らんの 右に
+  }, `縮尺は、本当の きょりを どれだけ 小さく したかを あらわす。<br>${big('2万5千分の1')}：地図の 1cmが 本当は 25000cm ＝ 250m<br>本当の きょりから 地図の 長さを 出す ときは わり算：本当の きょりが 1000mなら、1000 ÷ 250 ＝ 4で、地図では 4cm。`, `5万分の1なら 1cmが 500m、1万分の1なら 1cmが 100m。<br>${ENTER}`);
 
   // ---- 日本の 地理 ----
   unit('x1', sGeo, SC.geo, '日本の すがた（島・海）', bank([

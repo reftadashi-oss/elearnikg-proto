@@ -1078,7 +1078,7 @@ function questionHTML(q) {
   // 箱の名前：「市」「時」「分」などは 箱の 右（あおもり 市・3 時 20 分）。「あまり」「分子」などは 箱の 左
   // スマホの キーボードで 入れる ときだけ、箱を ふつうの 入力に する（readonly に しない）
   const native = q.kana && kanaNative();
-  const boxes = q.boxes.map((lab, k) => { const l = lab ? `<span class="lab">${R(lab)}</span>` : '', after = lab && LAB_AFTER.has(lab.replace(/\{([^|}]+)\|[^}]*\}/g, '$1'));
+  const boxes = q.boxes.map((lab, k) => { const l = lab ? `<span class="lab">${R(lab)}</span>` : '', after = lab && (q.labAfter || LAB_AFTER.has(lab.replace(/\{([^|}]+)\|[^}]*\}/g, '$1')));
     return `<span class="ab">${after ? '' : l}<input class="ans ${q.kana || q.latin || q.keys || q.arrows ? 'kana' : 'num'}" data-k="${k}" autocomplete="off" ${native ? `lang="ja" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${k < q.boxes.length - 1 ? 'next' : 'done'}"` : 'readonly'}>${after ? l : ''}</span>`; }).join('');
   // 音を聞く問題：出したときに1回鳴らし、「きく」ボタンで何回でも（content_more.js の Snd）
   if (q.tap && window.Snd) Snd.tapQ = q.tap;   // リズムを打つ問題
