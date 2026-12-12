@@ -211,6 +211,14 @@
     const BU = '<b>{場所|ばしょ}が わかりにくい {部首|ぶしゅ}</b><br>';
     P('k10-r1', BU + '[[出]]：{下|した}の「[[凵]]（うけばこ）」が {部首|ぶしゅ}。<br>[[気]]：{上|うえ}から {右|みぎ}を かこむ「[[气]]（きがまえ）」が {部首|ぶしゅ}。', -2);
     P('k10-r2', BU + '[[正]]：{下|した}の「[[止]]（とめる）」が {部首|ぶしゅ}。<br>[[百]]：{下|した}の「[[白]]（しろ）」が {部首|ぶしゅ}。', -2);
+    // 2026-12-12 Codex 2周目 第70〜85回：9級の 読み・画数・筆順
+    P('k9-7', '<b>「[[行]]く」の 読み</b><br>「{学校|がっこう}へ [[行]]く」は「いく」とも「ゆく」とも 読むよ。どちらも {正|ただ}しい。{書|か}く ときは どちらも「[[行]]く」。');
+    P('k9-a19', '「いく」も「ゆく」も、{漢字|かんじ}で {書|か}くと「[[行]]く」だよ。');
+    P('k9-8', '<b>{年|とし}の {書|か}きかた</b><br>「5[[才]]」は、ここでは {小|しょう}2で ならう「[[才]]」で {書|か}くよ。{大人|おとな}の {書|か}く {文|ぶん}では「5{歳|さい}」と {書|か}く ことも おおいよ。');
+    const PARTS = '<b>{部分|ぶぶん}に {分|わ}けて {数|かぞ}える</b><br>[[紙]]：{左|ひだり}の「{糸|いと}」が 6{画|かく}、{右|みぎ}の「{氏|し}」が 4{画|かく}。6 ＋ 4 で 10{画|かく}。<br>[[船]]：{左|ひだり}の「{舟|ふね}」が 6{画|かく}、{右|みぎ}が 5{画|かく}。6 ＋ 5 で 11{画|かく}。';
+    ['k9-9', 'k9-10', 'k9-s3', 'k9-s4'].forEach(u => P(u, PARTS));
+    P('k9-9', '<b>おれる {線|せん}</b><br>[[角]]：2{画目|かくめ}は {上|うえ}から おりて、{右|みぎ}へ まがって また おりる。おれても 1{画|かく}。[[角]]は 7{画|かく}。');
+    ['k9-h2', 'k9-h3'].forEach(u => P(u, '<b>おれる {線|せん}は 1{画|かく}</b><br>[[口]]の 2{画目|かくめ}は、{右|みぎ}へ すすんで {下|した}へ おれる。おれた ところで わけないで、1つの {画|かく}として {書|か}くよ。{図|ず}の {青|あお}い {点|てん}が {書|か}きはじめ。', 2));
     Object.keys(UNITS).filter(u => /^k(8|9|10)-a\d+$/.test(u)).forEach(u => { const U = UNITS[u]; if (Array.isArray(U.lecture) && U.lecture[0] && /{書|か}くと/.test(U.lecture[0])) U.lecture[0] += '<br>えらぶ {前|まえ}に、{手元|てもと}の {紙|かみ}に {字|じ}を {書|か}いて みよう。{書|か}いてから えらぶと、{書|か}く {力|ちから}が つくよ。'; }); }
   // 1年「あと いくつで 10」：足した 形（10は 7と □・7と □で 10）を 講義でも 見せる
   const A = UNITS['m1-a72']; if (A && Array.isArray(A.lecture)) A.lecture.splice(-1, 0, '「10は 7と □」も「7と □で 10」も、「7は あと □で 10」と おなじ だよ。<br>どれも こたえは 3。');
@@ -423,13 +431,14 @@
       Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set(v) { made = null; Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true }); }, get() {
         if (made) return made;
         const m = new Map();
-        try { for (let i = 0; i < 12; i++) U.make(new Set()).forEach(q => { const k = /\[\[(.)\]\]/.exec(q.text || ''), c = /<span class="ch">([\s\S]*?)<\/span>\s*$/.exec(q.text || '');
+        try { for (let i = 0; i < 40; i++) U.make(new Set()).forEach(q => { const k = /\[\[(.)\]\]/.exec(q.text || ''), c = /<span class="ch">([\s\S]*?)<\/span>\s*$/.exec(q.text || '');
           if (!k || !c) return; const o = c[1].split(/<b>\d+<\/b>/).slice(1).map(x => x.replace(/<[^>]*>/g, '').trim()); const r = (o[q.answer[0] - 1] || '').replace(/（.*$/, '');
           if (r && !m.has(r)) m.set(r, k[1]); }); } catch (e) { }
         if (m.size < 3) return (made = base);
         const rows = [...m].map(([r, k]) => /^[ぁ-ん]+$/.test(r) ? `<tr><td></td><td>${r}</td><td><i class="nf">${k}</i></td></tr>` : `<tr><td><b style="font-size:1.3em"><i class="nf">${r}</i></b></td><td>${radName(r, k)}</td><td><i class="nf">${k}</i></td></tr>`);
-        const page = `<b>この {単元|たんげん}に {出|で}る {部首|ぶしゅ}</b><table class="list" style="margin:4px auto"><tr><th>{部首|ぶしゅ}</th><th>{名前|なまえ}</th><th>{例|れい}</th></tr>${rows.slice(0, 16).join('')}</table>`;
-        return (made = [...base.slice(0, -1), page, base[base.length - 1]]);
+        // 2026-12-12 Codex 2周目 第86〜89回：16行で 切れて いた → ページを 分けて ぜんぶ のせる
+        const pages = []; for (let j = 0; j < rows.length; j += 16) pages.push(`<b>この {単元|たんげん}に {出|で}る {部首|ぶしゅ}</b>（${j / 16 + 1}/${Math.ceil(rows.length / 16)}）<table class="list" style="margin:4px auto"><tr><th>{部首|ぶしゅ}</th><th>{名前|なまえ}</th><th>{例|れい}</th></tr>${rows.slice(j, j + 16).join('')}</table>`);
+        return (made = [...base.slice(0, -1), ...pages, base[base.length - 1]]);
       } });
     }
   });
