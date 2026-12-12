@@ -626,10 +626,11 @@
     // 絵と ことばを あわせる（えらぶ）：打つ単元の 前に やる、ことばの スタート（2026年11月12日）
     // 絵を見て ことばを えらぶ・ことばを見て 絵を えらぶ。ほかの こたえは 同じ なかまから 毎回 えらびなおす
     const others = (x, n) => shuffle(list.filter(y => y[2] !== x[2] && y[0] !== x[0])).slice(0, n);
-    const picQ = x => choice(`${PIC(x[0], x[1])}<br>${i === 1 ? '●の {数|かず}は {英語|えいご}で？' : 'この {絵|え}は {英語|えいご}で？'}`, [x[2], ...others(x, 2).map(y => y[2])], x[2]);
-    const wordQ = x => { const o = [x, ...others(x, 2)].map(y => `<span class="big">${y[0]}</span>`); return choice(`<span class="big">${x[2]}</span><br>この ことばに あう {絵|え}は？`, o, o[0]); };
+    // 2026-12-12（点検 第203回）：絵の 横に 日本語を 出さない（日本語だけで 答えられて しまう）。日本語は 答え合わせで 見せる
+    const picQ = x => { const q = choice(`<span class="big">${x[0]}</span><br>${i === 1 ? '●の {数|かず}は {英語|えいご}で？' : 'この {絵|え}は {英語|えいご}で？'}`, [x[2], ...others(x, 2).map(y => y[2])], x[2]); if (x[1]) q.steps = [`${x[0]} ${x[1]} ＝ ${x[2]}`]; return q; };
+    const wordQ = x => { const o = [x, ...others(x, 2)].map(y => `<span class="big">${y[0]}</span>`); return choice(i === 1 ? `<span class="big">${x[2]}</span><br>${x[2]} と {同|おな}じ {数|かず}の ●が あるのは どれ？` : `<span class="big">${x[2]}</span><br>この ことばに あう {絵|え}は？`, o, o[0]); };
     const matchMake = () => { const pool = shuffle(list.flatMap(x => [picQ(x), wordQ(x)])), a = pool.slice(0, 10); for (let k = 0; a.length < 10; k++) a.push(pool[k % pool.length]); return shuffle(a); };
-    add('x3', enS, `x3e-e${i + 1}`, `{絵|え}と ことば（${nm}）`, '英語', matchMake, [`{絵|え}と {英語|えいご}の ことばを あわせよう。<br>${big(`${list[0][0]} ＝ ${list[0][2]}`)}`, `{英語|えいご}の ことばを {心|こころ}の {中|なか}で {読|よ}んで みよう。<br>なれたら、つぎの 単元で ことばを {打|う}つ {練習|れんしゅう}を するよ。`.replace('単元', '{単元|たんげん}'), CHOOSE]);
+    add('x3', enS, `x3e-e${i + 1}`, `{絵|え}と ことば（${nm}）`, '英語', matchMake, [`{絵|え}と {英語|えいご}の ことばを あわせよう。<br>${big(`${list[0][0]} ＝ ${list[0][2]}`)}${i === 1 ? `<br>6より {多|おお}い ときは 2だんに ならぶよ。<br>${big(`${list[6][0]}`)}{上|うえ}に 5こ、{下|した}に 2こ。ぜんぶで 7こ だから ${big('seven')}` : ''}`, `{英語|えいご}の ことばを {心|こころ}の {中|なか}で {読|よ}んで みよう。<br>なれたら、つぎの 単元で ことばを {打|う}つ {練習|れんしゅう}を するよ。`.replace('単元', '{単元|たんげん}'), CHOOSE]);
     enU(i + 2, `ことば（${nm}）`, list.flatMap(([e, j, w]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{絵|え}を {見|み}て、{英語|えいご}の ことばを {打|う}とう。`, `${big(`${list[0][0]} → ${list[0][2]}`)}`);
   });
   enU(7, 'ローマ{字|じ}と ちがう つづり', [['night', 'よる', '🌙'], ['light', 'ひかり', '💡'], ['eight', 'はち（8）', '8️⃣'], ['knife', 'ナイフ', '🔪'], ['phone', 'でんわ', '📞'], ['water', 'みず', '💧'], ['house', 'いえ', '🏠'], ['friend', 'ともだち', '🧑‍🤝‍🧑'], ['school', 'がっこう', '🏫'], ['music', 'おんがく', '🎵']].flatMap(([w, j, e]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{英語|えいご}は ローマ{字|じ}の とおりに {読|よ}まない ことばが あるよ。${big('night')} は「ナイト」。`, `gh や k が {読|よ}まれない ことも あるよ。`);
