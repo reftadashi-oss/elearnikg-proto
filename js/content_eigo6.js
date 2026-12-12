@@ -7,7 +7,10 @@
   const { ser, add } = kit(9);
   const P2 = ser('x3p2', '{英検|えいけん}{準|じゅん}2{級|きゅう}の {単語|たんご}');
   const G2 = ser('x3g2', '{英検|えいけん}2{級|きゅう}の {単語|たんご}');
-  const others = (L, i, k, n = 2) => shuffle(L.filter((x, j) => j !== i && x[k] !== L[i][k]).map(x => x[k])).filter((x, j, a) => a.indexOf(x) === j).slice(0, n);
+  // 2026年12月12日（v627点検）：意味が 一部でも 同じ 語は まちがいの 選択肢に 出さない（content_eigo4.js と 同じ）
+  const parts = j => j.replace(/\([^)]*\)/g, '').split('・').map(t => t.trim());
+  const overlap = (a, b) => { const pa = parts(a); return parts(b).some(t => pa.includes(t)); };
+  const others = (L, i, k, n = 2) => shuffle(L.filter((x, j) => j !== i && x[k] !== L[i][k] && !overlap(x[1], L[i][1])).map(x => x[k])).filter((x, j, a) => a.indexOf(x) === j).slice(0, n);
   const V = (se, name, data) => { const L = data.split('|').map(x => x.split('='));
     add(se, name, [
       ...L.map(([e, j], i) => () => ch(`${big(e)} の 意味(いみ)は？`, [j, ...others(L, i, 1)], j, 'm' + e, true)),

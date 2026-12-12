@@ -220,13 +220,15 @@
   const SEI = ['M3 4H21', 'M12 4V20', 'M12 12H19', 'M6 11V20', 'M3 20H21'];   // 正の 5画（書き順）
   const seiOne = k => `<svg viewBox="0 0 24 24" width="1.6em" height="1.6em" style="vertical-align:-.35em;margin-right:.15em" role="img" aria-label="正の ${k}画"><path d="${SEI.slice(0, k).join(' ')}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>`;
   const seiji = n => `<span style="white-space:nowrap">${Array(Math.floor(n / 5)).fill(seiOne(5)).join('')}${n % 5 ? seiOne(n % 5) : ''}</span>`;
+  // 2026年12月12日（v627点検）：解説の 式は 実際の 本数から 作る（あまり 0 の ときは「＋ 0」を 書かない）
+  const seiShiki = n => { const a = Math.floor(n / 5), b = n % 5; return a === 0 ? `${b}画(かく) ＝ ${n}` : `5 × ${a}${b ? ` ＋ ${b}` : ''} ＝ ${n}`; };
   add('m14', 'm14-a155', 3, [
     ['正(せい)の 字(じ)で 数(かぞ)える・表(ひょう)に まとめる', () => { const k = rand(0, 1);
-      if (k === 0) { const n = rand(6, 23); return q(`${seiji(n)}<br>正(せい)の 字(じ)で 数(かぞ)えました。いくつ？`, n, [`正(せい) 1つで 5`, `5 × ${Math.floor(n / 5)} ＋ ${n % 5} ＝ ${n}`], 'a' + n); }
+      if (k === 0) { const n = rand(6, 23); return q(`${seiji(n)}<br>正(せい)の 字(じ)で 数(かぞ)えました。いくつ？`, n, [`正(せい) 1つで 5`, seiShiki(n)], 'a' + n); }
       const names = shuffle(['りんご', 'みかん', 'いちご', 'バナナ']).slice(0, 3), v = names.map(() => rand(3, 12)), i = rand(0, 4);
       if (i === 4) { const mx = Math.max(...v), mn = Math.min(...v); if (mx === mn || v.filter(x => x === mx).length > 1 || v.filter(x => x === mn).length > 1) return null; return q(`すきな くだものを 正(せい)の 字(じ)で 数(かぞ)えました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}表(ひょう)に まとめて、いちばん 多(おお)い くだものと いちばん 少(すく)ない くだものの ちがいは 何人(なんにん)？`, mx - mn, [`いちばん 多(おお)い：${names[v.indexOf(mx)]} ${mx}人(にん)`, `いちばん 少(すく)ない：${names[v.indexOf(mn)]} ${mn}人(にん)`, `${mx} − ${mn} ＝ ${mx - mn}`], `e${names}${v}`); }
       if (i === 3) return q(`すきな くだものを しらべました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}ぜんぶで 何人(なんにん)？`, v[0] + v[1] + v[2], [`${v.join(' ＋ ')} ＝ ${v[0] + v[1] + v[2]}`], `c${names}${v}`);
-      return q(`すきな くだものを しらべました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}${names[i]}は 何人(なんにん)？`, v[i], [`正(せい) 1つで 5`], `b${names}${v}${i}`); },
+      return q(`すきな くだものを しらべました。${tbl2(['くだもの', '人数(にんずう)'], names.map((x, j) => [x, seiji(v[j])]))}${names[i]}は 何人(なんにん)？`, v[i], [`正(せい) 1つで 5`, `${names[i]}：${seiShiki(v[i])}`], `b${names}${v}${i}`); },
       `数(かず)を 数(かぞ)える ときは「正(せい)」の 字(じ)を 1画(かく)ずつ 書(か)くよ。<br>${seiji(5)} で 5、${seiji(7)} で 7。`, `数(かぞ)えたら、表(ひょう)に まとめると 見(み)やすいよ。<br>${ENTER}`],
   ]);
   add('m11', 'm11-1', 3, [

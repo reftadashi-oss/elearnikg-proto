@@ -25,10 +25,17 @@ const Furigana = (() => {
     [/三\{重\|おも\}\{県\|けん\}/g, '{三重県|みえけん}'], [/\{三\|さん\}\{重\|おも\}/g, '{三重|みえ}'], [/三\{重\|おも\}/g, '{三重|みえ}'],
     [/\{生\|う\}かし/g, '{生|い}かし'], [/\{生\|う\}乳/g, '{生乳|せいにゅう}'],
   ];
-  function render(text, mode) {
+  // 数字の あとの 読みを なおす（分＝ふん/ぷん、1人＝ひとり・2人＝ふたり）。元の 文にも 使う（yomi_fix.js）
+  // 2026年12月12日（v627点検）：「1{人|にん}」「2{人|にん}」は ひとり・ふたり（11人・12人などは そのまま）
+  function fixYomi(text) {
     text = String(text).replace(/(\d+)(\s*)\{分\|[ぷふ]ん\}/g, (_, n, sp) => `${n}${sp}{分|${funYomi(+n)}}`).replace(/(\d+)(\s*)\{分間\|[ぷふ]んかん\}/g, (_, n, sp) => `${n}${sp}{分間|${funYomi(+n)}かん}`);
+    text = text.replace(/(^|[^\d.])([12])\{人\|[^}]*\}/g, (_, pre, d) => `${pre}{${d}人|${d === '1' ? 'ひとり' : 'ふたり'}}`);
     // 1字ずつ つけた ふりがなの まちがいを なおす（2026年12月4日 Museの 再点検）
     FIX.forEach(([re, to]) => { text = text.replace(re, to); });
+    return text;
+  }
+  function render(text, mode) {
+    text = fixYomi(text);
     let out = '', last = 0;
     const re = /\{([^|{}]+)\|([^{}]+)\}/g;
     let m;
@@ -62,5 +69,5 @@ const Furigana = (() => {
     return learned('年', viewerGrade) ? `${grade}年` : `${grade}ねん`;
   }
 
-  return { render, learned, gradeLabel, gradeOf };
+  return { render, learned, gradeLabel, gradeOf, fixYomi };
 })();

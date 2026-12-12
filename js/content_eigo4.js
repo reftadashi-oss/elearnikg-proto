@@ -9,7 +9,10 @@
   const W = ser('x3w', '{中学|ちゅうがく}の {英単語|えいたんご}');
   const I = ser('x3i', '{中学|ちゅうがく}の {熟語|じゅくご}・{会話|かいわ}の {言|い}い{方|かた}');
   const parse = s => s.split('|').map(x => x.split('='));
-  const others = (L, i, k, n = 2) => shuffle(L.filter((x, j) => j !== i && x[k] !== L[i][k]).map(x => x[k])).filter((x, j, a) => a.indexOf(x) === j).slice(0, n);
+  // 2026年12月12日（v627点検）：意味が 一部でも 同じ 語（house＝家 と home＝家・家庭 など）は、まちがいの 選択肢に 出さない（答えが 2つに なるため）
+  const parts = j => j.replace(/\([^)]*\)/g, '').split('・').map(t => t.trim());
+  const overlap = (a, b) => { const pa = parts(a); return parts(b).some(t => pa.includes(t)); };
+  const others = (L, i, k, n = 2) => shuffle(L.filter((x, j) => j !== i && x[k] !== L[i][k] && !overlap(x[1], L[i][1])).map(x => x[k])).filter((x, j, a) => a.indexOf(x) === j).slice(0, n);
   // 単語の 単元：英→日・日→英を えらぶ ＋ つづりを 打つ（はじめの 文字と 文字数が ヒント）
   const vocab = (g, name, data, note) => {
     kit(g); const L = parse(data);
