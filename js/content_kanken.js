@@ -387,7 +387,7 @@
     };
     const HLEC = typeof KANJI_STROKES === 'undefined' ? [] : [
       // 点検 第114回：さいしょに「一」で 書きはじめ（青い 点）と 向き（矢じるし）の 見方を しめす
-      `{答|こた}え{合|あ}わせの {図|ず}の 見かただよ。<br><span style="display:inline-flex;align-items:center;gap:12px">${window.strokeGuideSvg('一', 0)}<span>「<i class="nf">一</i>」は {左|ひだり}から {右|みぎ}へ {書|か}くよ。<br>{青|あお}い {点|てん}から {書|か}きはじめて、{矢|や}じるしの {向|む}きへ すすむ。</span></span>`,
+      `{答|こた}え{合|あ}わせの {図|ず}の {見|み}かただよ。<br><span style="display:inline-flex;align-items:center;gap:12px">${window.strokeGuideSvg('一', 0)}<span>「<i class="nf">一</i>」は {左|ひだり}から {右|みぎ}へ {書|か}くよ。<br>{青|あお}い {点|てん}から {書|か}きはじめて、{矢|や}じるしの {向|む}きへ すすむ。</span></span>`,
       `{漢字|かんじ}は {書|か}く {順番|じゅんばん}（{筆順|ひつじゅん}）が {決|き}まって いるよ。<br>${strokeSvg('右', undefined, true)} ${strokeSvg('左', undefined, true)}<br>「みぎ」と「ひだり」は 1{画目|かくめ}と 2{画目|かくめ}が ぎゃく。`,
       `{赤|あか}い {線|せん}は {何画目|なんかくめ}かな？<br>${strokeSvg('田', 2)}<br>こたえ：3<br>3を いれて、「こたえる」を おそう。キーボードなら Enterでも こたえられるよ。`];
     Object.entries({ k10: 0.8, k9: 0.8, k8: 0.8, k7: 0.7, k6: 0.7, k5: 0.7, k4: 0.7, k3: 0.7, k2p: 0.7, ...(typeof KANKEN_UPPER !== 'undefined' && KANKEN_UPPER.k2 ? { k2: 0.7 } : {}) }).forEach(([sid, pass]) => {
@@ -418,7 +418,13 @@
         const hk = ks.filter(c => KANJI_STROKES[c] && KANJI_STROKES[c].split('|').length === KANJI_INFO[c].n && KANJI_INFO[c].n >= 2);
         if (hk.length) chunks(hk, 40).forEach((list, i) => {   // 筆順の データが ない 級（準2級）は 作らない
           const id = `${sid}-h${i + 1}`;
-          UNITS[id] = { id, subject: 'kanken', series: sid, name: `{筆順|ひつじゅん}${NUM[i]}`, col: BU, pass, lecture: HLEC,
+          // 2026年12月12日（v627点検）：この 単元に 出る 字の 筆順を、字ごとに 番号つきの 図で 見せる（前は きまりの 説明だけで、字ごとの 表が なかった）
+          // 1画ずつ ふえて いく 図（教科書と 同じ 見せ方）。今 書く 画は 赤、前に 書いた 画は 黒
+          const small = c => { const ds = KANJI_STROKES[c].split('|');
+            return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:3px 0"><b style="font-size:1.6em;width:1.4em"><i class="nf">${c}</i></b>${ds.map((_, h) => `<svg viewBox="0 0 109 109" width="40" height="40" style="background:#fff;border:1px solid #ccc" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${ds.slice(0, h + 1).map((d, k) => `<path d="${d}" stroke="${k === h ? '#e0302a' : '#333'}"/>`).join('')}</svg>`).join('')}</div>`; };
+          const hp = [];
+          for (let j = 0; j < list.length; j += 6) hp.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}の {筆順|ひつじゅん}</b>（${j / 6 + 1}/${Math.ceil(list.length / 6)}）<br>{左|ひだり}から {順|じゅん}に 1{画|かく}ずつ ふえるよ。{赤|あか}い {線|せん}が その とき {書|か}く {画|かく}。<div style="margin-top:4px">${list.slice(j, j + 6).map(small).join('')}</div>`);
+          UNITS[id] = { id, subject: 'kanken', series: sid, name: `{筆順|ひつじゅん}${NUM[i]}`, col: BU, pass, lecture: [...HLEC.slice(0, -1), ...hp, HLEC[HLEC.length - 1]],
             make: () => shuffle(list).slice(0, 10).map(c => {
               const n = KANJI_INFO[c].n, h = rand(0, n - 1);   // 1画目・さいごの 画も 出す（点検 第100回。前は 4画 いじょうの 字で 中ほどの 画だけ だった）
               return { key: `${c}:${h}`, text: `${strokeSvg(c, h)}<br>{赤|あか}い {線|せん}は {何画目|なんかくめ}に {書|か}く？`, boxes: [''], answer: [h + 1] };

@@ -298,15 +298,24 @@
     const base = U.lecture; let made = null;
     Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set(v) { made = null; Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true }); }, get() {
       if (made) return made;
-      const m = new Map();
-      try { for (let i = 0; i < 15; i++) U.make().forEach(q => { const k = /^w\[\[([^\]]+)\]\]/.exec(q.key || ''), y = /^\[\[([^\]]+)\]\]/.exec(q.text || ''); if (k && y && !m.has(k[1])) m.set(k[1], y[1]); }); } catch (e) { }
-      if (m.size < 3) return (made = base);
-      const list = [...m].map(([kan, yomi]) => `<td>${yomi}</td><td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td>`);
+      // 2026年12月12日（v627点検）：前は 文の 先頭に ある 字だけ あつめて いたので、出る 字の 3〜4割が 表に なかった。
+      // 文の どこに あっても あつめ、作る 回数も ふやす。「読みを えらぶ」単元（key が e…）は 字 → 読み の 表を 作る。
+      const m = new Map(), r = new Map();
+      try { for (let i = 0; i < 200; i++) U.make().forEach(q => {
+        const key = String(q.key || ''), k = /\[\[([^\]]+)\]\]/.exec(key), y = /\[\[([^\]]+)\]\]/.exec(q.text || '');
+        if (key[0] === 'w' && k && y && !m.has(k[1])) m.set(k[1], y[1]);
+        const e = /^e[\s\S]*?\[\[([^\]]+)\]\][\s\S]*#(.+)$/.exec(key);
+        if (e && !r.has(e[1] + '#' + e[2])) r.set(e[1] + '#' + e[2], [e[1], e[2]]);
+      }); } catch (e) { }
+      const kaki = m.size >= 3;
+      if (!kaki && r.size < 3) return (made = base);
+      const list = kaki ? [...m].map(([kan, yomi]) => `<td>${yomi}</td><td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td>`)
+        : [...r.values()].sort((a, b) => a[0].localeCompare(b[0])).map(([kan, yomi]) => `<td><b style="font-size:1.4em">[[${kan}]]</b></td><td>${yomi}</td>`);
       const pages = [];
       for (let i = 0; i < list.length; i += 15) {
         const part = list.slice(i, i + 15), rows = [];
         for (let j = 0; j < part.length; j += 3) rows.push(`<tr>${part.slice(j, j + 3).join('')}</tr>`);
-        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / 15 + 1}/${Math.ceil(list.length / 15)}）<br>{読|よ}み → {字|じ}の {形|かたち}<table class="list" style="margin:4px auto">${rows.join('')}</table>`);
+        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / 15 + 1}/${Math.ceil(list.length / 15)}）<br>${kaki ? '{読|よ}み → {字|じ}の {形|かたち}' : '{字|じ} → {読|よ}み'}<table class="list" style="margin:4px auto">${rows.join('')}</table>`);
       }
       return (made = [base[0], ...pages, ...base.slice(1)]);
     } });
