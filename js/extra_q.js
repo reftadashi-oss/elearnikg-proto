@@ -449,7 +449,8 @@
     if (ok.has('心') && ok.has('刀')) h += `${n('心')}・${n('刀')} そのものの {部首|ぶしゅ}は、${n('心')}・${n('刀')}。`;
     return h + `<br>${n('口')}（くち）は ${n('右')}の {下|した}の {小|ちい}さい しかく、${n('囗')}（くにがまえ）は ${n('四')}の そとがわを かこむ {大|おお}きい しかく。<br>${n('巛')}（まげかわ）は ${n('川')}（かわ）と {同|おな}じ {部首|ぶしゅ}の べつの {形|かたち}だよ。`;
   };
-  Object.keys(UNITS).filter(u => /^k\d+-(r\d+|h\d+|1[34])$/.test(u)).forEach(u => {
+  // 2026-12-12 Codex 2周目 第281回：番号（13・14）では なく、名前に「部首」が ある 単元だけ（4級は 11が 部首、13は 送り仮名）
+  Object.keys(UNITS).filter(u => /^k\d+-(r\d+|h\d+|\d+)$/.test(u) && (/-h\d/.test(u) || /部首/.test(UNITS[u].name || ''))).forEach(u => {
     const U = UNITS[u]; if (!Array.isArray(U.lecture)) return;
     U.lecture = fixLec(U.lecture).map(x => typeof x === 'string' ? x.replace('%RADNOTE%', radNote(u)) : x);
     if (!/-h\d/.test(u)) {   // 部首：この 単元に 出る 部首の 一覧（⑧）
