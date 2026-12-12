@@ -57,3 +57,33 @@
     U.lecture = [...U.lecture.slice(0, -1), ...pages, U.lecture[U.lecture.length - 1]];   // さいごの「こたえの いれ方」の ページの 前に 入れる
   });
 })();
+
+// ---- 点検 第205〜230回（2026-12-12）：英語の 講義に、問題に 出る ことば・文の 形を 足す ----
+(() => {
+  const T = rows => `<table class="list" style="margin:4px auto">${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const B = t => `<b style="font-size:1.15em">${t}</b>`;
+  const box = (where, label) => { const cat = { on: [50, 22], under: [50, 92], in: [50, 60] }[where]; return `<span style="display:inline-block;text-align:center;margin:0 6px"><svg viewBox="0 0 100 110" width="80"><rect x="20" y="40" width="60" height="40" fill="${where === 'in' ? '#fff3d6' : '#f3e2c0'}" stroke="#8a6d3b" stroke-width="2"/>${where === 'in' ? '<line x1="20" y1="40" x2="80" y2="40" stroke="#fff" stroke-width="3"/>' : ''}<text x="${cat[0]}" y="${cat[1] + 10}" font-size="24" text-anchor="middle">🐱</text></svg><br>${label}</span>`; };
+  const PG = {
+    'x3e-7': [`<span class="lh">ローマ{字|じ}と ちがう ところ</span>${T([[B('knife'), 'さいしょの k は {読|よ}まない'], [B('night'), B('light'), B('eight'), 'gh は {読|よ}まない']].map(r => r.length > 2 ? [r.slice(0, 3).join('・'), r[3]] : r))}<br>{空|あ}きが 1つの ときは、その {文字|もじ}だけ {打|う}つよ。<br>${B('li＿ht')} → ${B('g')}`],
+    'x3e-8': [`<span class="lh">「{好|す}き」と「これは」</span>${T([['わたしは {犬|いぬ}が {好|す}きです。', B('I like dogs.')], ['これは {犬|いぬ}です。', B('This is a dog.')]])}「{好|す}き」は {犬|いぬ} {全部|ぜんぶ}の ことなので dogs（s が つく）。「これは」は 1ぴきなので a dog。<br>この {単元|たんげん}の {入力|にゅうりょく}は、{大文字|おおもじ}・{小文字|こもじ}を くべつ しないよ（{見本|みほん}は {大文字|おおもじ}で {書|か}いて いる）。`],
+    'x3e-10': [`<span class="lh">{月|つき}と {数|かず}</span>${T([[1, 'January', 7, 'July'], [2, 'February', 8, 'August'], [3, 'March', 9, 'September'], [4, 'April', 10, 'October'], [5, 'May', 11, 'November'], [6, 'June', 12, 'December']].map(([a, b, c, d]) => [a + '{月|がつ}', B(b), c + '{月|がつ}', B(d)]))}{例|れい}：May → 5 を {入|い}れる。December の {次|つぎ} → January を えらぶ（また 1{月|がつ}に もどる）。`],
+    'x3e-12': [`<span class="lh">{教科|きょうか}の ことば</span>${T([['{国語|こくご}', B('Japanese'), '{算数|さんすう}', B('math')], ['{理科|りか}', B('science'), '{社会|しゃかい}', B('social studies')], ['{音楽|おんがく}', B('music'), '{体育|たいいく}', B('P.E.')], ['{図工|ずこう}', B('arts and crafts'), '{英語|えいご}', B('English')], ['{家庭科|かていか}', B('home economics'), '{書写|しょしゃ}', B('calligraphy')]])}${B('I like math.')}　${B('I like music.')}<br>{入|い}れかえるのは さいごの {教科|きょうか}の ことばだけ。`],
+    'x3e-13': [`<span class="lh">{天気|てんき}の ことば</span>${T([['☀️ はれ', B('sunny')], ['☁️ くもり', B('cloudy')], ['🌧️ {雨|あめ}', B('rainy')], ['⛄ {雪|ゆき}', B('snowy')], ['🌬️ {風|かぜ}が {強|つよ}い', B('windy')], ['🥵 {暑|あつ}い', B('hot')], ['🥶 {寒|さむ}い', B('cold')]])}How's the weather? → ${B("It's rainy.")}（{雨|あめ}です。）`],
+    'x3e-14': [`<span class="lh">{体|からだ}の ことば</span>${T([['🙂 {頭|あたま}', B('head'), '👁️ {目|め}', B('eye')], ['👂 {耳|みみ}', B('ear'), '👃 {鼻|はな}', B('nose')], ['👄 {口|くち}', B('mouth'), '🦷 {歯|は}', B('tooth')], ['✋ {手|て}', B('hand'), '💪 うで', B('arm')], ['🦵 ひざ', B('knee'), '🦶 {足|あし}', B('foot')]])}${B('foot')} は、{足首|あしくび}から {先|さき}の ところ（くつを はく ところ）だよ。`],
+    'x3e-15': [`<span class="lh">a と an</span>${B('I want to be a doctor.')}<br>${B('I want to be an artist.')}<br>artist のように、a・i・u・e・o の {音|おと}で はじまる ことばの {前|まえ}は an に なる。<br>ほかの しごと：florist（{花屋|はなや}さん）・scientist（{科学者|かがくしゃ}）・farmer（{農家|のうか}） など`],
+    'x3e-17': [`<span class="lh">できる・できない・できる？</span>${T([[B('I can swim.'), 'わたしは {泳|およ}げます。'], [B("I can't swim."), 'わたしは {泳|およ}げません。'], [B('Can you swim?'), 'あなたは {泳|およ}げますか？']])}`],
+    'x3e-19': [`<span class="lh">「いま {何時|なんじ}」と「{何時|なんじ}に する」</span>${T([[B("It's nine o'clock."), '9{時|じ}です。（いまの {時|じ}こく）'], [B('I go to bed at nine.'), '9{時|じ}に ねます。（する {時|じ}こく）']])}「〜{時|じ}に」は at を つけるよ。`],
+    'x3e-25': [`<span class="lh">お{店|みせ}での {会話|かいわ}（じゅんばん）</span>${T([['お{店|みせ}の {人|ひと}', B('What do you want?')], ['お{客|きゃく}さん', B('I want an apple.')], ['お{客|きゃく}さん', B('How much is it?')], ['お{店|みせ}の {人|ひと}', B('Here you are.')]])}`],
+    'x3e-26': [`<span class="lh">{大文字|おおもじ}と「?」の {打|う}ち{方|かた}</span>キーボード：Shift キーを おしながら {文字|もじ}を おすと {大文字|おおもじ}。Shift と「?」の キーで「?」。<br>{画面|がめん}の ボタン：⇧ を おしてから {文字|もじ}を おすと、つぎの 1{文字|もじ}が {大文字|おおもじ}。「?」の ボタンも あるよ。`],
+    'x3e-18': [`<span class="lh">on・under・in</span>${box('on', B('on') + '<br>{上|うえ}に のって いる')}${box('under', B('under') + '<br>{下|した}に')}${box('in', B('in') + '<br>{中|なか}に {入|はい}って いる')}<br>on は 「ふれて のって いる」。つくえの in は、ひきだしの {中|なか}のような ところ。`],
+    'x3e-20': [`<span class="lh">{国|くに}の {名前|なまえ}の {書|か}き{方|かた}</span>{国|くに}の {名前|なまえ}は {大文字|おおもじ}で はじめる：Japan・China・France<br>{韓国|かんこく}は ${B('South Korea')}。イギリスは ${B('the UK')}（the は {小文字|こもじ}）。<br>${B("I'm from the UK.")}`],
+    'x3e-21': [`<span class="lh">{地図|ちず}で {道案内|みちあんない}</span><svg viewBox="0 0 220 120" width="220" style="display:block;margin:4px auto"><rect x="10" y="85" width="40" height="25" fill="#cfe0f6"/><text x="30" y="102" font-size="12" text-anchor="middle">えき</text><path d="M30 85 V30 H170" fill="none" stroke="#e0302a" stroke-width="3" stroke-dasharray="5 4"/><rect x="170" y="15" width="40" height="30" fill="#cdeccd"/><text x="190" y="35" font-size="12" text-anchor="middle">こうえん</text></svg>{駅|えき}から {公園|こうえん}まで：${B('Go straight.')} → ${B('Turn right.')} → {公園|こうえん}に つく。<br>Where is the park? と {聞|き}かれたら、じゅんに {言|い}おう。`],
+    'x3e-22': [`<span class="lh">{家族|かぞく}と {友|とも}だち</span>${T([['お{父|とう}さん', B('father'), 'お{母|かあ}さん', B('mother')], ['{兄|あに}・{弟|おとうと}', B('brother'), '{姉|あね}・{妹|いもうと}', B('sister')], ['おじいさん', B('grandfather'), 'おばあさん', B('grandmother')]])}{友|とも}だちは ${B('friend')}。{家族|かぞく}でも {友|とも}だちでも ${B('This is my 〜.')} で しょうかい できる。<br>{例|れい}：This is my brother.（おとうと／おにいさん）　This is my friend.`],
+    'x3e-23': [`<span class="lh">したこと：ことばの {形|かたち}が かわる</span>${T([['go → ' + B('went'), 'eat → ' + B('ate')], ['see → ' + B('saw'), 'swim → ' + B('swam')], ['is → ' + B('was'), '']])}${B('I swam in the pool.')} プールで {泳|およ}ぎました。<br>${B('It was fun.')} {楽|たの}しかったです。`],
+    'x3e-24': [`<span class="lh">{季節|きせつ}と {行事|ぎょうじ}・{休|やす}み</span><b>{季節|きせつ}</b>：spring（{春|はる}）・summer（{夏|なつ}）・fall（{秋|あき}）・winter（{冬|ふゆ}）<br><b>{行事|ぎょうじ}・{休|やす}み</b>：New Year's Day（{元日|がんじつ}）・birthday（たんじょう{日|び}）・Christmas（クリスマス）・Children's Day（こどもの{日|ひ}）・sports day（{運動会|うんどうかい}）・summer vacation（{夏休|なつやす}み）<br>What season do you like? → ${B('I like fall.')}`],
+  };
+  Object.entries(PG).forEach(([u, pages]) => {
+    const U = UNITS[u]; if (!U || !Array.isArray(U.lecture)) return;
+    U.lecture = [...U.lecture.slice(0, -1), ...pages, U.lecture[U.lecture.length - 1]];
+  });
+})();

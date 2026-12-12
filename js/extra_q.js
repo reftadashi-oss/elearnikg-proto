@@ -106,11 +106,13 @@
       C('ホウセンカにも アサガオにも ある、からだの 3つの {部分|ぶぶん}は？', ['{根|ね}・くき・{葉|は}', '{根|ね}・{花|はな}・{実|み}', '{葉|は}・{花|はな}・たね'])],
     'x3e-26': sample => {
       const note = (String(sample.text).match(/<br>[\s\S]*$/) || [''])[0];
-      return [['これは ねこです。', 'This is a cat.', "This is a cat"], ['わたしは ケンです。', 'I am Ken.', "I'm Ken."], ['あなたは エミですか？', 'Are you Emi?'],
+      return [['これは ねこです。', 'This is a cat.'], ['わたしは ケンです。', 'I am Ken.', "I'm Ken."], ['あなたは エミですか？', 'Are you Emi?'],
         ['わたしは {野球|やきゅう}が {好|す}きです。', 'I like baseball.'], ['あれは {犬|いぬ}です。', 'That is a dog.', "That's a dog."], ['これは あなたの {本|ほん}ですか？', 'Is this your book?'],
         ['ケンは わたしの {友|とも}だちです。', 'Ken is my friend.'], ['あなたは テニスが {好|す}きですか？', 'Do you like tennis?'], ['わたしは {東京|とうきょう}の {出身|しゅっしん}です。', 'I am from Tokyo.', "I'm from Tokyo."],
         ['エミは {日本|にほん}に {住|す}んで います。', 'Emi lives in Japan.']]
-        .map(([j, e, ...alts]) => ({ key: 'fx:' + e, text: j + note, boxes: [''], answer: [e], alts, latin: true }));
+        .map(([j, e, ...alts]) => ({ key: 'fx:' + e, text: j + note, boxes: [''], answer: [e], latin: true, cs: true,
+          // 2026-12-12（点検 第220回）：ほかの 問題と 同じく 大文字・「.」「?」まで 見る
+          judge: v => { const t = v.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(); return [e, ...alts].includes(t); } }));
     },
     // ---- 2026-12-08 Museの 再点検 v502：⑬ 1年で 回ごとに 同じ 問題が 多かった 単元 ----
     'x7h-2': () => HR('🦀 かに|☂️ かさ|🦊 きつね|👟 くつ|🌰 くり|🧶 けいと|🧊 こおり|🐻 くま'),

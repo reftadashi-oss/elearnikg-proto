@@ -1065,7 +1065,7 @@ const padOn = () => { try { const v = localStorage.getItem('root-pad'); if (v !=
 function padToggle() { try { localStorage.setItem('root-pad', padOn() ? '0' : '1'); } catch (e) { /* そのまま */ } if (cur && cur.redraw) cur.redraw(); }
 const padKeys = (rows, cls) => `<div class="pad ${cls}">${rows.map(r => `<div>${r.map(c => `<button tabindex="-1" data-k="${c}"${c.length > 1 || c === ' ' ? ' class="wide"' : ''}>${{ '-': '−', ' ': 'あける', BS: 'けす', EN: 'つぎ' }[c] || c}</button>`).join('')}</div>`).join('')}</div>`;
 const numPad = () => padKeys([[...'789'], [...'456'], [...'123'], [...'0.-'], ['BS', 'EN']], 'npad');
-const abcPad = () => padKeys([[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm'], [' ', '-', '.', 'BS']], 'abc');
+const abcPad = cs => padKeys([[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm'], cs ? ['⇧', ' ', '.', '?', "'", 'BS'] : [' ', '-', '.', 'BS']], 'abc');   // cs：大文字・「?」も 打つ 問題（2026-12-12 点検 第220回）
 // ひらがなの 問題を スマホ・タブレットの キーボード（フリック・テンキー）で 入れる（2026年11月15日）。
 // 指で さわる 画面だけ。3年生から はじめは この 形（1〜2年は 画面の あいうえお ボタン：仮）。「⌨」で 切りかえ（その ブラウザで おぼえる）
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
@@ -1099,7 +1099,7 @@ function questionHTML(q) {
     ${native ? `<p class="note">${R('{箱|はこ}を さわって、ひらがなで {入|い}れてね（{漢字|かんじ}に しない）')}</p>` : ''}
     ${q.kana && !native && !useKanaButtons() ? `<p class="note">${R('ローマ{字|じ}で {打|う}つと ひらがなに なるよ')}</p>` : ''}
     ${q.kana && useKanaButtons() ? kanaPad() : ''}
-    ${padOn() && !q.kana ? (q.keys ? `<p class="note">${R('この {問題|もんだい}は キーボードで {打|う}つ {練習|れんしゅう}だよ（{画面|がめん}の ボタンは ないよ）')}</p>` : q.arrows ? '' : q.latin ? abcPad() : numPad()) : ''}
+    ${padOn() && !q.kana ? (q.keys ? `<p class="note">${R('この {問題|もんだい}は キーボードで {打|う}つ {練習|れんしゅう}だよ（{画面|がめん}の ボタンは ないよ）')}</p>` : q.arrows ? '' : q.latin ? abcPad(q.cs) : numPad()) : ''}
     <button class="primary" id="ok">${R('こたえる')}${padOn() ? '' : '（Enter）'}</button>
     <p class="msg" id="qmsg"></p>
     <p>${q.kana && isTouch() ? `<button class="mini padtg" tabindex="-1" onclick="kanaToggle()">⌨ ${R(native ? '{画面|がめん}の あいうえお ボタンで {入|い}れる' : 'スマホの キーボードで {入|い}れる')}</button>`
@@ -1178,7 +1178,8 @@ function bindInput(q, done) {
     // プログラミング（ロボット）：矢印キーで ↑↓←→ を入れる
     if (q.arrows) { const A = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }; if (A[c]) { e.preventDefault(); el.dataset.raw += A[c]; show(el); } return; }
     let ch = null;
-    if (q.latin) { const m = c.match(/^Key([A-Z])$/); if (m) ch = m[1].toLowerCase(); else if (c === 'Space') ch = ' '; else if (c === 'Minus') ch = '-'; else if (c === 'Period') ch = '.'; }
+    if (q.latin && q.cs) { if (e.key && e.key.length === 1 && /[A-Za-z .,?'!-]/.test(e.key)) { ch = e.key; if (cur.shift && /[a-z]/.test(ch)) { ch = ch.toUpperCase(); cur.shift = false; document.querySelectorAll('.pad button[data-k="⇧"]').forEach(x => x.style.background = ''); } } }
+    else if (q.latin) { const m = c.match(/^Key([A-Z])$/); if (m) ch = m[1].toLowerCase(); else if (c === 'Space') ch = ' '; else if (c === 'Minus') ch = '-'; else if (c === 'Period') ch = '.'; }
     else if (q.kana) { if (romaji) { const m = c.match(/^Key([A-Z])$/); if (m) ch = m[1].toLowerCase(); else if (c === 'Minus') ch = '-'; } }
     else { const m = c.match(/^(?:Digit|Numpad)([0-9])$/); if (m) ch = m[1]; else if (c === 'Period' || c === 'NumpadDecimal') ch = '.'; else if (c === 'Minus' || c === 'NumpadSubtract') ch = '-'; }
     if (ch !== null) { e.preventDefault(); el.dataset.raw += ch; show(el); }
@@ -1187,6 +1188,7 @@ function bindInput(q, done) {
   document.querySelectorAll('.pad button').forEach(b => b.onclick = () => {
     // 数字・アルファベットの ボタン：キーを おしたのと 同じに する
     const k = b.dataset.k;
+    if (k === '⇧') { cur.shift = !cur.shift; b.style.background = cur.shift ? '#ffe08a' : ''; return; }
     if (k !== undefined) { const code = k === 'BS' ? 'Backspace' : k === 'EN' ? 'Enter' : k === '.' ? 'Period' : k === '-' ? 'Minus' : k === ' ' ? 'Space' : /\d/.test(k) ? 'Digit' + k : 'Key' + k.toUpperCase(); if (document.onkeydown) document.onkeydown({ code, key: k, preventDefault() {} }); return; }
     const el = ins[active], c = b.dataset.c, v = el.value, lastC = v.slice(-1);
     if (c === '⌫') el.value = v.slice(0, -1);

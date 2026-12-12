@@ -607,7 +607,8 @@
   const eq = (key, html, a, ...alts) => ({ key, text: html, boxes: [''], answer: [a], alts, latin: true });
   const PIC = (emoji, jp) => `<span class="big">${emoji}</span> ${jp}`;
   // ぬけている 文字：絵と、1文字だけ ＿ に した つづりを 見て、その 文字を 打つ（ことばの 単元の 問題を ふやす）
-  const miss = (w, pic) => [...w].map((ch, i) => /[a-z]/.test(ch) ? eq(`m${w}${i}`, `${pic}<br><span class="big">${w.slice(0, i)}＿${w.slice(i + 1)}</span><br>＿に {入|はい}る {文字|もじ}は？`, ch) : null).filter(Boolean);
+  // 2026-12-12（点検 第213〜215・221回）：「おぼえよう」の 表にも 空らんの つづりを のこす（q.memo）
+  const miss = (w, pic) => [...w].map((ch, i) => /[a-z]/.test(ch) ? Object.assign(eq(`m${w}${i}`, `${pic}<br><span class="big">${w.slice(0, i)}＿${w.slice(i + 1)}</span><br>＿に {入|はい}る {文字|もじ}は？`, ch), { memo: `${pic}・${w.slice(0, i)}＿${w.slice(i + 1)}` }) : null).filter(Boolean);
   const enU = (n, name, pool, ...lec) => add('x3', enS, `x3e-${n}`, name, '英語', tenOf(pool), lec);
   // 「大文字の X の 小文字」は やめた（キーボードには 大文字しか 書いていないので、同じキーを おすだけに なる。2026年11月12日）。
   // かわりに：小文字を見て キーを さがす・次の文字・前の文字・あいだの文字
@@ -631,7 +632,10 @@
     const wordQ = x => { const o = [x, ...others(x, 2)].map(y => `<span class="big">${y[0]}</span>`); return choice(i === 1 ? `<span class="big">${x[2]}</span><br>${x[2]} と {同|おな}じ {数|かず}の ●が あるのは どれ？` : `<span class="big">${x[2]}</span><br>この ことばに あう {絵|え}は？`, o, o[0]); };
     const matchMake = () => { const pool = shuffle(list.flatMap(x => [picQ(x), wordQ(x)])), a = pool.slice(0, 10); for (let k = 0; a.length < 10; k++) a.push(pool[k % pool.length]); return shuffle(a); };
     add('x3', enS, `x3e-e${i + 1}`, `{絵|え}と ことば（${nm}）`, '英語', matchMake, [`{絵|え}と {英語|えいご}の ことばを あわせよう。<br>${big(`${list[0][0]} ＝ ${list[0][2]}`)}${i === 1 ? `<br>6より {多|おお}い ときは 2だんに ならぶよ。<br>${big(`${list[6][0]}`)}{上|うえ}に 5こ、{下|した}に 2こ。ぜんぶで 7こ だから ${big('seven')}` : ''}`, `{英語|えいご}の ことばを {心|こころ}の {中|なか}で {読|よ}んで みよう。<br>なれたら、つぎの 単元で ことばを {打|う}つ {練習|れんしゅう}を するよ。`.replace('単元', '{単元|たんげん}'), CHOOSE]);
-    enU(i + 2, `ことば（${nm}）`, list.flatMap(([e, j, w]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{絵|え}を {見|み}て、{英語|えいご}の ことばを {打|う}とう。`, `${big(`${list[0][0]} → ${list[0][2]}`)}`);
+    enU(i + 2, `ことば（${nm}）`, list.flatMap(([e, j, w]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{絵|え}を {見|み}て、{英語|えいご}の ことばを {打|う}とう。`, `${big(`${list[0][0]} → ${list[0][2]}`)}`,
+      // 2026-12-12（点検 第210・212〜215回）：出る ことば ぜんぶと、空らん 1つの ときは その 文字だけ 打つ 例
+      `<b>この {単元|たんげん}に {出|で}る ことば</b><table class="list" style="margin:4px auto">${list.map(([e, j, w]) => `<tr><td>${e}</td><td>${j}</td><td><b style="font-size:1.2em">${w}</b></td><td><button type="button" class="say" data-t="${w}" onclick="try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(this.dataset.t);u.lang='en-US';u.rate=0.8;speechSynthesis.speak(u)}catch(e){}">🔊</button></td></tr>`).join('')}</table>`,
+      (() => { const x = list[Math.min(3, list.length - 1)], w = x[2], k = [...w].findIndex((c, n) => n > 0 && /[a-z]/.test(c)); return `<b>{空|あ}きが 1つの {問題|もんだい}</b><br>${x[0]} ${x[1]}<br>${big(`${w.slice(0, k)}＿${w.slice(k + 1)}`)}<br>＿に {入|はい}る {文字|もじ} ${big(w[k])} だけを {打|う}つよ（ことば {全部|ぜんぶ}は {打|う}たない）。${i === 1 ? `<br><br>●が 6こ {以上|いじょう}の ときは 2だんに ならぶよ。${big(list[7][0])}{上|うえ}に 5こ、{下|した}に 3こ。ぜんぶで 8こ だから ${big('eight')}` : ''}`; })());
   });
   enU(7, 'ローマ{字|じ}と ちがう つづり', [['night', 'よる', '🌙'], ['light', 'ひかり', '💡'], ['eight', 'はち（8）', '8️⃣'], ['knife', 'ナイフ', '🔪'], ['phone', 'でんわ', '📞'], ['water', 'みず', '💧'], ['house', 'いえ', '🏠'], ['friend', 'ともだち', '🧑‍🤝‍🧑'], ['school', 'がっこう', '🏫'], ['music', 'おんがく', '🎵']].flatMap(([w, j, e]) => [eq(w, PIC(e, j), w), ...miss(w, PIC(e, j))]), `{英語|えいご}は ローマ{字|じ}の とおりに {読|よ}まない ことばが あるよ。${big('night')} は「ナイト」。`, `gh や k が {読|よ}まれない ことも あるよ。`);
   const LIKES = [['{犬|いぬ}', 'dogs'], ['{猫|ねこ}', 'cats'], ['りんご', 'apples'], ['バナナ', 'bananas'], ['{音楽|おんがく}', 'music'], ['サッカー', 'soccer', 'football'], ['{本|ほん}', 'books'], ['{魚|さかな}', 'fish'], ['ケーキ', 'cake'], ['いちご', 'strawberries'], ['うさぎ', 'rabbits'], ['ゲーム', 'games'], ['えいが', 'movies', 'films'], ['たまご', 'eggs'], ['すいえい', 'swimming']];
@@ -640,7 +644,7 @@
   const CAP = [['わたしは ケンです。', 'I am Ken.'], ['わたしは {犬|いぬ}が {好|す}きです。', 'I like dogs.'], ['これは ペンです。', 'This is a pen.'], ['あなたは テニスが {好|す}きですか？', 'Do you like tennis?'],
     ['わたしは {泳|およ}げます。', 'I can swim.'], ['きょうは {月曜日|げつようび}です。', 'It is Monday.'], ['わたしは {東京|とうきょう}に {住|す}んで います。', 'I live in Tokyo.'], ['あなたは だれですか？', 'Who are you?'],
     ['わたしの {名前|なまえ}は エミです。', 'My name is Emi.'], ['エミと ケンは {友|とも}だちです。', 'Emi and Ken are friends.'], ['{日本|にほん}が {好|す}きです。', 'I like Japan.'], ['あなたは {元気|げんき}ですか？', 'How are you?']];
-  const capQ = ([j, e]) => ({ key: 'cap' + e, text: `${j}<br><span class="note">（{文|ぶん}の {最初|さいしょ}・I・{人|ひと}や {国|くに}の {名前|なまえ}は {大文字|おおもじ}。さいごに「.」か「?」）</span>`, boxes: [''], answer: [e], latin: true,
+  const capQ = ([j, e]) => ({ key: 'cap' + e, text: `${j}<br><span class="note">（{文|ぶん}の {最初|さいしょ}・I・{人|ひと}や {国|くに}の {名前|なまえ}は {大文字|おおもじ}。さいごに「.」か「?」）</span>`, boxes: [''], answer: [e], latin: true, cs: true,
     // 第32回点検：正しい 短縮形（I'm・It's など）も 正解に する
     judge: s => { const t = s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(); return t === e || t === e.replace(/\bI am\b/, "I'm").replace(/\bIt is\b/, "It's").replace(/\bMy name is\b/, "My name's").replace(/^How are\b/, "How're").replace(/^Who are\b/, "Who're"); } });
   enU(26, '{大文字|おおもじ}と「.」「?」', CAP.map(capQ), `${big('I like dogs.')}<br>{文|ぶん}の {最初|さいしょ}の {字|じ}は {大文字|おおもじ}。「わたし」の ${big('I')} は いつも {大文字|おおもじ}。`, `{人|ひと}や {国|くに}の {名前|なまえ}（Ken・Japan）も {最初|さいしょ}は {大文字|おおもじ}。{文|ぶん}の さいごに「.」、{質問|しつもん}は「?」。<br>Shift を おしながら {打|う}つと {大文字|おおもじ}に なるよ。`);
