@@ -98,12 +98,12 @@
       C('{横断歩道|おうだんほどう}を わたり{始|はじ}める {前|まえ}に、{歩行者用|ほこうしゃよう}の {青|あお}{信号|しんごう}が {点滅|てんめつ}したら どうする？', ['わたらずに つぎの {青|あお}を まつ', '{走|はし}って わたる', 'ゆっくり わたる'])],
     'r4-3': () => [C('たねから さいしょに {出|で}る {葉|は}を {何|なん}と いう？', ['{子葉|しよう}', '{本葉|ほんば}', '{花|はな}']), C('{子葉|しよう}の あとに {出|で}て くる {葉|は}を {何|なん}と いう？', ['{本葉|ほんば}', '{子葉|しよう}', '{根|ね}']),
       C('{根|ね}と {葉|は}の あいだに あって、{葉|は}が ついて いる ところは？', ['くき', '{根|ね}', '{実|み}']),
-      C('{植物|しょくぶつ}の {育|そだ}つ じゅんで ただしいのは？', ['たね → {子葉|しよう} → {本葉|ほんば} → {花|はな} → {実|み}', '{花|はな} → たね → {本葉|ほんば} → {子葉|しよう}', '{実|み} → {花|はな} → {子葉|しよう} → たね']),
+      C('ホウセンカや アサガオの {育|そだ}つ じゅんで ただしいのは？', ['たね → {子葉|しよう} → {本葉|ほんば} → {花|はな} → {実|み}', '{花|はな} → たね → {本葉|ほんば} → {子葉|しよう}', '{実|み} → {花|はな} → {子葉|しよう} → たね']),
       C('ホウセンカの {子葉|しよう}の {数|かず}は？', ['2まい', '1まい', '5まい']), C('{実|み}の {中|なか}に できる ものは？', ['たね', '{根|ね}', 'くき']),
       C('{草|くさ}たけを はかる とき、どこから はかる？', ['{土|つち}の ところから', '{葉|は}の さきから', 'はちの {底|そこ}から']),
       C('{植物|しょくぶつ}が {育|そだ}つと、くきは どう なる？', ['{太|ふと}く {高|たか}く なる', '{細|ほそ}く みじかく なる', 'かわらない']),
       C('{根|ね}の はたらきで ただしいのは？', ['{水|みず}を すい、からだを ささえる', '{花|はな}を さかせる', 'たねを つくる']),
-      C('{植物|しょくぶつ}の からだは、どこでも {根|ね}・くき・{葉|は}で できて いる？', ['できて いる', 'できて いない', '{花|はな}だけで できて いる'])],
+      C('ホウセンカにも アサガオにも ある、からだの 3つの {部分|ぶぶん}は？', ['{根|ね}・くき・{葉|は}', '{根|ね}・{花|はな}・{実|み}', '{葉|は}・{花|はな}・たね'])],
     'x3e-26': sample => {
       const note = (String(sample.text).match(/<br>[\s\S]*$/) || [''])[0];
       return [['これは ねこです。', 'This is a cat.', "This is a cat"], ['わたしは ケンです。', 'I am Ken.', "I'm Ken."], ['あなたは エミですか？', 'Are you Emi?'],
@@ -252,16 +252,17 @@
   const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   Object.entries(T).forEach(([u, s]) => {
     const U = UNITS[u]; if (!U) return; const W = s.split('|').map(r => r.split('=')).map(([jp, en]) => [jp.replace(/^\S+\s/, ''), en]);
-    const qs = W.flatMap(([jp, en]) => { const o1 = shuf(W.filter(w => w[1] !== en)).slice(0, 2), o2 = shuf(W.filter(w => w[1] !== en)).slice(0, 2);
+    // 2026-12-12（点検 第201〜204回）：ことばだけの 問題も、出す たびに えらびの じゅんを 決めなおす
+    const build = () => W.flatMap(([jp, en]) => { const o1 = shuf(W.filter(w => w[1] !== en)).slice(0, 2), o2 = shuf(W.filter(w => w[1] !== en)).slice(0, 2);
       const a = shuf([en, ...o1.map(w => w[1])]), b = shuf([jp, ...o2.map(w => w[0])]);
       return [{ key: 'fx:je:' + en, text: `「${jp}」は {英語|えいご}で どれ？<br><span class="ch">${a.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [a.indexOf(en) + 1] },
         { key: 'fx:ej:' + en, text: `<span class="big">${en}</span><br>この ことばの いみは どれ？<br><span class="ch">${b.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [b.indexOf(jp) + 1] }]; });
-    const mk = U.make; U.make = (...a) => { const r = mk(...a); const pool = shuf(qs); let j = 0; return r.map(q => (q && Math.random() < 0.5 && j < pool.length) ? pool[j++] : q); };
+    const mk = U.make; U.make = (...a) => { const r = mk(...a); const pool = shuf(build()); let j = 0; return r.map(q => (q && Math.random() < 0.5 && j < pool.length) ? pool[j++] : q); };
   });
   Object.entries(T).forEach(([u, s]) => {
     const U = UNITS[u]; if (!U || !Array.isArray(U.lecture)) return;
     const rows = s.split('|').map(r => r.split('=')).map(([jp, en, kana]) => `<tr><td>${jp}</td><td><b style="font-size:1.2em">${en}</b></td><td>${kana}</td></tr>`).join('');
-    U.lecture.splice(1, 0, `<b>この {単元|たんげん}に {出|で}る ことば</b>（{右|みぎ}は {読|よ}み{方|かた}）<br><table class="list" style="margin:4px auto">${rows}</table>`);
+    U.lecture.splice(1, 0, `<b>この {単元|たんげん}に {出|で}る ことば</b>（{右|みぎ}は {読|よ}み{方|かた}）<br><table class="list" style="margin:4px auto">${rows}</table>${u === 'x3e-e4' ? '<br>ぶどう：1つぶなら a grape。{絵|え}には {何|なん}つぶも あるので grapes。' : ''}`);
   });
 })();
 
