@@ -22,10 +22,10 @@
   add('かずを かぞえよう（1〜10）', count(10), `${MID('6 ろく　7 なな　8 はち　9 きゅう　10 じゅう')}<br>5こ ずつに わけて かぞえると わかりやすいよ。<br>${row('⭐', 7)}　これは 7`, TYPE);
   add('すうじと かず', () => { const n = rand(1, 10), e = pick(EM); const ws = near(n, 1, 10); return tapc(`${MID(`<b style="font-size:1.6em">${n}</b>`)}<br>おなじ かずの えは どれ？`, ws.map(x => (e).repeat(x)), e.repeat(n), `s${n}${e}`); },
     `すうじと、ものの かずを むすびつけよう。<br>${MID('3')} → ${row('🐟', 3)}`, TAP);
-  add('どっちが おおい？', () => { let a = rand(1, 9), b = rand(1, 9); while (a === b) b = rand(1, 9); const e = pick(EM), f = pick(EM.filter(x => x !== e)); return tapc(`<div style="font-size:1.6em">${e.repeat(a)}</div><div style="font-size:1.6em">${f.repeat(b)}</div>おおいのは どっち？`, [e, f, 'おなじ'], a > b ? e : f, `m${a}.${b}${e}${f}`); },
-    `かぞえて、かずが おおい ほうを えらぼう。<br>${row('🍎', 4)} と ${row('🍓', 2)} → 🍎 が おおい`, TAP);
+  add('どっちが おおい？', () => { let a = rand(1, 9), b = rand(1, 9); if (Math.random() < 0.2) b = a; else while (a === b) b = rand(1, 9);   /* 2026-12-12 Codex 2周目 第4回：おなじ かずも ときどき 出す */ const e = pick(EM), f = pick(EM.filter(x => x !== e)); return tapc(`<div style="font-size:1.6em">${e.repeat(a)}</div><div style="font-size:1.6em">${f.repeat(b)}</div>おおいのは どっち？`, [e, f, 'おなじ'], a === b ? 'おなじ' : a > b ? e : f, `m${a}.${b}${e}${f}`); },
+    `かぞえて、かずが おおい ほうを えらぼう。<br>${row('🍎', 4)} と ${row('🍓', 2)} → 🍎 が おおい<br>${row('🍎', 3)} と ${row('🍓', 3)} → どちらも 3。「おなじ」`, TAP);
   add('1つ おおい・1つ すくない', () => { const up = Math.random() < 0.5, n = up ? rand(1, 9) : rand(2, 10), e = pick(EM), ans = up ? n + 1 : n - 1; return num(`${row(e, n)}${up ? 'もう 1つ ふえると いくつ？' : '1つ へると いくつ？'}`, ans, `u${up ? 1 : 0}${n}${e}`); },
     `1つ ふえると、つぎの かずに なるよ（3 → 4）。<br>1つ へると、まえの かずに なるよ（3 → 2）。`, TYPE);
   add('かずの じゅんばん', () => { const s = rand(1, 7), i = rand(0, 3), seq = [s, s + 1, s + 2, s + 3]; const ans = seq[i]; return num(`${MID(seq.map((x, j) => j === i ? '（　）' : x).join('　'))}<br>（　）に はいる かずは？`, ans, `o${s}.${i}`); },
-    `${MID('1 2 3 4 5 6 7 8 9 10')}<br>じゅんばんに いえるかな。`, TYPE);
+    `${MID('1 2 3 4 5 6 7 8 9 10')}<br>じゅんばんに いえるかな。`, `${MID('2　3　（　）　5')}<br>3の つぎ、5の まえは 4。だから （　）は 4。`, TYPE);
 })();
