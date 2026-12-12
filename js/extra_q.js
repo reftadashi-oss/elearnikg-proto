@@ -204,6 +204,14 @@
     Object.entries(W).forEach(([u, list]) => { const U = UNITS[u]; if (!U || !Array.isArray(U.lecture)) return;
       const page = `<b>この ことばも でるよ</b><br><span class="kcards">${list.split('|').map(x => { const [e, w] = x.split(' '); return card(e, w); }).join('')}</span>${NOTE[u] ? '<br>' + NOTE[u] : ''}`;
       U.lecture.splice(-1, 0, page); }); }
+  // 2026-12-12 Codex 2周目 第33〜57回：画数・部首・書きの 講義に れいを 足す
+  { const P = (u, page, at = -1) => { const U = UNITS[u]; if (U && Array.isArray(U.lecture)) U.lecture.splice(at < 0 ? U.lecture.length : at, 0, page); };
+    P('k10-9', '<b>{画|かく}の {多|おお}い {字|じ}の {数|かぞ}えかた</b><br>[[車]]：よこ → たて → よこ → よこ → よこ → よこ → たて。{書|か}きながら 1つずつ {数|かぞ}えると 7{画|かく}。');
+    P('k10-10', '<b>おれる {線|せん}と、{同|おな}じ {形|かたち}が ならぶ {字|じ}</b><br>[[田]]：2{画目|かくめ}は {上|うえ}から {右|みぎ}へ おれて {下|した}へ おりる。おれても 1{画|かく}なので、[[田]]は 5{画|かく}。<br>[[林]]：[[木]]（4{画|かく}）が 2つ。4 ＋ 4 で 8{画|かく}。');
+    const BU = '<b>{場所|ばしょ}が わかりにくい {部首|ぶしゅ}</b><br>';
+    P('k10-r1', BU + '[[出]]：{下|した}の「[[凵]]（うけばこ）」が {部首|ぶしゅ}。<br>[[気]]：{上|うえ}から {右|みぎ}を かこむ「[[气]]（きがまえ）」が {部首|ぶしゅ}。', -2);
+    P('k10-r2', BU + '[[正]]：{下|した}の「[[止]]（とめる）」が {部首|ぶしゅ}。<br>[[百]]：{下|した}の「[[白]]（しろ）」が {部首|ぶしゅ}。', -2);
+    Object.keys(UNITS).filter(u => /^k(8|9|10)-a\d+$/.test(u)).forEach(u => { const U = UNITS[u]; if (Array.isArray(U.lecture) && U.lecture[0] && /{書|か}くと/.test(U.lecture[0])) U.lecture[0] += '<br>えらぶ {前|まえ}に、{手元|てもと}の {紙|かみ}に {字|じ}を {書|か}いて みよう。{書|か}いてから えらぶと、{書|か}く {力|ちから}が つくよ。'; }); }
   // 1年「あと いくつで 10」：足した 形（10は 7と □・7と □で 10）を 講義でも 見せる
   const A = UNITS['m1-a72']; if (A && Array.isArray(A.lecture)) A.lecture.splice(-1, 0, '「10は 7と □」も「7と □で 10」も、「7は あと □で 10」と おなじ だよ。<br>どれも こたえは 3。');
   // ---------- 講義の 説明を 足す（2026年12月7日 Museの 点検：1〜3年の △。問題の 形が 講義に ない・答えの 書き方が ない など）----------
@@ -315,29 +323,32 @@
 // ---- 漢検「書き」：この 単元に 出る 字の 一覧（読み → 字）を 講義に 足す（2026-12-08 Museの 再点検 v502：⑧②） ----
 // 問題を 何回か 作って「[[よみ]]」と 答えの 字を あつめる。はじめて 講義を ひらいた ときに 作る。
 (() => {
-  Object.keys(UNITS).filter(u => /^k(8|9|10)-a\d+$/.test(u)).forEach(u => {
+  Object.keys(UNITS).filter(u => /^k(8|9|10)-a?\d+$/.test(u)).forEach(u => {   // 2026-12-12：読みの 単元（k10-1 など）にも 表を 出す
     const U = UNITS[u]; if (!Array.isArray(U.lecture)) return;
     const base = U.lecture; let made = null;
     Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set(v) { made = null; Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true }); }, get() {
       if (made) return made;
       // 2026年12月12日（v627点検）：前は 文の 先頭に ある 字だけ あつめて いたので、出る 字の 3〜4割が 表に なかった。
       // 文の どこに あっても あつめ、作る 回数も ふやす。「読みを えらぶ」単元（key が e…）は 字 → 読み の 表を 作る。
-      const m = new Map(), r = new Map();
+      // 2026-12-12 Codex 2周目 第33〜59回：1字に 読みが 1つしか のって いなかった（玉＝たま／だま、上＝うえ／のぼ など）。
+      // 字ごとに、出る 読みを ぜんぶ、問題の 文を れいに して ならべる
+      const m = new Map(); let kaki = 0, yomu = 0;
+      const ex = sent => sent.replace(/\[\[([^\]]+)\]\]/, '<u><i class="nf">$1</i></u>').replace(/。$/, '');
       try { for (let i = 0; i < 200; i++) U.make().forEach(q => {
         const key = String(q.key || ''), k = /\[\[([^\]]+)\]\]/.exec(key), y = /\[\[([^\]]+)\]\]/.exec(q.text || '');
-        if (key[0] === 'w' && k && y && !m.has(k[1])) m.set(k[1], y[1]);
-        const e = /^e[\s\S]*?\[\[([^\]]+)\]\][\s\S]*#(.+)$/.exec(key);
-        if (e && !r.has(e[1] + '#' + e[2])) r.set(e[1] + '#' + e[2], [e[1], e[2]]);
+        let kan = null, yomi = null, sent = null;
+        if (key[0] === 'w' && k && y) { kan = k[1]; yomi = y[1]; sent = key.slice(1).split('#')[0]; kaki++; }
+        const e = /^e([\s\S]*?\[\[([^\]]+)\]\][\s\S]*)#(.+)$/.exec(key);
+        if (e) { kan = e[2]; yomi = e[3]; sent = e[1]; yomu++; }
+        const a0 = q.answer && q.answer[0];   // 読みを 打つ 問題（key が 文そのもの か m＋文）
+        if (!kan && k && typeof a0 === 'string' && /^[ぁ-ゖー]+$/.test(a0) && !/^[we]/.test(key)) { kan = k[1]; yomi = a0; sent = key.replace(/^m/, '').split('#')[0]; yomu++; }
+        if (!kan) return; if (!m.has(kan)) m.set(kan, new Map()); const mm = m.get(kan); if (!mm.has(yomi)) mm.set(yomi, ex(sent));
       }); } catch (e) { }
-      const kaki = m.size >= 3;
-      if (!kaki && r.size < 3) return (made = base);
-      const list = kaki ? [...m].map(([kan, yomi]) => `<td>${yomi}</td><td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td>`)
-        : [...r.values()].sort((a, b) => a[0].localeCompare(b[0])).map(([kan, yomi]) => `<td><b style="font-size:1.4em">[[${kan}]]</b></td><td>${yomi}</td>`);
-      const pages = [];
-      for (let i = 0; i < list.length; i += 15) {
-        const part = list.slice(i, i + 15), rows = [];
-        for (let j = 0; j < part.length; j += 3) rows.push(`<tr>${part.slice(j, j + 3).join('')}</tr>`);
-        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / 15 + 1}/${Math.ceil(list.length / 15)}）<br>${kaki ? '{読|よ}み → {字|じ}の {形|かたち}' : '{字|じ} → {読|よ}み'}<table class="list" style="margin:4px auto">${rows.join('')}</table>`);
+      if (m.size < 3) return (made = base);
+      const list = [...m].map(([kan, mm]) => `<td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td><td style="text-align:left">${[...mm].map(([yo, s]) => `<b>${yo}</b>（${s}）`).join('<br>')}</td>`);
+      const pages = [], N = 6;
+      for (let i = 0; i < list.length; i += N) {
+        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / N + 1}/${Math.ceil(list.length / N)}）<br>{字|じ}・{読|よ}み（れい）。{同|おな}じ {字|じ}でも、ことばで {読|よ}みが かわるよ。<table class="list" style="margin:4px auto">${list.slice(i, i + N).map(x => `<tr>${x}</tr>`).join('')}</table>`);
       }
       return (made = [base[0], ...pages, ...base.slice(1)]);
     } });
