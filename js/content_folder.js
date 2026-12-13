@@ -269,7 +269,7 @@
       const f = find(id), to = dirAt(toNames); if (!f || !to || to.bin) return draw();
       if (cut && f.x.d) { const p = [...f.path, f.x.n]; if (toNames.length >= p.length && same(toNames.slice(0, p.length), p)) return say('その フォルダの 中には 移動(いどう)できないよ'), draw(); }
       if (cut && to === f.parent) { S.clip = null; return draw(); }
-      if (!cut && to === f.parent) { snap(); const c = reId(clone(f.x)); c.n = copyName(to, f.x.n); to.c.push(c); S.sel = c.id; say(`コピーしたよ：${esc(c.n)}`); return draw(); }
+      if (!cut && to === f.parent) { snap(); const c = reId(clone(f.x)); c.src = f.x.src || f.x.id; c.n = copyName(to, f.x.n); to.c.push(c); S.sel = c.id; say(`コピーしたよ：${esc(c.n)}`); return draw(); }
       const go2 = replace => { snap(); if (replace) to.c.splice(to.c.indexOf(replace), 1);
         let x = f.x; if (cut) { f.parent.c.splice(f.parent.c.indexOf(f.x), 1); S.clip = null; } else { x = reId(clone(f.x)); x.src = f.x.src || f.x.id; }   /* Codex 2周目 第888・890回：コピーには 元の ファイルの しるしを つける */
         to.c.push(x); S.sel = to === here() ? x.id : null; say(`${cut ? '移動(いどう)' : 'コピー'}したよ：${esc(x.n)} → ${esc(pathStr([S.root.n, ...toNames]))}`); };

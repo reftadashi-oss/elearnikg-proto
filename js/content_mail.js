@@ -31,7 +31,12 @@
   .mldone{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.mldone button{font-size:.7em;padding:4px 14px}
   table .mlx{display:none}.mlsum{display:none}table .mlsum{display:inline;font-size:.85em}table .mlins{display:none}.mlins{font-size:.72em;line-height:1.6}`;
   document.head.appendChild(css);
-  const W = {}; let wid = 0; window.MX = { W };
+  const W = {}; let wid = 0; const extra = (w, sent) => {
+    const multi = w.steps.some(x => /返信/.test(x.t)) && w.steps.some(x => /転送/.test(x.t));
+    if (!multi && !sent.some(m => w.steps.every(x => { try { return x.ok({ sent: [m], last: m }); } catch (_) { return false; } }))) return { t: '「やる こと」を ぜんぶ 1通(つう)の メールに まとめて 送(おく)ろう' };
+    if (sent.some(m => m.kind === 'fwd' && (() => { const o = w.inbox.find(x => x.id === m.ref); return o && !m.body.includes(o.body.trim().split('\n')[0]); })())) return { t: '転送(てんそう)する ときは、元(もと)の メールの 文(ぶん)を けさないで 送(おく)ろう' };
+    return null; };
+  window.MX = { W, extra };
   const ADDR = /^[A-Za-z0-9._-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
   const splitA = s => s.split(/[,;、，；\s]+/).map(x => x.trim()).filter(Boolean);
   const nameOf = a => (PEOPLE.find(p => p[1] === a) || [a])[0];
@@ -107,9 +112,7 @@
       if (ds.b === 'done') { if (S.draft) return ask('まだ 送信(そうしん)して いない メールが あるよ。送信(そうしん)か「すてる」を してから「できた」を おそう。', [['OK', () => {}]]);
         const s = st(); let bad = w.steps.find(x => { try { return !x.ok(s); } catch (_) { return true; } });
         /* Codex 2周目 第912〜915回：やる ことは 1通の メールで そろえる（返信と 転送の 2通を 使う 課題は のぞく）。転送は 元の 文を のこす */
-        const multi = w.steps.some(x => /返信/.test(x.t)) && w.steps.some(x => /転送/.test(x.t));
-        if (!bad && !multi && !S.sent.some(m => w.steps.every(x => { try { return x.ok({ sent: [m], last: m }); } catch (_) { return false; } }))) bad = { t: '「やる こと」を ぜんぶ 1通(つう)の メールに まとめて 送(おく)ろう' };
-        if (!bad && S.sent.some(m => m.kind === 'fwd' && (() => { const o = w.inbox.find(x => x.id === m.ref); return o && !m.body.includes(o.body.trim().split('\n')[0]); })())) bad = { t: '転送(てんそう)する ときは、元(もと)の メールの 文(ぶん)を けさないで 送(おく)ろう' };
+        if (!bad) bad = extra(w, S.sent);
         const a = document.querySelector('.ans'); if (!a || !document.getElementById('ok')) return;
         a.dataset.raw = a.value = bad ? `まだ：${bad.t.replace(/<[^>]+>/g, '').replace(/\(([ぁ-ゟ]+)\)/g, '')}` : 'できた'; document.getElementById('ok').click(); }
     });
