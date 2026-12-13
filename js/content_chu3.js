@@ -241,7 +241,7 @@
   ], `直角三角形の 直角を はさむ 2辺の 長さを a、b、斜辺(しゃへん)の 長さを c と すると、<br>${big(`a${sq} ＋ b${sq} ＝ c${sq}`)}<br>これを ${big('三平方の 定理')}と いうよ。`,
     `2辺が 3 cm と 4 cm → ${big(`c${sq} ＝ 9 ＋ 16 ＝ 25　c ＝ 5`)}<br>2辺が 1 cm と 2 cm → ${big(`c${sq} ＝ 5　c ＝ ${R(5)}`)}<br>${ENTER}`);
   add(s7, '定理の 逆・特別な 直角三角形', [
-    () => { const t = tri(), f = () => { const [a, b, c] = tri(); return [a, b, c + pick([1, 2])]; }, s = x => `${x[0]} cm、${x[1]} cm、${x[2]} cm`, o = [s(t), s(f()), s(f())]; if (new Set(o).size < 3) return null; return ch('3辺の 長さが 次の ような 三角形の うち、直角三角形は どれ？', o, s(t), `a${t}${o}`, true); },
+    () => { const t = tri(), f = () => { for (let i = 0; i < 50; i++) { const [a, b, c] = tri(), d = c + pick([1, 2]); if (a + b > d) return [a, b, d]; } return [5, 6, 7]; }   /* Codex 2周目 第828回：三角形に なる 長さだけ */, s = x => `${x[0]} cm、${x[1]} cm、${x[2]} cm`, o = [s(t), s(f()), s(f())]; if (new Set(o).size < 3) return null; return ch('3辺の 長さが 次の ような 三角形の うち、直角三角形は どれ？', o, s(t), `a${t}${o}`, true); },
     () => { const a = ri(2, 12); return qn(`1辺が ${a} cm の 正方形の 対角線の 長さは ${big(`<b>ア</b>${R('<b>イ</b>')} cm`)}。ア・イは？`, [a, 2], `b${a}`); },
     () => { const a = ri(1, 9); return qn(`1辺が ${2 * a} cm の 正三角形の 高さは ${big(`<b>ア</b>${R('<b>イ</b>')} cm`)}。ア・イは？`, [a, 3], `c${a}`, [`高さ ＝ ${FR(R(3), 2)} × 1辺`]); },
     () => { const a = ri(2, 12); return q(`30°、60°、90° の 直角三角形で、斜辺(しゃへん)が ${2 * a} cm。いちばん 短い 辺は 何 cm？`, a, `d${a}`); },
