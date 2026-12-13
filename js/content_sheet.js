@@ -199,6 +199,8 @@
   const vote = () => { const k = pick(Object.keys(DATA)), names = shuffle(DATA[k]).slice(0, 5), mono = a => a.every((x, i) => !i || x >= a[i - 1]) || a.every((x, i) => !i || x <= a[i - 1]); let nums; do { nums = names.map(() => rand(2, 15)); } while (mono(nums)); const cells = { A1: k, B1: 'にんずう' }; names.forEach((n, i) => { cells['A' + (i + 2)] = n; cells['B' + (i + 2)] = String(nums[i]); }); return { k, names, nums, cells }; };
   const sorted = (v, d) => { const m = { A1: v.cells.A1, B1: 'にんずう' }; v.names.map((n, i) => [n, v.nums[i]]).sort((a, b) => d * (a[1] - b[1])).forEach((x, i) => { m['A' + (i + 2)] = x[0]; m['B' + (i + 2)] = String(x[1]); }); return m; };
   const isF = (s, a) => /^=/.test(s.raw(a));
+  /* Codex 2周目 第900〜905回：数を そのまま 書いた 式では なく、セルを 使って 計算して いるかを、もとの 数を かえて たしかめる */
+  const same = (s, a, mf) => [3, 7].every(k => { const ch = {}; Object.keys(s.cells).forEach((c, i) => { const r = String(s.cells[c]); if (/^\s*-?\d+(\.\d+)?\s*$/.test(r)) ch[c] = String(+r + k * (i + 2)); }); const c1 = { ...s.cells, ...ch }, x = calc(c1, a), y = calc({ ...c1, [a]: mf }, a); return typeof x === 'number' && Math.abs(x - y) < 1e-9; });
   const fnIs = (s, a, fn) => new RegExp(`^=\\s*${fn}\\s*\\(`, 'i').test(toHalf(s.raw(a)));
   const G = {
     1: [   // 入力
@@ -211,29 +213,29 @@
     ],
     2: [   // 式
       () => { const a = rand(12, 90), b = rand(5, 60); const cells = { A1: 'まえ', B1: 'あと', C1: 'あわせて', A2: String(a), B2: String(b) };
-        return { key: `f1-${a}-${b}`, cells, model: { ...cells, C2: '=A2+B2' }, steps: [{ t: 'C2 に、A2 と B2 を たす 式(しき)（<b>=A2+B2</b>）を 入(い)れる', ok: s => isF(s, 'C2') && s.v('C2') === a + b && /A2/i.test(s.raw('C2')) && /B2/i.test(s.raw('C2')) }] }; },
+        return { key: `f1-${a}-${b}`, cells, model: { ...cells, C2: '=A2+B2' }, steps: [{ t: 'C2 に、A2 と B2 を たす 式(しき)（<b>=A2+B2</b>）を 入(い)れる', ok: s => isF(s, 'C2') && s.v('C2') === a + b && same(s, 'C2', '=A2+B2') }] }; },
       () => { const p = rand(3, 12) * 10, n = rand(2, 9); const cells = { A1: 'ねだん', B1: 'こすう', C1: 'だい金', A2: String(p), B2: String(n) };
-        return { key: `f2-${p}-${n}`, cells, model: { ...cells, C2: '=A2*B2' }, steps: [{ t: 'C2 に、ねだん × こすう の 式(しき)を 入(い)れる（かけ算(ざん)は <b>*</b>）', ok: s => isF(s, 'C2') && s.v('C2') === p * n && /A2/i.test(s.raw('C2')) }] }; },
+        return { key: `f2-${p}-${n}`, cells, model: { ...cells, C2: '=A2*B2' }, steps: [{ t: 'C2 に、ねだん × こすう の 式(しき)を 入(い)れる（かけ算(ざん)は <b>*</b>）', ok: s => isF(s, 'C2') && s.v('C2') === p * n && same(s, 'C2', '=A2*B2') }] }; },
       () => { const a = rand(300, 900), b = rand(50, 250); const cells = { A1: 'もって いた', B1: 'つかった', C1: 'のこり', A2: String(a), B2: String(b) };
-        return { key: `f3-${a}-${b}`, cells, model: { ...cells, A2: '1000', C2: '=A2-B2' }, steps: [{ t: 'C2 に、のこりを 出(だ)す 式(しき)（A2 − B2）を 入(い)れる', ok: s => isF(s, 'C2') && s.v('C2') === s.v('A2') - b && /A2/i.test(s.raw('C2')) },
+        return { key: `f3-${a}-${b}`, cells, model: { ...cells, A2: '1000', C2: '=A2-B2' }, steps: [{ t: 'C2 に、のこりを 出(だ)す 式(しき)（A2 − B2）を 入(い)れる', ok: s => isF(s, 'C2') && s.v('C2') === s.v('A2') - b && same(s, 'C2', '=A2-B2') },
           { t: 'A2 を 1000 に 変(か)えて、C2 の 答(こた)えが かわるのを 見(み)る', ok: s => s.v('A2') === 1000 && s.v('C2') === 1000 - b }] }; },
     ],
     3: [   // 関数
       () => { const v = vote();
-        return { key: `sum-${v.nums.join()}`, cells: { ...v.cells, A7: 'ごうけい' }, model: { ...v.cells, A7: 'ごうけい', B7: '=SUM(B2:B6)' }, steps: [{ t: 'B7 に、人数(にんずう)の 合計(ごうけい)を <b>SUM</b> で 出(だ)す（=SUM(B2:B6)）', ok: s => fnIs(s, 'B7', 'SUM') && s.v('B7') === v.nums.reduce((x, y) => x + y, 0) }] }; },
+        return { key: `sum-${v.nums.join()}`, cells: { ...v.cells, A7: 'ごうけい' }, model: { ...v.cells, A7: 'ごうけい', B7: '=SUM(B2:B6)' }, steps: [{ t: 'B7 に、人数(にんずう)の 合計(ごうけい)を <b>SUM</b> で 出(だ)す（=SUM(B2:B6)）', ok: s => fnIs(s, 'B7', 'SUM') && s.v('B7') === v.nums.reduce((x, y) => x + y, 0) && same(s, 'B7', '=SUM(B2:B6)') }] }; },
       () => { const v = vote();
-        return { key: `avg-${v.nums.join()}`, cells: { ...v.cells, A7: 'へいきん' }, model: { ...v.cells, A7: 'へいきん', B7: '=AVERAGE(B2:B6)' }, steps: [{ t: 'B7 に、人数(にんずう)の 平均(へいきん)を <b>AVERAGE</b> で 出(だ)す', ok: s => fnIs(s, 'B7', 'AVERAGE') && Math.abs(s.v('B7') - v.nums.reduce((x, y) => x + y, 0) / 5) < 1e-6 }] }; },
+        return { key: `avg-${v.nums.join()}`, cells: { ...v.cells, A7: 'へいきん' }, model: { ...v.cells, A7: 'へいきん', B7: '=AVERAGE(B2:B6)' }, steps: [{ t: 'B7 に、人数(にんずう)の 平均(へいきん)を <b>AVERAGE</b> で 出(だ)す', ok: s => fnIs(s, 'B7', 'AVERAGE') && Math.abs(s.v('B7') - v.nums.reduce((x, y) => x + y, 0) / 5) < 1e-6 && same(s, 'B7', '=AVERAGE(B2:B6)') }] }; },
       () => { const v = vote();
         return { key: `mx-${v.nums.join()}`, cells: { ...v.cells, A7: 'いちばん 多い', A8: 'いちばん 少ない' }, model: { ...v.cells, A7: 'いちばん 多い', A8: 'いちばん 少ない', B7: '=MAX(B2:B6)', B8: '=MIN(B2:B6)' },
-          steps: [{ t: 'B7 に <b>MAX</b>（いちばん 大(おお)きい 数(かず)）', ok: s => fnIs(s, 'B7', 'MAX') && s.v('B7') === Math.max(...v.nums) }, { t: 'B8 に <b>MIN</b>（いちばん 小(ちい)さい 数(かず)）', ok: s => fnIs(s, 'B8', 'MIN') && s.v('B8') === Math.min(...v.nums) }] }; },
+          steps: [{ t: 'B7 に <b>MAX</b>（いちばん 大(おお)きい 数(かず)）', ok: s => fnIs(s, 'B7', 'MAX') && s.v('B7') === Math.max(...v.nums) && same(s, 'B7', '=MAX(B2:B6)') }, { t: 'B8 に <b>MIN</b>（いちばん 小(ちい)さい 数(かず)）', ok: s => fnIs(s, 'B8', 'MIN') && s.v('B8') === Math.min(...v.nums) && same(s, 'B8', '=MIN(B2:B6)') }] }; },
     ],
     4: [   // オートフィル・コピー
       () => { const k = pick(Object.keys(DATA)), n = shuffle(DATA[k]).slice(0, 4), p = n.map(() => rand(2, 9) * 10), q = n.map(() => rand(1, 6));
         const cells = { A1: k, B1: 'ねだん', C1: 'こすう', D1: 'だい金' }; n.forEach((x, i) => { cells['A' + (i + 2)] = x; cells['B' + (i + 2)] = String(p[i]); cells['C' + (i + 2)] = String(q[i]); }); cells.D2 = '=B2*C2';
         const m = { ...cells }; [3, 4, 5].forEach(r => { m['D' + r] = `=B${r}*C${r}`; });
-        return { key: `af-${p.join()}`, cells, model: m, steps: [{ t: 'D2 の 式(しき)を、<b>オートフィル</b>（D2 を えらんで 右下(みぎした)の ■ を D5 まで ドラッグ）で D3〜D5 に コピーする', ok: s => [3, 4, 5].every(r => isF(s, 'D' + r) && s.v('D' + r) === p[r - 2] * q[r - 2]) }] }; },
+        return { key: `af-${p.join()}`, cells, model: m, steps: [{ t: 'D2 の 式(しき)を、<b>オートフィル</b>（D2 を えらんで 右下(みぎした)の ■ を D5 まで ドラッグ）で D3〜D5 に コピーする', ok: s => [3, 4, 5].every(r => isF(s, 'D' + r) && s.v('D' + r) === p[r - 2] * q[r - 2] && same(s, 'D' + r, `=B${r}*C${r}`)) }] }; },
       () => { const v = vote(), cells = { ...v.cells, C1: '2ばい' }; cells.C2 = '=B2*2'; const m = { ...cells }; [3, 4, 5, 6].forEach(r => { m['C' + r] = `=B${r}*2`; });
-        return { key: `af2-${v.nums.join()}`, cells, model: m, steps: [{ t: 'C2 の 式(しき)を C3〜C6 に コピーする（オートフィル か Ctrl+C → Ctrl+V）', ok: s => [3, 4, 5, 6].every(r => isF(s, 'C' + r) && s.v('C' + r) === v.nums[r - 2] * 2) }] }; },
+        return { key: `af2-${v.nums.join()}`, cells, model: m, steps: [{ t: 'C2 の 式(しき)を C3〜C6 に コピーする（オートフィル か Ctrl+C → Ctrl+V）', ok: s => [3, 4, 5, 6].every(r => isF(s, 'C' + r) && s.v('C' + r) === v.nums[r - 2] * 2 && same(s, 'C' + r, `=B${r}*2`)) }] }; },
       () => { const cells = { A1: 'ばん', A2: '1', A3: '2' }; const m = { ...cells }; [4, 5, 6, 7, 8].forEach((r, i) => { m['A' + r] = '=A' + (r - 1) + '+1'; });
         return { key: 'af3', cells, model: m, steps: [{ t: 'A4〜A8 に 3・4・5・6・7 と 番号(ばんごう)を 入(い)れる（A4 に =A3+1 を 入(い)れて オートフィルが はやい）', ok: s => [4, 5, 6, 7, 8].every(r => s.v('A' + r) === r - 1) }] }; },
     ],
@@ -247,7 +249,7 @@
       () => { const v = vote();
         return { key: `ch-${v.nums.join()}`, cells: v.cells, model: v.cells, modelChart: { range: 'A2:B6' }, steps: [{ t: 'A2:B6 を えらんで「📊 グラフ」で 棒(ぼう)グラフを 作(つく)る', ok: s => !!s.chart && s.chart.range === 'A2:B6' }] }; },
       () => { const v = vote();
-        return { key: `ch2-${v.nums.join()}`, cells: v.cells, model: sorted(v, -1), modelChart: { range: 'A2:B6' }, steps: [{ t: '人数(にんずう)の 多(おお)い 順(じゅん)に 並(なら)べかえる', ok: s => { for (let r = 2; r < 6; r++) if (!(s.v('B' + r) >= s.v('B' + (r + 1)))) return false; return true; } }, { t: 'A2:B6 で 棒(ぼう)グラフを 作(つく)る', ok: s => !!s.chart && s.chart.range === 'A2:B6' }] }; },
+        return { key: `ch2-${v.nums.join()}`, cells: v.cells, model: sorted(v, -1), modelChart: { range: 'A2:B6' }, steps: [{ t: '人数(にんずう)の 多(おお)い 順(じゅん)に 並(なら)べかえる', ok: s => { for (let r = 2; r < 6; r++) if (!(s.v('B' + r) >= s.v('B' + (r + 1)))) return false; const pr = [2, 3, 4, 5, 6].map(r => s.raw('A' + r) + ':' + s.v('B' + r)).sort().join(), or = v.names.map((n, i) => n + ':' + v.nums[i]).sort().join(); return pr === or; } }, { t: 'A2:B6 で 棒(ぼう)グラフを 作(つく)る', ok: s => !!s.chart && s.chart.range === 'A2:B6' }] }; },
     ],
     7: [   // まとめ：こづかい帳
       () => { const items = shuffle([['ノート', 120], ['おかし', 150], ['えんぴつ', 80], ['ジュース', 130], ['シール', 200]]).slice(0, 3), start = rand(5, 10) * 100;
@@ -255,8 +257,8 @@
         const m = { ...cells, B3: String(items[0][1]), B4: String(items[1][1]), B5: String(items[2][1]), B6: '=SUM(B3:B5)', B7: '=B2-B6' };
         return { key: `kz-${start}-${items.map(x => x[1]).join()}`, cells, model: m, steps: [
           { t: `B3〜B5 に 使(つか)った お金(かね)（${items.map(x => `${x[0]} ${x[1]}`).join('・')}）を 入(い)れる`, ok: s => items.every((x, i) => s.v('B' + (i + 3)) === x[1]) },
-          { t: 'B6 に、使(つか)った お金(かね)の 合計(ごうけい)を SUM で 出(だ)す', ok: s => fnIs(s, 'B6', 'SUM') && s.v('B6') === items.reduce((t, x) => t + x[1], 0) },
-          { t: 'B7 に、のこりを 式(しき)で 出(だ)す（もらった − 使(つか)った ごうけい）', ok: s => isF(s, 'B7') && s.v('B7') === start - items.reduce((t, x) => t + x[1], 0) }] }; },
+          { t: 'B6 に、使(つか)った お金(かね)の 合計(ごうけい)を SUM で 出(だ)す', ok: s => fnIs(s, 'B6', 'SUM') && s.v('B6') === items.reduce((t, x) => t + x[1], 0) && same(s, 'B6', '=SUM(B3:B5)') },
+          { t: 'B7 に、のこりを 式(しき)で 出(だ)す（もらった − 使(つか)った ごうけい）', ok: s => isF(s, 'B7') && s.v('B7') === start - items.reduce((t, x) => t + x[1], 0) && same(s, 'B7', '=B2-B6') }] }; },
     ],
   };
   const three = list => () => [0, 1, 2].map(i => editQ(list.length >= 3 ? shuffle(list)[i % list.length] : list[i % list.length])());

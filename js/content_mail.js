@@ -105,7 +105,11 @@
       }
       if (ds.b === 'reset') { if (!confirm('はじめの 形に もどしますか？')) return; S.inbox = w.inbox.map(x => ({ ...x })); S.sent = []; S.draft = null; S.msg = null; S.box = 'in'; S.sel = 0; S.stat = ''; return draw(); }
       if (ds.b === 'done') { if (S.draft) return ask('まだ 送信(そうしん)して いない メールが あるよ。送信(そうしん)か「すてる」を してから「できた」を おそう。', [['OK', () => {}]]);
-        const s = st(), bad = w.steps.find(x => { try { return !x.ok(s); } catch (_) { return true; } });
+        const s = st(); let bad = w.steps.find(x => { try { return !x.ok(s); } catch (_) { return true; } });
+        /* Codex 2周目 第912〜915回：やる ことは 1通の メールで そろえる（返信と 転送の 2通を 使う 課題は のぞく）。転送は 元の 文を のこす */
+        const multi = w.steps.some(x => /返信/.test(x.t)) && w.steps.some(x => /転送/.test(x.t));
+        if (!bad && !multi && !S.sent.some(m => w.steps.every(x => { try { return x.ok({ sent: [m], last: m }); } catch (_) { return false; } }))) bad = { t: '「やる こと」を ぜんぶ 1通(つう)の メールに まとめて 送(おく)ろう' };
+        if (!bad && S.sent.some(m => m.kind === 'fwd' && (() => { const o = w.inbox.find(x => x.id === m.ref); return o && !m.body.includes(o.body.trim().split('\n')[0]); })())) bad = { t: '転送(てんそう)する ときは、元(もと)の メールの 文(ぶん)を けさないで 送(おく)ろう' };
         const a = document.querySelector('.ans'); if (!a || !document.getElementById('ok')) return;
         a.dataset.raw = a.value = bad ? `まだ：${bad.t.replace(/<[^>]+>/g, '').replace(/\(([ぁ-ゟ]+)\)/g, '')}` : 'できた'; document.getElementById('ok').click(); }
     });
@@ -154,7 +158,7 @@
     3: [   // 返信
       () => { const me = pick(ME);
         return { key: `re-${me}`, me, myAddr: myAddr(me), inbox: inboxFor(me), modelSent: [{ to: [P('山田先生')[1]], cc: [], subject: 'Re: あしたの クラブ', kind: 'reply', body: `山田先生\n\nわかりました。3時に パソコン室に 行きます。\n\n${me}` }],
-          steps: [{ t: '山田先生(やまだせんせい)の「あしたの クラブ」に <b>返信(へんしん)</b>する（件名(けんめい)は「Re:」の まま）', ok: s => s.sent.some(m => m.kind === 'reply' && m.ref === 1 && /^re:/i.test(m.subject)) },
+          steps: [{ t: '山田先生(やまだせんせい)の「あしたの クラブ」に <b>返信(へんしん)</b>する（件名(けんめい)は「Re:」の まま）', ok: s => s.sent.some(m => m.kind === 'reply' && m.ref === 1 && /^re:/i.test(m.subject) && m.to.includes(P('山田先生')[1])) },
             { t: `本文(ほんぶん)：宛名(あてな)・「わかりました」・名前(なまえ)「${me}」`, ok: s => s.sent.some(m => m.ref === 1 && atena(m.body, '山田先生') && /わかりました/.test(m.body) && sign(m.body, me)) }] }; },
       () => { const me = pick(ME), [nm, ad] = pick(PEOPLE.slice(3).filter(p => p[0] !== 'ひかり'));
         return { key: `fw-${ad}`, me, myAddr: myAddr(me), inbox: inboxFor(me), modelSent: [{ to: [ad], cc: [], subject: 'Fw: おしらせ：本の 日', kind: 'fwd', body: `${nm}さん\n\nじむしつからの おしらせです。\n\n${me}` }],
@@ -162,7 +166,7 @@
             { t: `転送(てんそう)の 上(うえ)に、ひとこと（宛名(あてな)と 自分(じぶん)の 名前(なまえ)「${me}」）を 書(か)く`, ok: s => s.sent.some(m => m.ref === 3 && atena(m.body, nm) && sign(m.body, me)) }] }; },
       () => { const me = pick(ME), n = pick(['1ばん', '2ばん', 'さいご']);
         return { key: `all-${me}-${n}`, me, myAddr: myAddr(me), inbox: inboxFor(me), modelSent: [{ to: [P('森先生')[1]], cc: [P('ひかり')[1], P('山田先生')[1]], subject: 'Re: はっぴょうかいの じゅんばん', kind: 'all', body: `森先生\n\n${n}が いいです。\n\n${me}` }],
-          steps: [{ t: '森先生(もりせんせい)の「はっぴょうかいの じゅんばん」に <b>全員(ぜんいん)に 返信(へんしん)</b>（ひかりさん・山田先生(やまだせんせい)にも とどく）', ok: s => s.sent.some(m => m.ref === 2 && m.to.includes(P('森先生')[1]) && [...m.to, ...m.cc].includes(P('ひかり')[1])) },
+          steps: [{ t: '森先生(もりせんせい)の「はっぴょうかいの じゅんばん」に <b>全員(ぜんいん)に 返信(へんしん)</b>（ひかりさん・山田先生(やまだせんせい)にも とどく）', ok: s => s.sent.some(m => m.ref === 2 && m.to.includes(P('森先生')[1]) && [...m.to, ...m.cc].includes(P('ひかり')[1]) && [...m.to, ...m.cc].includes(P('山田先生')[1])) },
             { t: `本文(ほんぶん)に「${n}」が いい と 書(か)いて、さいごに 名前(なまえ)「${me}」`, ok: s => s.sent.some(m => m.ref === 2 && own(m.body).includes(n) && sign(m.body, me)) }] }; },
     ],
     4: [   // CC

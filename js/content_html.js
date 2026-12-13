@@ -147,21 +147,21 @@
         return one(`p-${a[0]}`, `  <h1>${k}</h1>\n  <!-- この 下に 書こう -->\n`, [{ t: `文(ぶん)（<b>p</b>）で「<b>${s}</b>」と 出(だ)す`, ok: ({ D }) => [...D('index.html').querySelectorAll('p')].some(p => has(p, s)) }], `  <h1>${k}</h1>\n  <p>${s}</p>\n`); },
       () => { const { k, items } = theme(), [a, b] = items;
         return one(`h2-${a[0]}`, `  <h1>${k}</h1>\n`, [
-          { t: `小(ちい)さい 見出(みだ)し（<b>h2</b>）を 2つ 作(つく)って、「<b>${a[0]}</b>」「<b>${b[0]}</b>」と 書(か)く`, ok: ({ D }) => { const h = [...D('index.html').querySelectorAll('h2')]; return h.some(x => has(x, a[0])) && h.some(x => has(x, b[0])); } },
+          { t: `小(ちい)さい 見出(みだ)し（<b>h2</b>）を 2つ 作(つく)って、「<b>${a[0]}</b>」「<b>${b[0]}</b>」と 書(か)く`, ok: ({ D }) => { const h = [...D('index.html').querySelectorAll('h2')]; return h.length >= 2 && h.some(x => has(x, a[0]) && !has(x, b[0])) && h.some(x => has(x, b[0]) && !has(x, a[0])); } },
           { t: 'それぞれの 下(した)に 文(ぶん)（<b>p</b>）を 1つずつ 書(か)く', ok: ({ D }) => [...D('index.html').querySelectorAll('h2')].filter(x => x.nextElementSibling && x.nextElementSibling.tagName === 'P' && txt(x.nextElementSibling)).length >= 2 }],
           `  <h1>${k}</h1>\n  <h2>${a[0]}</h2>\n  <p>${a[0]}の ことを 書く。</p>\n  <h2>${b[0]}</h2>\n  <p>${b[0]}の ことを 書く。</p>\n`); },
     ],
     2: [
       () => { const { k, items } = theme(), [a] = items;
-        return one(`st-${a[0]}`, `  <h1>${k}</h1>\n  <p>いちばん すきなのは ${a[0]} です。</p>\n`, [{ t: `「<b>${a[0]}</b>」を 太字(ふとじ)（<b>strong</b>）に する`, ok: ({ D }) => [...D('index.html').querySelectorAll('strong,b')].some(x => txt(x) === a[0]) }],
+        return one(`st-${a[0]}`, `  <h1>${k}</h1>\n  <p>いちばん すきなのは ${a[0]} です。</p>\n`, [{ t: `「<b>${a[0]}</b>」を 太字(ふとじ)（<b>strong</b>）に する`, ok: ({ D }) => [...D('index.html').querySelectorAll('strong')].some(x => txt(x) === a[0]) }],
           `  <h1>${k}</h1>\n  <p>いちばん すきなのは <strong>${a[0]}</strong> です。</p>\n`); },
       () => { const { k, items } = theme(), [a, b, c] = items;
-        return one(`br-${a[0]}`, `  <h1>${k}</h1>\n  <p>${a[0]} ${b[0]} ${c[0]}</p>\n`, [{ t: `文(ぶん)の 中(なか)で 改行(かいぎょう)（<b>br</b>）を 使(つか)って、${a[0]}・${b[0]}・${c[0]} を 3行(ぎょう)に 分(わ)ける`, ok: ({ D }) => [...D('index.html').querySelectorAll('p')].some(p => p.querySelectorAll('br').length >= 2 && [a, b, c].every(x => has(p, x[0]))) }],
+        return one(`br-${a[0]}`, `  <h1>${k}</h1>\n  <p>${a[0]} ${b[0]} ${c[0]}</p>\n`, [{ t: `文(ぶん)の 中(なか)で 改行(かいぎょう)（<b>br</b>）を 使(つか)って、${a[0]}・${b[0]}・${c[0]} を 3行(ぎょう)に 分(わ)ける`, ok: ({ D }) => [...D('index.html').querySelectorAll('p')].some(p => { const ln = p.innerHTML.split(/<br\s*\/?>/i).map(x => x.replace(/<[^>]+>/g, '').trim()); return ln.length === 3 && [a, b, c].every((x, i) => ln[i] === x[0]); }) }],
           `  <h1>${k}</h1>\n  <p>${a[0]}<br>\n  ${b[0]}<br>\n  ${c[0]}</p>\n`); },
       () => { const { k, items } = theme(), [a, b] = items;
         return one(`st2-${a[0]}`, `  <h1>${k}</h1>\n`, [
           { t: `文(ぶん)（<b>p</b>）を 2つ 書(か)いて、1つ目(め)に「<b>${a[0]}</b>」、2つ目(め)に「<b>${b[0]}</b>」を 入(い)れる`, ok: ({ D }) => { const p = [...D('index.html').querySelectorAll('p')]; return p.length >= 2 && has(p[0], a[0]) && has(p[1], b[0]); } },
-          { t: `「${b[0]}」を 太字(ふとじ)（<b>strong</b>）に する`, ok: ({ D }) => [...D('index.html').querySelectorAll('strong,b')].some(x => txt(x) === b[0]) }],
+          { t: `「${b[0]}」を 太字(ふとじ)（<b>strong</b>）に する`, ok: ({ D }) => [...D('index.html').querySelectorAll('strong')].some(x => txt(x) === b[0]) }],
           `  <h1>${k}</h1>\n  <p>${a[0]}も すき。</p>\n  <p><strong>${b[0]}</strong>は もっと すき。</p>\n`); },
     ],
     3: [
@@ -172,7 +172,7 @@
         return one(`ol-${S[0]}`, `  <h1>${S[0]}</h1>\n`, [{ t: `番号(ばんごう)の リスト（<b>ol</b> と <b>li</b>）で、「${S[1].join('」→「')}」の じゅんに ならべる`, ok: ({ D }) => [...D('index.html').querySelectorAll('ol')].some(o => { const li = [...o.querySelectorAll('li')]; return li.length >= 3 && S[1].every((s, i) => li[i] && has(li[i], s)); }) }],
           `  <h1>${S[0]}</h1>\n  <ol>\n${S[1].map(x => `    <li>${x}</li>`).join('\n')}\n  </ol>\n`); },
       () => { const { k, items } = theme(), L = items.slice(0, 3);
-        return one(`ul2-${k}`, `  <h1>${k}</h1>\n  <ul>\n    <li>${L[0][0]}</li>\n  </ul>\n`, [{ t: `リストに「<b>${L[1][0]}</b>」「<b>${L[2][0]}</b>」を 足(た)して、3つに する`, ok: ({ D }) => [...D('index.html').querySelectorAll('ul')].some(u => u.querySelectorAll('li').length >= 3 && L.every(x => [...u.querySelectorAll('li')].some(li => has(li, x[0])))) }],
+        return one(`ul2-${k}`, `  <h1>${k}</h1>\n  <ul>\n    <li>${L[0][0]}</li>\n  </ul>\n`, [{ t: `リストに「<b>${L[1][0]}</b>」「<b>${L[2][0]}</b>」を 足(た)して、3つに する`, ok: ({ D }) => [...D('index.html').querySelectorAll('ul')].some(u => u.querySelectorAll(':scope > li').length === 3 && L.every(x => [...u.querySelectorAll(':scope > li')].some(li => has(li, x[0])))) }],
           `  <h1>${k}</h1>\n  <ul>\n${L.map(x => `    <li>${x[0]}</li>`).join('\n')}\n  </ul>\n`); },
     ],
     4: [
@@ -180,7 +180,7 @@
         return one(`img-${a[1]}`, `  <h1>${k}</h1>\n`, [{ t: `<b>img</b> で ${a[0]}の 絵(え)（<b>${a[1]}.png</b>）を 出(だ)す`, ok: ({ D }) => [...D('index.html').querySelectorAll('img')].some(i => (i.getAttribute('src') || '').toLowerCase() === a[1] + '.png') }],
           `  <h1>${k}</h1>\n  <img src="${a[1]}.png">\n`, true); },
       () => { const { k, items } = theme(), [a] = items;
-        return one(`alt-${a[1]}`, `  <h1>${k}</h1>\n  <img src="${a[1]}.png">\n`, [{ t: `絵(え)に <b>alt</b>（絵(え)の 説明(せつめい)）で「<b>${a[0]}の 絵</b>」と つける`, ok: ({ D }) => [...D('index.html').querySelectorAll('img')].some(i => (i.getAttribute('alt') || '').includes(`${a[0]}の 絵`) || (i.getAttribute('alt') || '').includes(`${a[0]}の絵`)) }],
+        return one(`alt-${a[1]}`, `  <h1>${k}</h1>\n  <img src="${a[1]}.png">\n`, [{ t: `絵(え)に <b>alt</b>（絵(え)の 説明(せつめい)）で「<b>${a[0]}の 絵</b>」と つける`, ok: ({ D }) => [...D('index.html').querySelectorAll('img')].some(i => (i.getAttribute('src') || '').trim().toLowerCase() === `${a[1]}.png` && ((i.getAttribute('alt') || '').includes(`${a[0]}の 絵`) || (i.getAttribute('alt') || '').includes(`${a[0]}の絵`))) }],
           `  <h1>${k}</h1>\n  <img src="${a[1]}.png" alt="${a[0]}の 絵">\n`, true); },
       () => { const { k, items } = theme(), [a, b] = items;
         return one(`img2-${a[1]}`, `  <h1>${k}</h1>\n`, [
@@ -206,8 +206,8 @@
           `  <h1>${k}の 人気</h1>\n  <table border="1">\n${L.map((x, i) => `    <tr><td>${x[0]}</td><td>${n[i]}</td></tr>`).join('\n')}\n  </table>\n`); },
       () => { const D5 = ['げつ', 'か', 'すい'], S = shuffle(['こくご', 'さんすう', 'りか', 'しゃかい', 'おんがく']).slice(0, 3);
         return one(`tb2-${S.join()}`, '  <h1>じかんわり</h1>\n', [
-          { t: `表(ひょう)の 1行目(ぎょう め)に 見出(みだ)し（<b>th</b>）で ${D5.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('tr')].some(tr => { const th = [...tr.querySelectorAll('th')].map(txt); return D5.every(d => th.includes(d)); }) },
-          { t: `2行目(ぎょう め)に（<b>td</b>）で ${S.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('tr')].some(tr => { const td = [...tr.querySelectorAll('td')].map(txt); return S.every((s, i) => td[i] === s); }) }],
+          { t: `表(ひょう)の 1行目(ぎょう め)に 見出(みだ)し（<b>th</b>）で ${D5.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[0]; const th = tr ? [...tr.querySelectorAll('th')].map(txt) : []; return D5.every((d, i) => th[i] === d); }) },
+          { t: `2行目(ぎょう め)に（<b>td</b>）で ${S.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[1]; const td = tr ? [...tr.querySelectorAll('td')].map(txt) : []; return S.every((s, i) => td[i] === s); }) }],   /* Codex 2周目 第891〜896回：見出しは 別々、br は 1行 1語、li は ちょうど 3つ、alt は 同じ img、表は 1行目と 2行目 */
           `  <h1>じかんわり</h1>\n  <table border="1">\n    <tr><th>${D5.join('</th><th>')}</th></tr>\n    <tr><td>${S.join('</td><td>')}</td></tr>\n  </table>\n`); },
     ],
     7: [
@@ -272,6 +272,6 @@
     `${C('background-color')}＝背景(はいけい)の 色(いろ)。ページ ぜんぶなら ${C('<body style="background-color: lightyellow">')}。<br>${C('font-size')}＝文字(もじ)の 大(おお)きさ。${C('style="font-size: 24px"')}（px＝ピクセル。画面(がめん)の 点(てん)の 数(かず)）。`,
     `書(か)きかた：${C('style="なにを: どうする"')}。<b>:</b>（コロン）の あとに 決(き)める 中身(なかみ)。2つ 決(き)める ときは ${C(';')} で 区切(くぎ)る：${C('style="color: red; font-size: 30px"')}`]);
   add(8, 'まとめ（すきな もの しょうかい ページ）', [
-    'これまでの タグを 使(つか)って、「すきな もの しょうかい ページ」を 作(つく)ろう。やる ことが 5つ あるよ。1つ できると ✅。',
+    'これまでの タグを 使(つか)って、「すきな もの しょうかい ページ」を 作(つく)ろう。「やる こと」が いくつか あるよ。1つ できると ✅。',
     `${RULE}<br>できた ページは 先生(せんせい)の 画面(がめん)で 見(み)られるよ。`]);
 })();
