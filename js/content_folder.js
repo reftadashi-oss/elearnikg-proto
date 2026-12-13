@@ -271,7 +271,7 @@
       if (cut && to === f.parent) { S.clip = null; return draw(); }
       if (!cut && to === f.parent) { snap(); const c = reId(clone(f.x)); c.n = copyName(to, f.x.n); to.c.push(c); S.sel = c.id; say(`コピーしたよ：${esc(c.n)}`); return draw(); }
       const go2 = replace => { snap(); if (replace) to.c.splice(to.c.indexOf(replace), 1);
-        let x = f.x; if (cut) { f.parent.c.splice(f.parent.c.indexOf(f.x), 1); S.clip = null; } else x = reId(clone(f.x));
+        let x = f.x; if (cut) { f.parent.c.splice(f.parent.c.indexOf(f.x), 1); S.clip = null; } else { x = reId(clone(f.x)); x.src = f.x.src || f.x.id; }   /* Codex 2周目 第888・890回：コピーには 元の ファイルの しるしを つける */
         to.c.push(x); S.sel = to === here() ? x.id : null; say(`${cut ? '移動(いどう)' : 'コピー'}したよ：${esc(x.n)} → ${esc(pathStr([S.root.n, ...toNames]))}`); };
       const dup = to.c.find(y => y.n === f.x.n);
       if (dup) { if (dup.d || f.x.d) return say('そこには 同(おな)じ 名前(なまえ)の ものが あるよ。先(さき)に 名前(なまえ)を 変(か)えよう'), draw();
@@ -386,7 +386,7 @@
     () => { const { r, fs } = desk(), [A, B] = shuffle(fs), f = pick(A.c);
       return task(r, `mv2-${f.n}-${B.n}`, [{ t: `<b>${A.n}</b> フォルダの 中(なか)の「<b>${f.n}</b>」を <b>${B.n}</b> フォルダに 移動(いどう)する`, ok: x => same(where(x, f.id), [B.n, f.n]) }, keepAll(r)]); },
     () => { const { r, fs, loose } = desk(), f = pick(loose), A = pick(fs);
-      return task(r, `cp-${f.n}-${A.n}`, [{ t: `デスクトップの「<b>${f.n}</b>」を <b>${A.n}</b> フォルダに <b>コピー</b>する（デスクトップにも のこす）`, ok: x => same(where(x, f.id), [f.n]) && !!at(x, [A.n, f.n]) && !at(x, [A.n, f.n]).d }, keepAll(r)]); },
+      return task(r, `cp-${f.n}-${A.n}`, [{ t: `デスクトップの「<b>${f.n}</b>」を <b>${A.n}</b> フォルダに <b>コピー</b>する（デスクトップにも のこす）`, ok: x => same(where(x, f.id), [f.n]) && !!at(x, [A.n, f.n]) && at(x, [A.n, f.n]).src === f.id && !at(x, [A.n, f.n]).d }, keepAll(r)]); },
     () => { const { r, fs } = desk(), A = pick(fs), f = pick(A.c);
       return task(r, `mvd-${f.n}`, [{ t: `<b>${A.n}</b> フォルダの 中(なか)の「<b>${f.n}</b>」を <b>デスクトップ</b>に 移動(いどう)する`, ok: x => same(where(x, f.id), [f.n]) }, keepAll(r)]); },
     () => { const { r, fs } = desk(), [A, B] = shuffle(fs);
@@ -416,7 +416,7 @@
         { t: `<b>${A.n}</b> フォルダの 名前(なまえ)を「<b>${N}</b>」に 変(か)える`, ok: x => same(where(x, A.id), [N]) }, keepAll(r, [junk.id])]); },
     () => { const { r, fs, loose } = desk(), f = pick(loose), A = pick(fs), e = extOf(f.n), old = `${f.n.slice(0, -e.length)}_ふるい${e}`;
       return task(r, `s3-${f.n}-${A.n}`, [
-        { t: `「<b>${f.n}</b>」を <b>${A.n}</b> フォルダに <b>コピー</b>する`, ok: x => { const y = at(x, [A.n, f.n]); return !!y && !y.d && y.id !== f.id; } },
+        { t: `「<b>${f.n}</b>」を <b>${A.n}</b> フォルダに <b>コピー</b>する`, ok: x => { const y = at(x, [A.n, f.n]); return !!y && !y.d && y.id !== f.id && y.src === f.id; } },
         { t: `デスクトップに のこった 元(もと)の ファイルの 名前(なまえ)を「<b>${old}</b>」に 変(か)える（コピーの あとで）`, ok: x => same(where(x, f.id), [old]) }, keepAll(r)]); },
   ];
   const three = G => () => shuffle(G).slice(0, 3).map(g => editQ(g)());

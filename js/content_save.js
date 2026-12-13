@@ -122,7 +122,10 @@
       if (ds.dir !== undefined) { if (dbl) { S.dlg.path.push(ds.dir); S.dlg.sel = null; S.dlg.name = S.dlg.mode === 'save' ? S.dlg.name : ''; } else { S.dlg.sel = ds.dir; } return draw(); }
       if (ds.file !== undefined) { S.dlg.sel = ds.file; S.dlg.name = ds.file; draw(); if (dbl) dlgOk(); return; }
       if (ds.b === 'reset') { if (!confirm('はじめの 形に もどしますか？')) return; S.fs = clone(w.fs); S.doc = clone(w.doc); S.dlg = S.msg = null; S.log = []; S.stat = ''; return draw(); }
-      if (ds.b === 'done') { const s = st(), bad = w.steps.find(x => { try { return !x.ok(s); } catch (_) { return true; } });
+      if (ds.b === 'done') { const s = st(); let bad = w.steps.find(x => { try { return !x.ok(s); } catch (_) { return true; } });
+        /* Codex 2周目 第906〜910回：保存した ファイルの 中身が お手本と 同じか（元の 文を 消して いないか、書きたす 場所が いちばん 下か）も たしかめる */
+        const nz = t => String(t).replace(/[\s　]/g, ''), walk = (m, f0, u, path) => { if (!m) return true; for (const k of Object.keys(m.files || {})) { const was = f0 && f0.files ? f0.files[k] : undefined; if (was === m.files[k]) continue; const got = u && u.files ? u.files[k] : undefined; if (got === undefined || nz(got) !== nz(m.files[k])) return false; } return Object.keys(m.dirs || {}).every(d => walk(m.dirs[d], f0 && f0.dirs ? f0.dirs[d] : null, u && u.dirs ? u.dirs[d] : null)); };
+        if (!bad && w.modelFs && !Object.keys(w.modelFs).every(r => walk(w.modelFs[r], w.fs[r], S.fs[r]))) bad = { t: '保存(ほぞん)した 文(ぶん)の 中(なか)みを もう一度(いちど) 見(み)なおそう（元(もと)の 文(ぶん)を 消(け)して いない？ 書(か)きたすのは いちばん 下(した)？）' };
         const a = document.querySelector('.ans'); if (!a || !document.getElementById('ok')) return;
         a.dataset.raw = a.value = bad ? `まだ：${bad.t.replace(/<[^>]+>/g, '').replace(/\(([ぁ-ゟ]+)\)/g, '')}` : 'できた'; document.getElementById('ok').click(); }
     });
