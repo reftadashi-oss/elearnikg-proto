@@ -20,7 +20,7 @@
   const HOUSE = (x, y) => `<path d="M${x} ${y + 8} l7 -7 l7 7 v8 h-14 z" fill="#fff" stroke="#555"/>`;
   const TA = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4eee2" stroke="#8fb08a"/>${Array.from({ length: Math.floor(w / 16) }, (_, i) => `<path d="M${x + 6 + i * 16} ${y + h / 2 - 5} v10 M${x + 11 + i * 16} ${y + h / 2 - 5} v10" stroke="#4d7a49" stroke-width="1.4"/>`).join('')}`;
   const HATA = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f3ecd9" stroke="#b9a777"/>${Array.from({ length: Math.floor(w / 18) }, (_, i) => `<path d="M${x + 5 + i * 18} ${y + h / 2 - 4} q4 9 8 0" fill="none" stroke="#8a7440" stroke-width="1.4"/>`).join('')}`;
-  const SYMC = (x, y, t) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#333"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="12" font-weight="bold">${t}</text>`;
+  const SYMC = (x, y, t) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="${t === '文' ? 'none' : '#333'}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="12" font-weight="bold">${t}</text>`;   /* Codex 2周目 第931回：小・中学校の「文」は 円で かこまない（円つきは 高校） */
   const RIVER = `<path d="M0 150 C40 160 50 200 70 210" fill="none" stroke="#6d9fc9" stroke-width="7"/>`;
   const KEY = `<g font-size="9" fill="#333"><rect x="4" y="4" width="9" height="7" fill="#e8b23a"/><text x="16" y="11">店</text><rect x="34" y="2" width="7" height="11" fill="#9fb7cf"/><text x="44" y="11">マンション</text></g>`;
   const TOWNMAP = MW(`${KEY}${NA}${RAIL(105)}${STA(150, 105)}${SHOP(110, 70)}${SHOP(128, 70)}${SHOP(170, 70)}${SHOP(188, 70)}${SHOP(150, 50)}${MANS(90, 40)}${MANS(205, 40)}${MANS(225, 60)}

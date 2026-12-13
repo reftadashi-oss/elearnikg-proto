@@ -267,7 +267,7 @@
   ]);
 
   // ⑯ 線分図（図は HTML と CSS で作る）
-  const seg = (w, t, c = '') => `<span class="bs ${c}" style="flex:${w}">${t}</span>`;
+  const seg = (w, t, c = '') => w < 25 && String(t).replace(/<[^>]+>|\{([^|}]*)\|[^}]*\}/g, '$1').length > 2 ? `<span class="bs ${c}" style="flex:${w};position:relative;overflow:visible;margin-bottom:1.8em"><span style="position:absolute;top:calc(100% + 4px);left:0;white-space:nowrap;background:#fff;padding:0 2px;border:1px solid #999;border-radius:4px">${t}</span></span>` : `<span class="bs ${c}" style="flex:${w}">${t}</span>`;   /* Codex 2周目 第668回：せまい 区画の 文字は テープの 下に 出す */
   const row = (...s) => `<span class="br">${s.join('')}</span>`;
   const whole = t => `<span class="bw">${t}</span>`;
   const fig = (...r) => `<span class="bz">${r.join('')}</span>`;
