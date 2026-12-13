@@ -164,7 +164,7 @@
     `パスは <b>左(ひだり)から じゅんに</b> 読(よ)む。\\ と \\ の あいだが 1つの フォルダ。<br>${P('Desktop\\うんどうかい\\しゃしん\\かめ.png')}<br>デスクトップ → うんどうかい → しゃしん → かめ.png`,
     `<b>同(おな)じ 名前(なまえ)の ファイルが、ちがう フォルダに ある</b> ことが あるよ。<br>${P('Desktop\\えんそく\\しゃしん\\さくら.png')} と ${P('Desktop\\うんどうかい\\しゃしん\\さくら.png')} は <b>べつの ファイル</b>。<br>名前(なまえ)だけで なく、パスの フォルダを 1つずつ たしかめよう。`]);
   add(4, 'C:\\ から はじまる パス', five(findQ(4)), [
-    `ほんとうの パスは <b>C:\\</b>（Cドライブ＝パソコンの 中の 大(おお)きな 入(い)れ物(もの)）から はじまるよ。<br>${P('C:\\Users\\root\\Desktop\\ねこ.png')}<br>C:\\ → Users（ユーザー） → root（つかう 人(ひと)の 名前(なまえ)） → Desktop → ねこ.png`,
+    `この れんしゅうの パスは <b>C:\\</b>（Cドライブ＝パソコンの 中の 大(おお)きな 入(い)れ物(もの)）から はじまるよ。<br>${P('C:\\Users\\root\\Desktop\\ねこ.png')}<br>C:\\ → Users（ユーザー） → root（つかう 人(ひと)の 名前(なまえ)） → Desktop → ねこ.png`,
     `つかう 人(ひと)の フォルダの 中(なか)には、こんな フォルダが あるよ。${fig('C:\\Users\\root', [['Desktop', true], ['Documents', true], ['Downloads', true], ['Music', true], ['Pictures', true]])}Documents＝ドキュメント（文(ぶん)や 表(ひょう)）、Downloads＝ダウンロード（ネットから もらった もの）、Pictures＝ピクチャ（しゃしん）。`]);
   add(5, 'パスを 読(よ)む（えらぶ）', five(pathQ), [
     `こんどは 反対(はんたい)。ファイルの 場所(ばしょ)を 見(み)て、パスを えらぶよ。<br>ひらいた フォルダを じゅんに <b>\\</b> で つなぎ、さいごに ファイルの 名前(なまえ)を つける。<br>📁 Desktop → 📁 なつやすみ → 📁 え → ひまわり.png<br>${P('Desktop\\なつやすみ\\え\\ひまわり.png')}`,
@@ -366,7 +366,7 @@
   const editQ = gen => () => { const w = gen(); const id = 'w' + (++wid); W[id] = w;
     return { key: `fe-${w.key}`, tap: { code: 0 }, boxes: [''], answer: ['できた'],
       exHint: F('右(みぎ)クリックの メニュー・ドラッグ・キーで ファイルを 動(うご)かして、さいごに「できた」を おそう。'),
-      text: `<div class="fxgoal"><span class="fxsum">${w.task.steps.slice(0, -1).map(s => F(s.t)).join('／')}</span><span class="fxins">${F(w.task.steps.some(s => /空/.test(s.t)) ? '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう。ごみ箱(ばこ)を 空(から)に すると もどせないので、中(なか)みを よく 見(み)てから やろう。' : '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう（まちがえたら Ctrl+Z で もどせるよ）。')}</span></div><div class="fxedit" data-w="${id}"></div>` }; };
+      text: `<div class="fxgoal"><span class="fxsum">${w.task.steps.slice(0, -1).map(s => F(s.t)).join('／')}</span><span class="fxins">${F(w.task.steps.some(s => /空/.test(s.t)) ? '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう。本物(ほんもの)の パソコンでは ごみ箱(ばこ)を 空(から)に すると もどせない ことが 多(おお)いので、中(なか)みを よく 見(み)てから やろう（この れんしゅうでは Ctrl＋Z で もどせるよ）。' : '下(した)の「やる こと」を ぜんぶ やって、さいごに <b>できた</b> を おそう（まちがえたら Ctrl+Z で もどせるよ）。')}</span></div><div class="fxedit" data-w="${id}"></div>` }; };
   const task = (r, key, steps) => ({ root: r, key, task: { steps } });
   const fsDir = (d, n) => d.c.find(x => x.n === n);
 
