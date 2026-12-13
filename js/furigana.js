@@ -27,10 +27,23 @@ const Furigana = (() => {
   ];
   // 数字の あとの 読みを なおす（分＝ふん/ぷん、1人＝ひとり・2人＝ふたり）。元の 文にも 使う（yomi_fix.js）
   // 2026年12月12日（v627点検）：「1{人|にん}」「2{人|にん}」は ひとり・ふたり（11人・12人などは そのまま）
+  const NUMY = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+  const josu = (n, u) => {
+    if (u === 'にん') { if (n === 1) return 'ひとり'; if (n === 2) return 'ふたり'; }
+    const t = Math.floor(n / 10), d = n % 10, tens = t ? (t > 1 ? NUMY[t] : '') + 'じゅう' : '';
+    if (u === 'にん') return tens + (d === 4 ? 'よ' : NUMY[d]) + 'にん';
+    const p = u === 'ほん' ? ['ぽん', 'ぼん', 'ほん'] : ['ぴき', 'びき', 'ひき'];
+    if (d === 0) return tens.replace(/う$/, '') + 'っ' + p[0];
+    if (d === 1 || d === 6 || d === 8) return tens + NUMY[d].replace(/ち$|く$/, '') + 'っ' + p[0];
+    if (d === 3) return tens + 'さん' + p[1];
+    return tens + NUMY[d] + p[2];
+  };
   function fixYomi(text) {
     text = String(text).replace(/(\d+)(\s*)\{分\|[ぷふ]ん\}/g, (_, n, sp) => `${n}${sp}{分|${funYomi(+n)}}`).replace(/(\d+)(\s*)\{分間\|[ぷふ]んかん\}/g, (_, n, sp) => `${n}${sp}{分間|${funYomi(+n)}かん}`);
     text = text.replace(/(^|[^\d.])([12])\{人\|[^}]*\}/g, (_, pre, d) => `${pre}{${d}人|${d === '1' ? 'ひとり' : 'ふたり'}}`);
-    // 1字ずつ つけた ふりがなの まちがいを なおす（2026年12月4日 Museの 再点検）
+    // 2026-12-13 Codex 2周目 第451・471・479・480回：ひらがなで 書いた 数え方（3ほん・1ぴき・2にん）は、数に あわせた 読みの ふりがなに する
+    text = text.replace(/(^|[^\d.,])(\d{1,2})(ほん|ひき|にん)/g, (_, pre, n, u) => `${pre}{${n}${{ ほん: '本', ひき: '匹', にん: '人' }[u]}|${josu(+n, u)}}`)
+      .replace(/なんほん/g, 'なんぼん').replace(/なんひき/g, 'なんびき');
     FIX.forEach(([re, to]) => { text = text.replace(re, to); });
     return text;
   }
