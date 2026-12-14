@@ -96,7 +96,7 @@
     () => { const v = pick(V), [s] = pick(S3); return fillQ(`${s} ( ) ${v[4]}${every(v)}.`, [v[0], v[1], v[2]], v[1]); },
     () => { const v = pick(V), [s] = pick(SP); return fillQ(`${s} ( ) ${v[4]}${every(v)}.`, [v[0], v[1], v[2]], v[0]); },
   ], `主語(しゅご)が ${big('I・You')} では ない ひとり・1つ の とき（He・She・Ken・my father など）、動詞(どうし)に ${big('s')} を つけるよ。<br>${big('I play tennis. → Ken plays tennis.')}`,
-    `s の つけ方(かた)<br>・ふつうは s：${big('plays　likes')}<br>・s・x・ch・sh・o で おわる → es：${big('watches　goes')}<br>・「a i u e o で ない 字(じ)＋y」→ y を i に かえて es：${big('study → studies')}`,
+    `s の つけ方(かた)<br>・ふつうは s：${big('plays　likes')}<br>・s・x・ch・sh で おわる → es（go → goes、do → does も es）：${big('watches　goes')}<br>・「a i u e o で ない 字(じ)＋y」→ y を i に かえて es：${big('study → studies')}`,
     `とくべつな 形(かたち)：${big('have → has')}<br>主語(しゅご)が ふたり以上(いじょう)の とき（Ken and Emi・They）は s を つけないよ。<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
   // ---- 5. 三単現の 否定文・疑問文 ----
@@ -134,7 +134,7 @@
     () => { const [a, b] = pick(PL), n = pick(['two', 'three', 'many', 'some']); return fillQ(`I see ${n} ( ).`, [a, b], b); },
     () => { const [a, b] = pick(PL); return fillQ(`I see one ( ).`, [a, b], a); },
   ], `2つ以上(いじょう)の ときは、名詞(めいし)（ものの 名前(なまえ)）に ${big('s')} を つけるよ。この 形(かたち)が ${big('複数形(ふくすうけい)')}。<br>${big('one book → two books')}`,
-    `s の つけ方(かた)<br>・s・x・ch・sh で おわる → es：${big('boxes　dishes')}<br>・「a i u e o で ない 字(じ)＋y」→ ies：${big('city → cities')}<br>・f・fe で おわる → ves：${big('knife → knives')}`,
+    `s の つけ方(かた)<br>・s・x・ch・sh で おわる → es：${big('boxes　dishes')}<br>・「a i u e o で ない 字(じ)＋y」→ ies：${big('city → cities')}<br>・f・fe で おわる 語の 一部は → ves：${big('knife → knives')}（roof → roofs のように s だけの 語も ある）`,
     `とくべつな 形(かたち)も あるよ。<br>${big('child → children　man → men　woman → women　foot → feet　tooth → teeth')}<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
   // ---- 8. 疑問詞 ----
@@ -190,7 +190,7 @@
     () => { const v = pick(VA), [s] = pick([...Q3, ...QP]), b = cap(be(s)); return fillQ(`( ) ${s} ${v[2]} ${v[4]} now?`, [b, /^(you|they|Ken and|your friends)/.test(s) ? 'Do' : 'Does', b === 'Is' ? 'Are' : 'Is'], b); },
     () => { const v = pick(VA), s = pick(PS), b = be(s), ok = b === 'am' ? 'am not' : b === 'is' ? "isn't" : "aren't"; return fillQ(`${s} ( ) ${v[2]} ${v[4]} now.`, [ok, b === 'is' ? "doesn't" : "don't", b === 'is' ? "aren't" : "isn't"], ok, '（「〜していません」の 文(ぶん)）'); },
   ], `「今(いま) 〜している ところ」は、${big('be動詞(どうし)＋動詞(どうし)の ing形(けい)')}。<br>${big('I am studying English now.')}<br>${big('Ken is watching TV now.')}`,
-    `ing の つけ方(かた)<br>・ふつうは そのまま：${big('playing　reading')}<br>・e で おわる → e を とって ing：${big('make → making')}<br>・run・swim などは さいごの 字(じ)を 重(かさ)ねる：${big('running　swimming')}`,
+    `ing の つけ方(かた)<br>・ふつうは そのまま：${big('playing　reading')}<br>・読まない e で おわる → e を とって ing（see → seeing は そのまま）：${big('make → making')}<br>・run・swim などは さいごの 字(じ)を 重(かさ)ねる：${big('running　swimming')}`,
     `「〜していません」は be動詞(どうし)の あとに not。たずねる ときは be動詞(どうし)を 前(まえ)に。<br>${big('Is Ken watching TV? — Yes, he is.')}<br>${CHOOSE} 打(う)つ 問題(もんだい)は ${TYPE}`);
 
   // ---- 12. 過去形（規則動詞） ----

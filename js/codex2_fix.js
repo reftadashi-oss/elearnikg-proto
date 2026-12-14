@@ -51,9 +51,15 @@
   const SYN = [['autumn', 'fall'], ['house', 'home'], ['game', 'match'], ['holiday', 'vacation'], ['たぶん', 'ひょっとすると'], ['notice', 'realize'], ['recommend', 'suggest'], ['evidence', 'proof'], ['suitable', 'proper'], ['examine', 'inspect'], ['furthermore', 'moreover'], ['obscure', 'vague'], ['heighten', 'intensify'], ['mislay', 'misplace']];
   const opts = t => [...String(t).matchAll(/<b>\d<\/b>\s*([^<]*)/g)].map(m => m[1].replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\([ぁ-ん]+\)/g, '').trim().toLowerCase());
   const clash = q => { if (!q || !q.text) return false; const o = opts(q.text); return o.length > 1 && SYN.some(g => g.filter(w => o.includes(w)).length >= 2); };
+  /* 第1211〜1541回：答えが 2つ 成り立つ 英語の 問題・品詞が 見出しと ちがう 語は 出さない */
+  const DROP = { 'x3e-e1': /pink/i, 'x3e-26': /月曜日/, 'x3e-9': /swimming/i, 'x3j-3': /Do they play tennis/i, 'x3j-16': /good \(\s*\) math/i, 'x3k5-1': /Let.s go swimming/i, 'x3k5-2': /Does your father cook/i, 'x3k5-3': /Toast and milk/i,
+    'x3j2-3': /I will|I won.t/i, 'x3j2-8': /\bstop/i, 'x3j2-13': /sent an e-mail/i, 'x3j2-14': /looks \(\s*\) his father/i, 'x3k4-3': /May I help you/i, 'x3k3-1': /summer festival every year/i, 'x3k3-2': /one of the \(\s*\) players/i, 'x3k3-3': /Shall I carry your bag/i,
+    'x3i-2': /turn \(\s*\) the TV/i, 'x3i-3': /late \(\s*\) school/i, 'x3i-5': /What.s wrong/i, 'x3kp2-1': /washing all the dishes/i, 'x3kp2-2': /ready to order/i, 'x3p2-1': /locate/i, 'x3g2-48': /dispose/i,
+    'x3p2-6': /solar/i, 'x3g2-5': /immune/i, 'x3g2-13': /wireless/i, 'x3g2-112': /lunar/i, 'x3g2-125': /polar/i };
+  const clashU = (id, q) => clash(q) || (!!q && !!DROP[id] && DROP[id].test(q.text + ' ' + (q.key || '') + ' ' + JSON.stringify(q.answer)));
   Object.keys(UNITS).filter(id => /^x3/.test(id)).forEach(id => { const U = UNITS[id]; if (!U || typeof U.make !== 'function') return; const mk = U.make;
     U.make = (...a) => { let r = mk(...a); if (!Array.isArray(r)) return r; const fix = q => q && q.latin && q.answer && q.answer.length === 1 ? (() => { const v = UK(q.answer[0]); return v.length ? { ...q, alts: [...new Set([...(q.alts || []), ...v])] } : q; })() : q;
-      if (r.some(clash)) { const keep = r.filter(q => !clash(q)), seen = new Set(keep.map(q => q && q.key)); for (let i = 0; i < 8 && keep.length < r.length; i++) for (const q of mk(...a)) if (keep.length < r.length && q && !clash(q) && !seen.has(q.key)) { seen.add(q.key); keep.push(q); } r = keep.length >= r.length ? keep : r.map(q => clash(q) ? null : q).filter(Boolean).concat(keep.slice(r.length)); }
+      if (r.some(q => clashU(id, q))) { const keep = r.filter(q => !clashU(id, q)), seen = new Set(keep.map(q => q && q.key)); for (let i = 0; i < 8 && keep.length < r.length; i++) for (const q of mk(...a)) if (keep.length < r.length && q && !clashU(id, q) && !seen.has(q.key)) { seen.add(q.key); keep.push(q); } r = keep.length >= r.length ? keep : r.map(q => clashU(id, q) ? null : q).filter(Boolean).concat(keep.slice(r.length)); }
       const dd = q => q && /\.\./.test(JSON.stringify(q.answer) + q.text) ? { ...q, text: q.text.replace(/\.\./g, '.'), answer: q.answer.map(x => typeof x === 'string' ? x.replace(/\.\./g, '.') : x), alts: q.alts && q.alts.map(x => String(x).replace(/\.\./g, '.')) } : q;   /* 第1227回：P.E.. の 点の 二重 */
       return r.map(q => fix(dd(q))); }; });
 })();

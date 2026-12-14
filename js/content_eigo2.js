@@ -81,7 +81,7 @@
   add(J2, '接続詞(せつぞくし)（when・if・because・that）', [...bank(SETSU), ...mean(SM)],
     `文(ぶん)と 文(ぶん)を つなぐ ことばを ${big('接続詞(せつぞくし)')} と いうよ。<br>${big('when')} 〜とき　${big('if')} もし〜なら　${big('because')} 〜なので<br>${big('When I was a child, I lived in Kobe.')}`,
     `${big('that')} は「〜と いう こと」。think・know・hope の あとに よく 使(つか)うよ（that は はぶく ことも できる）。<br>${big('I think that this book is interesting.')}`,
-    `気(き)を つけよう：when・if の まとまりの 中(なか)では、これからの ことも 今(いま)の 形(かたち)で 書(か)くよ。<br>${big('If it rains tomorrow, I will stay home.')}（× will rain）<br>${CHOOSE}`);
+    `気(き)を つけよう：「〜する とき」「もし 〜なら」を 表(あらわ)す when・if の まとまりの 中(なか)では、これからの ことも 今(いま)の 形(かたち)で 書(か)くよ。<br>${big('If it rains tomorrow, I will stay home.')}（× will rain）<br>${CHOOSE}`);
 
   // ---- 6. 不定詞①（〜すること） ----
   const WANT = [['want', 'wants'], ['hope', 'hopes'], ['need', 'needs']];

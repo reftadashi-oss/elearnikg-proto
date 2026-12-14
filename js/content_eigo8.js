@@ -15,7 +15,7 @@
     `${big('tofu')} のように 日本語(にほんご)から 英語(えいご)に なった 言葉(ことば)も ある。`);
   vocab(7, '動物(どうぶつ)③', 'deer=しか|goat=やぎ|owl=ふくろう|penguin=ペンギン|spider=くも（虫(むし)）|zebra=シマウマ|squirrel=りす|crow=からす|hamster=ハムスター|parrot=オウム|goldfish=金魚(きんぎょ)|puppy=子犬(こいぬ)|kitten=子(こ)ねこ|camel=ラクダ|kangaroo=カンガルー|gorilla=ゴリラ|octopus=タコ|crab=カニ|jellyfish=クラゲ',
     `${big('deer')}（しか）は 1頭(とう)でも 2頭(とう)でも deer（形(かたち)が 変(か)わらない）。${big('puppy')} は 子犬(こいぬ)、${big('kitten')} は 子(こ)ねこ。`);
-  vocab(7, '虫(むし)・鳥(とり)・植物(しょくぶつ)', 'beetle=カブトムシ|dragonfly=トンボ|mosquito=蚊(か)|cricket=コオロギ|swan=白鳥(はくちょう)|eagle=ワシ|pigeon=ハト|sparrow=スズメ|tulip=チューリップ|sunflower=ひまわり|rose=バラ|lily=ユリ|bamboo=竹(たけ)|pine=松(まつ)|maple=カエデ|cherry blossom=桜(さくら)の 花(はな)|acorn=どんぐり|cactus=サボテン',
+  vocab(7, '虫(むし)・鳥(とり)・植物(しょくぶつ)', 'beetle=甲虫(こうちゅう)（カブトムシなど）|dragonfly=トンボ|mosquito=蚊(か)|cricket=コオロギ|swan=白鳥(はくちょう)|eagle=ワシ|pigeon=ハト|sparrow=スズメ|tulip=チューリップ|sunflower=ひまわり|rose=バラ|lily=ユリ|bamboo=竹(たけ)|pine=松(まつ)|maple=カエデ|cherry blossom=桜(さくら)の 花(はな)|acorn=どんぐり|cactus=サボテン',
     `${big('sunflower')} は sun（太陽(たいよう)）＋ flower（花(はな)）。`);
   vocab(7, 'よく 使(つか)う 動詞(どうし)⑧', 'paint=（絵(え)の 具(ぐ)で）ぬる・かく|kick=ける|wake=目(め)が さめる|knock=ノックする|ring=鳴(な)る|shake=ふる・ゆれる|hide=かくれる・かくす|lead=導(みちび)く|pick=つむ・選(えら)ぶ|mix=混(ま)ぜる|fry=油(あぶら)で いためる・あげる|taste=味(あじ)が する・味(あじ)わう|smell=においが する|whisper=ささやく|clap=手(て)を たたく|thank=感謝(かんしゃ)する|welcome=歓迎(かんげい)する|promise=約束(やくそく)する|save=救(すく)う・節約(せつやく)する|count=数(かぞ)える',
     `${big('wake up')}（目(め)が さめる）のように up を つけて 使(つか)う ことが 多(おお)い。`);

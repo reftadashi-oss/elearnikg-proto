@@ -5,7 +5,7 @@
   const { vocab, big, vocabSeries: W } = EIGO;
 
   // ================= 中1 =================
-  vocab(7, '服(ふく)と 持(も)ち物(もの)', 'shirt=シャツ|cap=（つばの ない）ぼうし|hat=（つばの ある）ぼうし|shoes=くつ|socks=くつした|jacket=上着(うわぎ)|coat=コート|sweater=セーター|skirt=スカート|pants=ズボン|dress=ドレス|glasses=めがね|pen=ペン|pencil=えんぴつ|eraser=消(け)しゴム|ruler=定規(じょうぎ)|paper=紙(かみ)|letter=手紙(てがみ)・文字(もじ)|card=カード|ball=ボール|toy=おもちゃ|doll=人形(にんぎょう)|song=歌(うた)|story=物語(ものがたり)|newspaper=新聞(しんぶん)|magazine=雑誌(ざっし)',
+  vocab(7, '服(ふく)と 持(も)ち物(もの)', 'shirt=シャツ|cap=（野球帽(やきゅうぼう)などの）ぼうし|hat=（つばの ある）ぼうし|shoes=くつ|socks=くつした|jacket=上着(うわぎ)|coat=コート|sweater=セーター|skirt=スカート|pants=ズボン|dress=ドレス|glasses=めがね|pen=ペン|pencil=えんぴつ|eraser=消(け)しゴム|ruler=定規(じょうぎ)|paper=紙(かみ)|letter=手紙(てがみ)・文字(もじ)|card=カード|ball=ボール|toy=おもちゃ|doll=人形(にんぎょう)|song=歌(うた)|story=物語(ものがたり)|newspaper=新聞(しんぶん)|magazine=雑誌(ざっし)',
     `${big('shoes')}・${big('socks')}・${big('glasses')}・${big('pants')} は 2つで 1組(くみ)なので、ふつう s が つく。`);
   vocab(7, '場所(ばしょ)を 表(あらわ)す 前置詞(ぜんちし)など', 'in=〜の 中(なか)に|on=〜の 上(うえ)に（くっついて）|under=〜の 下(した)に|by=〜の そばに・〜で（手段(しゅだん)）|behind=〜の うしろに|across=〜を 横切(よこぎ)って|along=〜に そって|around=〜の まわりに|through=〜を 通(とお)りぬけて|over=〜の 上(うえ)に（はなれて）・〜を こえて|into=〜の 中(なか)へ|from=〜から|with=〜と いっしょに|without=〜なしで|about=〜に ついて|among=（3つ以上(いじょう)）の 間(あいだ)で|against=〜に 反対(はんたい)して|toward=〜の 方(ほう)へ|above=〜より 上(うえ)に|below=〜より 下(した)に|inside=〜の 内側(うちがわ)に|outside=〜の 外側(そとがわ)に',
     `${big('on')}（くっついて 上(うえ)）・${big('over')}（はなれて 上(うえ)）・${big('above')}（〜より 高(たか)い 所(ところ)）<br>${big('between')}（2つの 間(あいだ)）・${big('among')}（3つ以上(いじょう)の 間(あいだ)）`);

@@ -110,7 +110,7 @@
     ['Can you help me ( ) for my key?', 'look', 'looking', 'looked'], ['Let me ( ) your new bike.', 'see', 'to see', 'seeing']]),
     ...mean([['let ＋ 人(ひと) ＋ 動詞(どうし)', '（人(ひと)）に 〜させて あげる（ゆるす）'], ['make ＋ 人(ひと) ＋ 動詞(どうし)', '（人(ひと)）に（むりにでも）〜させる'], ['help ＋ 人(ひと) ＋ 動詞(どうし)', '（人(ひと)）が 〜するのを 手伝(てつだ)う']]),
     ...sent([['母(はは)は わたしを パーティーに 行(い)かせて くれました。', 'My mother let me go to the party.', 'My mother let me to go to the party.', 'My mother let I go to the party.'], ['ケンは わたしが 宿題(しゅくだい)を するのを 手伝(てつだ)って くれました。', 'Ken helped me do my homework.', 'Ken helped my do homework.', 'Ken helped me did my homework.']])],
-    `${big('let・make・help ＋ 人(ひと) ＋ 動詞(どうし)の もとの 形(かたち)')}<br>to を つけない もとの 形(かたち)を 使(つか)うよ。<br>${big('My mother let me go to the party.')}`,
+    `${big('let・make・help ＋ 人(ひと) ＋ 動詞(どうし)の もとの 形(かたち)')}<br>to を つけない もとの 形(かたち)を 使(つか)うよ（help は help me to do の 形も ある）。<br>${big('My mother let me go to the party.')}`,
     `${big('let')} 〜させて あげる（ゆるす）<br>${big('make')} （むりにでも）〜させる<br>${big('help')} 〜するのを 手伝(てつだ)う<br>${big('The teacher made us clean the room.　Ken helped me do my homework.')}`,
     `${big('Let me 〜.')} は「わたしに 〜させて ください」。<br>${big('Let me introduce myself.')}（自己紹介(じこしょうかい)させて ください。）<br>${CHOOSE}`);
 
@@ -154,7 +154,7 @@
     ['( ) tall that tower is!', 'How', 'What', 'Which'], ['( ) an interesting book!', 'What', 'How', 'Why'], ['( ) cute!', 'How', 'What', 'Who'], ['( ) a nice day!', 'What', 'How', 'When'],
     ['What ( ) big dog!', 'a', 'an', 'the'], ['What ( ) old house!', 'an', 'a', 'the'], ['How well she ( )!', 'sings', 'sing', 'singing'], ['What beautiful ( ) these are!', 'flowers', 'flower', 'a flower'],
     ['( ) a difficult question this is!', 'What', 'How', 'Why'], ['( ) kind you are!', 'How', 'What', 'Who']]),
-    `「なんて 〜なんだろう！」と おどろきを 言(い)う 文(ぶん)を ${big('感嘆文(かんたんぶん)')} と いうよ。さいごは「！」。<br>${big('What a beautiful flower!')}<br>${big('How beautiful!')}`,
+    `「なんて 〜なんだろう！」と おどろきを 言(い)う 文(ぶん)を ${big('感嘆文(かんたんぶん)')} と いうよ。さいごは「！」。<br>${big('What a beautiful flower!')}（ふくすうなら a なし：${big('What beautiful flowers!')}）<br>${big('How beautiful!')}`,
     `${big('What ＋ a（an）＋ ようす ＋ 名詞(めいし)!')}　→ あとに 名詞(めいし)（もの・人(ひと)）が ある<br>${big('How ＋ ようす!')}　→ 名詞(めいし)が ない`,
     `あとに 主語(しゅご)＋動詞(どうし)を つづける ことも あるよ。<br>${big('What a kind boy he is!')}<br>${big('How fast he runs!')}<br>${CHOOSE}`);
 

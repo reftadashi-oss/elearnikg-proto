@@ -585,7 +585,7 @@
     if (!Snd.ctx) return;   // ヘッドホンの ページを 通って いない ときは 鳴らさない
     const A = Snd.ctx, t0 = A.currentTime + 0.1 + 4 * beat, taps = [];
     Snd.tapping = true; if (msg) msg.textContent = 'カチッ 4かいの あとから うってね';
-    const hit = e => { if (e.type === 'keydown' && e.code !== 'Space') return; if (e.type === 'keydown') e.preventDefault(); taps.push(A.currentTime - t0); const b = document.querySelector('.tapbtn'); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90); } };
+    const hit = e => { if (e.type === 'keydown' && (e.code !== 'Space' || e.repeat)) return;   /* Codex 2周目 第1208回：おしつづけは 1回だけ */ if (e.type === 'keydown') e.preventDefault(); taps.push(A.currentTime - t0); const b = document.querySelector('.tapbtn'); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90); } };
     document.addEventListener('keydown', hit, true); Snd.tapHit = hit;
     setTimeout(() => {
       document.removeEventListener('keydown', hit, true); Snd.tapping = false;
