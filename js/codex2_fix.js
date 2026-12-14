@@ -41,4 +41,19 @@
     'r5-2': 'B', 'r5-3': 'B', 'r6-3': 'C', 'r10-17': 'C', 'r10-19': 'C', 'r10-20': 'CD', 'r12-5': 'C', 'r3-3': 'D', 'r3-4': 'D', 'r3-5': 'D', 'r9-8': 'D', 'r9-13': 'D',
     'r7-5': 'S', 'r7-8': 'S', 'r9-3': 'S', 'r11-1': 'S', 'r12-13': 'S', 'r12-15': 'S', 'r6-4': 'A' };
   Object.entries(SU).forEach(([id, k]) => { const u = UNITS[id]; if (!u || !Array.isArray(u.lecture)) return; u.lecture = [...u.lecture, '<b>⚠ {安全|あんぜん}の ために</b><br>' + [...k].map(c => '・' + SAFE[c]).join('<br>')]; });
+  // 第1297〜1539回（英語）：① イギリス式の つづりも ○（metre・colour・analyse・defence など）
+  //   ② 選択肢に 同じ 意味の 語が 2つ ならぶ 問題は 出さない（autumn と fall など）
+  const UK = w => { const o = new Set(); const x = String(w);
+    const ize = x.match(/^(.{3,})(iz|yz)(e|es|ed|ing|ation|ations|ational|er|ers)$/); if (ize && !/^(s|pr|se|capsiz)$/.test(ize[1])) o.add(ize[1] + (ize[2] === 'iz' ? 'is' : 'ys') + ize[3]);
+    const OR = { color: 'colour', favor: 'favour', favorite: 'favourite', flavor: 'flavour', harbor: 'harbour', honor: 'honour', humor: 'humour', labor: 'labour', neighbor: 'neighbour', neighboring: 'neighbouring', neighborhood: 'neighbourhood', rigor: 'rigour', behavior: 'behaviour', vapor: 'vapour', rumor: 'rumour', meter: 'metre', centimeter: 'centimetre', kilometer: 'kilometre', millimeter: 'millimetre', liter: 'litre', theater: 'theatre', center: 'centre', fiber: 'fibre', defense: 'defence', offense: 'offence', license: 'licence', cozy: 'cosy', gray: 'grey', traveling: 'travelling', traveled: 'travelled', canceled: 'cancelled', jewelry: 'jewellery', program: 'programme', catalog: 'catalogue', dialog: 'dialogue', mold: 'mould', plow: 'plough', tire: 'tyre', pajamas: 'pyjamas', aluminum: 'aluminium' };
+    const base = x.toLowerCase(); if (OR[base]) o.add(OR[base]); const m2 = base.match(/^(.+?)(s)$/); if (m2 && OR[m2[1]]) o.add(OR[m2[1]] + 's');
+    return [...o]; };
+  const SYN = [['autumn', 'fall'], ['house', 'home'], ['game', 'match'], ['holiday', 'vacation'], ['たぶん', 'ひょっとすると'], ['notice', 'realize'], ['recommend', 'suggest'], ['evidence', 'proof'], ['suitable', 'proper'], ['examine', 'inspect'], ['furthermore', 'moreover'], ['obscure', 'vague'], ['heighten', 'intensify'], ['mislay', 'misplace']];
+  const opts = t => [...String(t).matchAll(/<b>\d<\/b>\s*([^<]*)/g)].map(m => m[1].replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\([ぁ-ん]+\)/g, '').trim().toLowerCase());
+  const clash = q => { if (!q || !q.text) return false; const o = opts(q.text); return o.length > 1 && SYN.some(g => g.filter(w => o.includes(w)).length >= 2); };
+  Object.keys(UNITS).filter(id => /^x3/.test(id)).forEach(id => { const U = UNITS[id]; if (!U || typeof U.make !== 'function') return; const mk = U.make;
+    U.make = (...a) => { let r = mk(...a); if (!Array.isArray(r)) return r; const fix = q => q && q.latin && q.answer && q.answer.length === 1 ? (() => { const v = UK(q.answer[0]); return v.length ? { ...q, alts: [...new Set([...(q.alts || []), ...v])] } : q; })() : q;
+      if (r.some(clash)) { const keep = r.filter(q => !clash(q)), seen = new Set(keep.map(q => q && q.key)); for (let i = 0; i < 8 && keep.length < r.length; i++) for (const q of mk(...a)) if (keep.length < r.length && q && !clash(q) && !seen.has(q.key)) { seen.add(q.key); keep.push(q); } r = keep.length >= r.length ? keep : r.map(q => clash(q) ? null : q).filter(Boolean).concat(keep.slice(r.length)); }
+      const dd = q => q && /\.\./.test(JSON.stringify(q.answer) + q.text) ? { ...q, text: q.text.replace(/\.\./g, '.'), answer: q.answer.map(x => typeof x === 'string' ? x.replace(/\.\./g, '.') : x), alts: q.alts && q.alts.map(x => String(x).replace(/\.\./g, '.')) } : q;   /* 第1227回：P.E.. の 点の 二重 */
+      return r.map(q => fix(dd(q))); }; });
 })();
