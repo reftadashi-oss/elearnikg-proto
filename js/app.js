@@ -15,7 +15,9 @@ const ICO = (() => { const sv = (d, fill) => `<svg class="ico" viewBox="0 0 24 2
     phones: sv('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'),
     check: sv('<path d="M5 12.5l4.5 4.5L19 7"/>'),
     lock: sv('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
-    back: sv('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>') }; })();
+    back: sv('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>'),
+    eye: sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeOff: sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>') }; })();
 // 2026年12月3日 UI 段階2：教科ごとの しるし（形と 色を 固定。色は 役割の 色だけ：緑＝ことば、青＝算数・理科・パソコン、こい緑＝そのほか）
 const SUBJ_ICO = (() => { const t = (ch, shape) => `<svg class="ico sico" viewBox="0 0 24 24" aria-hidden="true">${shape}<text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff" font-family="sans-serif">${ch}</text></svg>`;
   const ln = d => `<svg class="ico sico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -63,7 +65,7 @@ function showLogin(msg = '') {
     <h1 class="logo"><b>ROOT</b><span>Eラーニング</span></h1>
     <p class="lead">${R('{勉強|べんきょう}を はじめよう')}</p>
     <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
-    <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false">${R('{見|み}せる')}</button></span><small class="ferr" id="pe"></small></label>
+    <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false" aria-label="パスワードを 見せる" title="パスワードを 見せる">${ICO.eye}</button></span><small class="ferr" id="pe"></small></label>
     <button id="go" class="primary">ログイン<small>${R('（はいる）')}</small></button>
     <p class="msg" role="alert">${msg ? `<span>${msg}</span>` : ''}</p>
   </div>
@@ -86,7 +88,7 @@ function showLogin(msg = '') {
   };
   $('#go').onclick = () => go();
   $('#demo').onclick = () => go('r101', '1234');   // 試作品だけ（本番には 作らない）。README の 見本の 子
-  $('#eye').onclick = () => { const p = $('#p'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#eye').setAttribute('aria-pressed', show); $('#eye').innerHTML = show ? R('かくす') : R('{見|み}せる'); p.focus(); };
+  $('#eye').onclick = () => { const p = $('#p'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#eye').setAttribute('aria-pressed', show); $('#eye').innerHTML = show ? ICO.eyeOff : ICO.eye; $('#eye').setAttribute('aria-label', show ? 'パスワードを かくす' : 'パスワードを 見せる'); $('#eye').title = $('#eye').getAttribute('aria-label'); p.focus(); };
   $('#p').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#u').onkeydown = e => { if (e.key === 'Enter') $('#p').focus(); };
   ['u', 'p'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id + 'e').innerHTML) ferr(id, ''); }));
