@@ -454,10 +454,10 @@ function showTop() {
     let tot = st.last && st.last.total, nq = 0; if (!tot) { try { const z = U.make(new Set()); nq = z.length; tot = z.reduce((t, q) => t + (q.pts || 1), 0); } catch (e) { tot = 10; } }
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); if (why && plain(U.name).startsWith(plain(why))) why = '';   // 「苦手」と「苦手まとめ」が ならばない ように
     const need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
-    const goal = st.reviewNext ? `あと <b>1{回|かい}</b>で おしまい` : st.tries && st.best < need ? `{合格|ごうかく}まで あと <b>${need - st.best}{点|てん}</b>` : st.tries ? `つぎは <b>${tot}{点|てん}</b>を めざそう` : `<b>${need}{点|てん}</b>で {合格|ごうかく}`;
-    const sub = st.tries && !st.reviewNext ? `さいこう ${st.best}{点|てん}／${tot}{点|てん}` : st.tries ? '' : nq && nq !== tot ? `${nq}{問|もん}（${tot}{点|てん}まんてん）` : `${tot}{問|もん}`;
+    const best = `さいこう ${st.best}{点|てん}。`, goal = (st.reviewNext ? ['あと 1{回|かい}で おしまい。'] : st.tries && st.best < need ? [best, `{合格|ごうかく}まで あと ${need - st.best}{点|てん}。`] : st.tries ? [best, `つぎは ${tot}{点|てん}を めざそう。`]
+      : [`ぜんぶで ${nq && nq !== tot ? `${nq}{問|もん}（${tot}{点|てん}まんてん）` : `${tot}{問|もん}`}。`, `${need}{点|てん}で {合格|ごうかく}。`]).map(x => `<span class="sen">${R(x)}</span>`).join('');   /* 文ごとに 折り返す（2026年12月16日 UI 1B） */
     return `<button class="mission s-${U.subject}" onclick="startUnit('${u}')"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}${R(sj.name)}</span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
-      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${R(goal)}${sub ? `<small>${R(sub)}</small>` : ''}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
+      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
   };
   const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
@@ -751,16 +751,17 @@ function weekBlock(kid) {
     <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週に はじめて 合格した 単元です。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
 }
 // 子どもの 画面
+const unitsText = (done, total) => `${total}{単元|たんげん}の うち、${done}{単元|たんげん} {合格|ごうかく}。`;   // 数え方は 1とおりだけ（2026年12月16日）
 function weekKid(kid) {
   const w = weekOf(kid); if (!w) return '';
-  return `<div class="pacebig">${ICO.star}<span>${R('{今週|こんしゅう}の もくひょう')}</span><b>${w.done >= w.goal ? R('たっせい！') : `<em>${w.done}</em> / ${w.goal} ${R('{単元|たんげん}')}`}</b><small>${R(w.done >= w.goal ? 'すごい！ この ちょうしで いこう' : `あと ${w.goal - w.done}{単元|たんげん}`)}</small></div>${kidBar(w.done, w.goal)}`;
+  return `<div class="pacebig">${ICO.star}<span>${R('{今週|こんしゅう}の もくひょう')}</span><b>${R(w.done >= w.goal ? 'たっせい！' : unitsText(w.done, w.goal))}</b>${w.done >= w.goal ? `<small>${R('すごい！ この ちょうしで いこう')}</small>` : ''}</div>${kidBar(w.done, w.goal)}`;
 }
 // 子どもの 画面：やさしい ことばだけ
 function paceKid(kid) {
   if (kinderNow(Store.attemptsOf(kid))) return paceKinder(kid);
   const p = paceOf(kid); if (!p) return '';
   const msg = p.done >= p.total ? 'ぜんぶ おわったよ！ すごい！' : p.diff >= 0 ? 'いい ペース！ この ちょうしで いこう' : 'すこしずつ すすめて いこう。おうちでも できるよ';
-  return `<div class="pacebig">${ICO.cal}<span>${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}`)}</span>${p.done < p.total ? `<b>${R('あと')} <em>${p.total - p.done}</em> ${R('{単元|たんげん}')}</b>` : ''}<small>${R(`{合格|ごうかく} ${p.done} / ${p.total}`)}</small></div><p class="soon pacekid">${R(msg)}</p>${kidBar(p.done, p.total)}${p.done >= p.total ? paceNext(p.g) : ''}`;
+  return `<div class="pacebig">${ICO.cal}<span>${R(`${p.g}{年|ねん}の {算数|さんすう}と {国語|こくご}`)}</span><b>${R(unitsText(p.done, p.total))}</b></div>${kidBar(p.done, p.total)}<p class="soon pacekid">${R(msg)}</p>${p.done >= p.total ? paceNext(p.g) : ''}`;
 }
 // 学年の 算数・国語が ぜんぶ おわったら「次の 学年へ」（2026年11月26日 ユーザー）。
 // 仕上げが まだ → 仕上げへ の ボタン。仕上げに 合格ずみ → 次の 学年の 算数・国語の さいしょの 単元へ（算数を 先に）
@@ -795,7 +796,7 @@ const kinderUnits = () => SUBJECTS.find(s => s.id === 'x7').series.flatMap(realU
 const kinderNow = (hist, c = me) => !!(c && c.label) && kinderUnits().some(u => !cleared(hist, u, c.id));
 function paceKinder(kid) {
   const c = Store.get().users.find(u => u.id === kid), hist = Store.attemptsOf(kid), us = kinderUnits(), done = us.filter(u => cleared(hist, u, kid)).length;
-  return `<div class="pacebig">${ICO.cal}<span>${R(`${c.label}さんの {単元|たんげん}`)}</span><b>${R('あと')} <em>${us.length - done}</em> ${R('{単元|たんげん}')}</b><small>${R(`{合格|ごうかく} ${done} / ${us.length}`)}</small></div><p class="soon pacekid">${R('ぜんぶ おわったら、1{年生|ねんせい}の {算数|さんすう}と {国語|こくご}に すすめるよ')}</p>${kidBar(done, us.length)}`;
+  return `<div class="pacebig">${ICO.cal}<span>${R(`${c.label}さんの {単元|たんげん}`)}</span><b>${R(unitsText(done, us.length))}</b></div>${kidBar(done, us.length)}<p class="soon pacekid">${R('ぜんぶ おわったら、1{年生|ねんせい}の {算数|さんすう}と {国語|こくご}に すすめるよ')}</p>`;
 }
 let kinderOpen = null;
 function roadKinder(hist, unitBtn) {
@@ -891,7 +892,7 @@ const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '')
 function qHow(q) {
   if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
   if (q.pick || autoPick(q)) return 'こたえの ボタンを おそう';
-  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : q.kana ? 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）' : 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）'   /* 点検 第108回：画面の ボタンでも わかる ように */;
+  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : isTouch() ? 'こたえを いれて、「こたえる」を おそう' : 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）'   /* 点検 第108回：画面の ボタンでも わかる ように */;
 }
 function lecturePages(u, qs) {
   const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
@@ -1024,13 +1025,13 @@ function showLecture(must) {
   // えらぶ ボタンで こたえる 単元は、「こたえの 番号を テンキーで いれよう」を「こたえの ボタンを おそう」に する（2026年11月19日）
   if (cur.qs && cur.qs.some(q => q.pick || autoPick(q))) body = body.replace(/(こたえ|\{答\|こた\}え|答え)の\s*(\{番号\|ばんごう\}|番号|ばんごう)を\s*テンキーで\s*(いれよう|\{入\|い\}れよう|入れよう)/g, '$1の ボタンを おそう');
   body = body.replace(/class="lh( [^"]*)?"/g, (_, c) => `class="lsec${c || ''}"`);   // ページの とちゅうの ふだは 見出しに
-  const last = p === L.length - 1;
+  const last = p === L.length - 1, brief = cur.unit.kind === 'weak';   // brief：苦手まとめの みじかい 案内。見出し・文・ボタンを 近くに（2026年12月16日）
   // 文が みじかい ページは、大きな 字で まん中に（ページ ぜんたいを つかう）
   const short = !/<(svg|table|div|ol)/.test(body) && body.replace(/\{([^|}]+)\|[^}]*\}/g, '$1').replace(/<[^>]+>/g, '').replace(/\s+/g, '').length < 70;
-  app().innerHTML = unitHeader() + `<main class="lecture">
+  app().innerHTML = unitHeader() + `<main class="lecture${brief ? ' brief' : ''}">
     <div class="page"><div class="ptop">${R(tag)}</div><div class="pc${short ? ' short' : ''}"><div>${R(body)}</div></div></div>
     <div class="nav">${p > 0 ? `<button onclick="cur.page--;showLecture(true)">${R('まえ')}</button>` : '<span></span>'}
-    <span class="pdots">${L.map((_, i) => `<i class="${i === p ? 'on' : ''}"></i>`).join('')}</span>
+    ${brief ? `<span class="pnum">${p + 1} / ${L.length}</span>` : `<span class="pdots">${L.map((_, i) => `<i class="${i === p ? 'on' : ''}"></i>`).join('')}</span>`}
     <button class="primary" onclick="cur.page++;showLecture(true)">${last ? R(cur.st.retake && !cur.checked ? '{確認|かくにん}の 1{問|もん}へ' : `${cur.qs.length}{問|もん} はじめる`) : R('つぎ')}</button></div></main>`;
 }
 
@@ -1248,8 +1249,8 @@ function grade() {
   const needFix = cur.unit.kind === 'fin' ? !r.passed && !r.perfect : r.passed && !r.perfect, showAns = !needFix && !r.passed && cur.st.failStreak >= 1;
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
-    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td>${k + 1}</td><td>${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint"><b>${a.ok ? '' : fmt(a.correct.map(String), a)}</b></td>` : ''}</tr>`).join('')}</table>
+    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
     <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
@@ -1289,8 +1290,8 @@ function showResult() {
   app().innerHTML = unitHeader() + `<main class="center result">
     <div class="rcard ${kind}">${conf}
       ${kind === 'fail' ? '' : `<div class="rbadge">${kind === 'perfect' ? ICO.star : ICO.check}</div>`}
-      <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : R('もう{少|すこ}し！')}</h2>
-      <div class="rscore"><b>${r.score}</b> / ${r.total}</div>
+      <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : (r.total === cur.qs.length ? [`${r.total}{問|もん}の うち、`, `${r.score}{問|もん} せいかい`] : [`${r.total}{点|てん}の うち、`, `${r.score}{点|てん}`]).map(x => `<span class="sen">${R(x)}</span>`).join('')}</h2>
+      ${kind === 'fail' ? '' : `<div class="rscore"><b>${r.score}</b> / ${r.total}</div>`}
       <p class="rpraise">${R(praise)}</p>
       <p class="rruto">${line}</p>
       ${!r.passed && cur.unit.kind === 'fin' ? `<p>${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>` : ''}
