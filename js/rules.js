@@ -66,7 +66,7 @@ const Rules = (() => {
     if (isFin(unit) && history.some(a => a.unit === unit.id && a.passed && !a.invalid)) { r.kind = 'practice'; r.notes.push('合格ずみの仕上げ'); return r; }
     // 詰将棋は ルトなし（2026年11月13日 社長回答 1-2 B）。1日の ルトの回にも 数えない
     if (unit.subject === 'x4') { r.kind = 'practice'; r.notes.push('詰将棋はルトなし'); return r; }
-    if (st.finished) { r.kind = 'practice'; r.notes.push('おしまいの単元'); return r; }
+    if (st.finished) { r.kind = 'practice'; r.notes.push('おしまいの勉強'); return r; }
     if (!isFin(unit) && rutoCountOn(history, day) >= capFor(holiday)) { r.kind = 'practice'; r.notes.push('今日のルトの回数をこえた'); return r; }
 
     r.invalid = checkInvalid(qs);
@@ -83,7 +83,7 @@ const Rules = (() => {
     // 漢検の形の まとめテスト（65〜100問）：はじめて 合格した回は 30ルト（2026年11月13日 社長）。2回目からの 合格・届かない回は ふつうと 同じ（仮）
     if (unit.exam && passed && !history.some(a => a.unit === unit.id && a.passed && !a.invalid && a.kind === 'ruto')) { r.ruto = CONFIG.examRuto; r.notes.push(unit.subject === 'kanken' ? '漢検のまとめテスト 合格' : '検定の形のまとめテスト 合格'); return r; }
     if (st.retake) {
-      if (st.failStreak >= 2 && !passed) { r.ruto = 0; r.notes.push('同じ単元で続けて届かなかった（3回目から0）'); }
+      if (st.failStreak >= 2 && !passed) { r.ruto = 0; r.notes.push('同じ勉強で続けて届かなかった（3回目から0）'); }
       else r.ruto = 1; // 再受講：やった分1、合格しても1（満点でも1）。2回続けて届かなかったあと合格した回は1（仮）
     } else {
       r.ruto = perfect ? 3 : passed ? 2 : 1;

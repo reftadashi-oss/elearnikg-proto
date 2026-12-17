@@ -243,7 +243,7 @@
     ['k5-13', 'k5-14', 'k5-r1', 'k5-r2', 'k5-r3', 'k5-r4', 'k5-r5'].forEach(u => P(u, '<b>{部首|ぶしゅ}は どこ？</b><br>[[腸]]・[[肺]]・[[脳]]：{左|ひだり}の「[[月]]」にくづき（からだに かんけい）。<br>[[秘]]：{左|ひだり}の「[[禾]]」のぎへん。[[創]]：{右|みぎ}の「[[刂]]」りっとう。<br>[[樹]]：{左|ひだり}の きへん。[[署]]：{上|うえ}の「[[罒]]」あみがしら。', -2));
     P('k5-15', '<b>{同|おな}じ {字|じ}で {送|おく}り{仮名|がな}が ちがう</b><br>[[危]]ない（あぶない）：「くるまが きて [[危]]ない」<br>[[危]]うい（あやうい）：「[[危]]うく ころぶ ところだった」');
     P('k5-16', '<b>おさめる</b><br>たいかいで よい せいせきを [[収]]める（{手|て}に いれる）<br>ぜいきんを [[納]]める（わたす）');
-    P('k5-20', '<b>この {単元|たんげん}に でる ことば</b><br>[[暖]]かい へや（{気温|きおん}・{空気|くうき}）／[[温]]かい スープ（もの・こころ）<br>かいしゃに [[勤]]める（はたらく）／{委員長|いいんちょう}を [[務]]める（やくめ）／べんきょうに [[努]]める（がんばる）');
+    P('k5-20', '<b>この {勉強|べんきょう}に でる ことば</b><br>[[暖]]かい へや（{気温|きおん}・{空気|くうき}）／[[温]]かい スープ（もの・こころ）<br>かいしゃに [[勤]]める（はたらく）／{委員長|いいんちょう}を [[務]]める（やくめ）／べんきょうに [[努]]める（がんばる）');
     P('k5-21', '<b>{読|よ}み{方|かた}が 2つ ある ことば</b><br>[[一日千秋]]：いちじつせんしゅう／いちにちせんしゅう（とても まちどおしい）<br>[[十中八九]]：じっちゅうはっく／じゅっちゅうはっく（ほとんど きっと）<br>どちらで こたえても {正解|せいかい}だよ。');
     Object.keys(UNITS).filter(u => /^k(8|9|10)-a\d+$/.test(u)).forEach(u => { const U = UNITS[u]; if (Array.isArray(U.lecture) && U.lecture[0] && /{書|か}くと/.test(U.lecture[0])) U.lecture[0] += '<br>えらぶ {前|まえ}に、{手元|てもと}の {紙|かみ}に {字|じ}を {書|か}いて みよう。{書|か}いてから えらぶと、{書|か}く {力|ちから}が つくよ。'; }); }
   // 1年「あと いくつで 10」：足した 形（10は 7と □・7と □で 10）を 講義でも 見せる
@@ -325,7 +325,7 @@
   Object.entries(T).forEach(([u, s]) => {
     const U = UNITS[u]; if (!U || !Array.isArray(U.lecture)) return;
     const rows = s.split('|').map(r => r.split('=')).map(([jp, en, kana]) => `<tr><td>${jp}</td><td><b style="font-size:1.2em">${en}</b></td><td>${kana}</td></tr>`).join('');
-    U.lecture.splice(1, 0, `<b>この {単元|たんげん}に {出|で}る ことば</b>（{右|みぎ}は {読|よ}み{方|かた}）<br><table class="list" style="margin:4px auto">${rows}</table>${u === 'x3e-e4' ? '<br>ぶどう：1つぶなら a grape。{絵|え}には {何|なん}つぶも あるので grapes。' : ''}`);
+    U.lecture.splice(1, 0, `<b>この {勉強|べんきょう}に {出|で}る ことば</b>（{右|みぎ}は {読|よ}み{方|かた}）<br><table class="list" style="margin:4px auto">${rows}</table>${u === 'x3e-e4' ? '<br>ぶどう：1つぶなら a grape。{絵|え}には {何|なん}つぶも あるので grapes。' : ''}`);
   });
 })();
 
@@ -382,7 +382,7 @@
       const list = [...m].map(([kan, mm]) => `<td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td><td style="text-align:left">${[...mm].map(([yo, s]) => `<b>${yo}</b>（${s}）`).join('<br>')}</td>`);
       const pages = [], N = 6;
       for (let i = 0; i < list.length; i += N) {
-        pages.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}</b>（${i / N + 1}/${Math.ceil(list.length / N)}）<br>{字|じ}・{読|よ}み（れい）。{同|おな}じ {字|じ}でも、ことばで {読|よ}みが かわるよ。<table class="list" style="margin:4px auto">${list.slice(i, i + N).map(x => `<tr>${x}</tr>`).join('')}</table>`);
+        pages.push(`<b>この {勉強|べんきょう}に {出|で}る {字|じ}</b>（${i / N + 1}/${Math.ceil(list.length / N)}）<br>{字|じ}・{読|よ}み（れい）。{同|おな}じ {字|じ}でも、ことばで {読|よ}みが かわるよ。<table class="list" style="margin:4px auto">${list.slice(i, i + N).map(x => `<tr>${x}</tr>`).join('')}</table>`);
       }
       return (made = [base[0], ...pages, ...base.slice(1)]);
     } });
@@ -464,7 +464,7 @@
         if (m.size < 3) return (made = base);
         const rows = [...m].map(([r, k]) => /^[ぁ-ん]+$/.test(r) ? `<tr><td></td><td>${r}</td><td><i class="nf">${k}</i></td></tr>` : `<tr><td><b style="font-size:1.3em"><i class="nf">${r}</i></b></td><td>${radName(r, k)}</td><td><i class="nf">${k}</i></td></tr>`);
         // 2026-12-12 Codex 2周目 第86〜89回：16行で 切れて いた → ページを 分けて ぜんぶ のせる
-        const pages = []; for (let j = 0; j < rows.length; j += 16) pages.push(`<b>この {単元|たんげん}に {出|で}る {部首|ぶしゅ}</b>（${j / 16 + 1}/${Math.ceil(rows.length / 16)}）<table class="list" style="margin:4px auto"><tr><th>{部首|ぶしゅ}</th><th>{名前|なまえ}</th><th>{例|れい}</th></tr>${rows.slice(j, j + 16).join('')}</table>`);
+        const pages = []; for (let j = 0; j < rows.length; j += 16) pages.push(`<b>この {勉強|べんきょう}に {出|で}る {部首|ぶしゅ}</b>（${j / 16 + 1}/${Math.ceil(rows.length / 16)}）<table class="list" style="margin:4px auto"><tr><th>{部首|ぶしゅ}</th><th>{名前|なまえ}</th><th>{例|れい}</th></tr>${rows.slice(j, j + 16).join('')}</table>`);
         return (made = [...base.slice(0, -1), ...pages, base[base.length - 1]]);
       } });
     }

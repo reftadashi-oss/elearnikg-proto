@@ -35,8 +35,8 @@ const Spaced = (() => {
     const first = UNITS[se.units[0]], id = `sofuku-${se.id}`;
     UNITS[id] = { subject: first.subject, series: se.id, col: first.col, pass: first.pass, extra: true, kind: 'sofuku', id, make: () => makeSofuku(se.id),
       // 名前に「1回目・2回目」を 出す（子どもの 画面だけ。先生・保護者の 画面では 出さない）
-      get name() { let p = null; try { if (me && me.role === 'child') { const b = blocks(se.id, Store.attemptsOf(me.id))[0]; if (b) p = b.part; } } catch (e) { } return `{総復習|そうふくしゅう}（5つの {単元|たんげん}${p === null ? '' : `・${p + 1}{回目|かいめ}`}）`; },
-      lecture: ['{合格|ごうかく}した 5つの {単元|たんげん}から 20{問|もん} {出|で}るよ。{総復習|そうふくしゅう}は 2{回|かい}。2{回目|かいめ}は 1{回目|かいめ}と ちがう {問題|もんだい}だよ。', '8{割|わり}（16{問|もん}）できたら {合格|ごうかく}で 5ルト もらえるよ。2{回|かい} {合格|ごうかく}したら おわり。つぎの 5つが おわったら、また {総復習|そうふくしゅう}が ひらくよ。'] };
+      get name() { let p = null; try { if (me && me.role === 'child') { const b = blocks(se.id, Store.attemptsOf(me.id))[0]; if (b) p = b.part; } } catch (e) { } return `{総復習|そうふくしゅう}（5つの {勉強|べんきょう}${p === null ? '' : `・${p + 1}{回目|かいめ}`}）`; },
+      lecture: ['{合格|ごうかく}した 5つの {勉強|べんきょう}から 20{問|もん} {出|で}るよ。{総復習|そうふくしゅう}は 2{回|かい}。2{回目|かいめ}は 1{回目|かいめ}と ちがう {問題|もんだい}だよ。', '8{割|わり}（16{問|もん}）できたら {合格|ごうかく}で 5ルト もらえるよ。2{回|かい} {合格|ごうかく}したら おわり。つぎの 5つが おわったら、また {総復習|そうふくしゅう}が ひらくよ。'] };
   }));
   return { blocks };
 })();

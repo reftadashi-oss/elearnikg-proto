@@ -35,8 +35,8 @@ const Shiori = (() => {
   // ホームの「復習」
   function home() {
     const u = list('u').length, q = list('q').length, h = `<h2>${R('{復習|ふくしゅう}')}</h2>`;
-    if (!u && !q) return h + `<p class="note">${R('にがてだと {思|おも}ったら、{単元|たんげん}や こたえあわせの「{復習|ふくしゅう}に いれる」を おしてね。ここから もう{一度|いちど} できるよ。')}</p>`;
-    return h + `<p class="note">${R('{自分|じぶん}で えらんだ ものだよ。')}</p><div class="shhome"><button class="shopen" onclick="Shiori.show()">${ico(true)}<span>${R('{復習|ふくしゅう}を する')}</span><small>${[u ? R(`{単元|たんげん} ${u}`) : '', q ? R(`{問題|もんだい} ${q}`) : ''].filter(Boolean).join('・')}</small></button></div>`;
+    if (!u && !q) return h + `<p class="note">${R('にがてだと {思|おも}ったら、{勉強|べんきょう}や こたえあわせの「{復習|ふくしゅう}に いれる」を おしてね。ここから もう{一度|いちど} できるよ。')}</p>`;
+    return h + `<p class="note">${R('{自分|じぶん}で えらんだ ものだよ。')}</p><div class="shhome"><button class="shopen" onclick="Shiori.show()">${ico(true)}<span>${R('{復習|ふくしゅう}を する')}</span><small>${[u ? R(`{勉強|べんきょう} ${u}`) : '', q ? R(`{問題|もんだい} ${q}`) : ''].filter(Boolean).join('・')}</small></button></div>`;
   }
 
   let shown = [], run = null;
@@ -47,8 +47,8 @@ const Shiori = (() => {
     const us = list('u'), qs = list('q'), hist = Store.attemptsOf(me.id); shown = [...us, ...qs];
     const off = i => `<button class="mini" onclick="Shiori.drop(${i})">${R('はずす')}</button>`;
     app().innerHTML = head('{復習|ふくしゅう}', 'showTop()') + `<main class="shlist">
-      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。{単元|たんげん}の {画面|がめん}や、こたえあわせの「{復習|ふくしゅう}に いれる」を おすと、ここに {入|はい}るよ。')}</p>`}
-      ${us.length ? `<h2>${R('{単元|たんげん}')}</h2><ul>${us.map((m, i) => { const ok = canOpen(m.unit, hist); return `<li><span class="shn">${nowrapParen(R(UNITS[m.unit].name))}</span><span class="shb">${ok ? `<button class="primary" onclick="startUnit('${m.unit}')">${R('ひらく')}</button>` : `<small>${ICO.lock} ${R('まだ')}</small>`}${off(i)}</span></li>`; }).join('')}</ul>` : ''}
+      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。{勉強|べんきょう}の {画面|がめん}や、こたえあわせの「{復習|ふくしゅう}に いれる」を おすと、ここに {入|はい}るよ。')}</p>`}
+      ${us.length ? `<h2>${R('{勉強|べんきょう}')}</h2><ul>${us.map((m, i) => { const ok = canOpen(m.unit, hist); return `<li><span class="shn">${nowrapParen(R(UNITS[m.unit].name))}</span><span class="shb">${ok ? `<button class="primary" onclick="startUnit('${m.unit}')">${R('ひらく')}</button>` : `<small>${ICO.lock} ${R('まだ')}</small>`}${off(i)}</span></li>`; }).join('')}</ul>` : ''}
       ${qs.length ? `<h2>${R('{問題|もんだい}')}</h2><p><button class="primary big" onclick="Shiori.play()">${R(`${qs.length}{問|もん}を もう{一度|いちど} とく`)}</button></p><p class="note">${R('{練習|れんしゅう}だよ（ルトなし）。')}</p>
       <ul>${qs.map((m, i) => `<li><div class="shn"><small>${R(UNITS[m.unit].name)}</small><div class="shstem">${stemOf(m.q)}</div></div><span class="shb"><button class="primary" onclick="Shiori.play(${us.length + i})">${R('とく')}</button>${off(us.length + i)}</span></li>`).join('')}</ul>` : ''}</main>`;
     scrollTo(0, 0);

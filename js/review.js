@@ -124,9 +124,9 @@ const Review = (() => {
     const first = UNITS[se.units[0]], base = { subject: first.subject, series: se.id, col: first.col, pass: first.pass, extra: true };
     const allId = `all-${se.id}`, weakId = `weak-${se.id}`;
     const big = BIG.has(s.id), n = big ? 20 : 10;
-    UNITS[allId] = { ...base, id: allId, kind: 'all', big, name: 'まとめテスト', make: () => makeAll(se.id, n), lecture: [`ここまでの {単元|たんげん}から、${n}{問|もん} {出|で}るよ。`, big ? '{今|いま}までの {力|ちから}を ためして みよう。{合格|ごうかく}すると 5ルト もらえるよ。' : '{今|いま}までの {力|ちから}を ためして みよう。'] };
+    UNITS[allId] = { ...base, id: allId, kind: 'all', big, name: 'まとめテスト', make: () => makeAll(se.id, n), lecture: [`ここまでの {勉強|べんきょう}から、${n}{問|もん} {出|で}るよ。`, big ? '{今|いま}までの {力|ちから}を ためして みよう。{合格|ごうかく}すると 5ルト もらえるよ。' : '{今|いま}までの {力|ちから}を ためして みよう。'] };
     if (KEXAM[se.id]) Object.assign(UNITS[allId], { exam: true, name: EIKEN[se.id] ? `まとめテスト（${EIKEN[se.id]} リーディング{練習|れんしゅう}）` : 'まとめテスト（{漢検|かんけん}の {形|かたち}）', make: () => makeExam(se.id), lecture: examLecture(se.id) });
-    UNITS[weakId] = { ...base, id: weakId, kind: 'weak', name: '{苦手|にがて}まとめ', make: () => makeWeak(se.id), lecture: ['<span class="lh st">どんな {問題|もんだい}が {出|で}る？</span>まちがえた {問題|もんだい}や、{苦手|にがて}な {単元|たんげん}から、10{問|もん} {出|で}るよ。', '<span class="lh">もう{一度|いちど} やってみよう</span>'] };
+    UNITS[weakId] = { ...base, id: weakId, kind: 'weak', name: '{苦手|にがて}まとめ', make: () => makeWeak(se.id), lecture: ['<span class="lh st">どんな {問題|もんだい}が {出|で}る？</span>まちがえた {問題|もんだい}や、{苦手|にがて}な {勉強|べんきょう}から、10{問|もん} {出|で}るよ。', '<span class="lh">もう{一度|いちど} やってみよう</span>'] };
     se.units.push(weakId, allId);
   }));
 

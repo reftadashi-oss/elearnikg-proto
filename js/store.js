@@ -203,7 +203,7 @@ const Store = (() => {
 
   // テスト用の アカウント（2026年11月15日 社長）：ぜんぶの 単元が はじめから ひらく（app.js の me.test）。先生の 一覧・マネーラボには 出さない。
   // 試作品だけの もの。本番には 作らない。名前は 本物の 人の 名前に しない（公開の リポジトリに 入るため）
-  const TESTERS = [{ id: 'x1', username: 'admin', name: 'テスト①（全単元）' }, { id: 'x2', username: 'admin1234', name: 'テスト②（全単元）' }];
+  const TESTERS = [{ id: 'x1', username: 'admin', name: 'テスト①（ぜんぶ）' }, { id: 'x2', username: 'admin1234', name: 'テスト②（ぜんぶ）' }];
   async function addTester() {
     let added = false;
     for (const t of TESTERS) {

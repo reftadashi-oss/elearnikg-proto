@@ -29,7 +29,7 @@
   const bank = list => { const g = () => { const [s, c, ...w] = pick(list); return choiceQ(s, [c, ...w], c); }; g.lists = [list]; return g; };
   const mix = (...gens) => { const g = () => pick(gens)(); g.lists = gens.flatMap(x => x.lists || []); return g; };
   const BANKS = {};
-  window.RIKA_BANK = (id, items) => { if (!BANKS[id]) { console.error('RIKA_BANK: 表の ない 単元', id); return; } BANKS[id].push(...items); };
+  window.RIKA_BANK = (id, items) => { if (!BANKS[id]) { console.error('RIKA_BANK: 表の ない 勉強', id); return; } BANKS[id].push(...items); };
 
   // ---------- ふりがな ----------
   const YOMI = {};

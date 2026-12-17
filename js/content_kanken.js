@@ -444,7 +444,7 @@
           const small = c => { const ds = KANJI_STROKES[c].split('|');
             return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:3px 0"><b style="font-size:1.6em;width:1.4em"><i class="nf">${c}</i></b>${ds.map((_, h) => `<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:.75em;line-height:1.1"><svg viewBox="0 0 109 109" width="40" height="40" style="background:#fff;border:1px solid #ccc" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${ds.slice(0, h + 1).map((d, k) => `<path d="${d}" stroke="${k === h ? '#e0302a' : '#333'}"/>`).join('')}</svg>${h + 1}</span>`).join('')}</div>`; };   // 2026-12-12 Codex 2周目 第54・55回：図の 下に 何画目かの 番号
           const hp = [];
-          for (let j = 0; j < list.length; j += 6) hp.push(`<b>この {単元|たんげん}に {出|で}る {字|じ}の {筆順|ひつじゅん}</b>（${j / 6 + 1}/${Math.ceil(list.length / 6)}）<br>{左|ひだり}から {順|じゅん}に 1{画|かく}ずつ ふえるよ。{赤|あか}い {線|せん}が その とき {書|か}く {画|かく}。<div style="margin-top:4px">${list.slice(j, j + 6).map(small).join('')}</div>`);
+          for (let j = 0; j < list.length; j += 6) hp.push(`<b>この {勉強|べんきょう}に {出|で}る {字|じ}の {筆順|ひつじゅん}</b>（${j / 6 + 1}/${Math.ceil(list.length / 6)}）<br>{左|ひだり}から {順|じゅん}に 1{画|かく}ずつ ふえるよ。{赤|あか}い {線|せん}が その とき {書|か}く {画|かく}。<div style="margin-top:4px">${list.slice(j, j + 6).map(small).join('')}</div>`);
           UNITS[id] = { id, subject: 'kanken', series: sid, name: `{筆順|ひつじゅん}${NUM[i]}`, col: BU, pass, lecture: [...HLEC.slice(0, -1), ...hp, HLEC[HLEC.length - 1]],
             make: () => shuffle(list).slice(0, 10).map(c => {
               const n = KANJI_INFO[c].n, h = rand(0, n - 1);   // 1画目・さいごの 画も 出す（点検 第100回。前は 4画 いじょうの 字で 中ほどの 画だけ だった）

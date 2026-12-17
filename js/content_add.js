@@ -72,7 +72,7 @@
     const wids = [];
     reads.forEach(rid => {
       const name = String(UNITS[rid].name).replace('{読|よ}み', '{書|か}き').replace(/^読み/, '{書|か}き');
-      wids.push(...add('kanken', sid, rid, LV_GRADE[sid], [[name, wgen(rid), '{線|せん}の ひらがなを {漢字|かんじ}で {書|か}くと、どれに なるかな。', `{読|よ}みの {単元|たんげん}と おなじ {字|じ}が {出|で}るよ。{形|かたち}を よく {見|み}て えらぼう。<br>${CHOOSE}`]], KCOL));
+      wids.push(...add('kanken', sid, rid, LV_GRADE[sid], [[name, wgen(rid), '{線|せん}の ひらがなを {漢字|かんじ}で {書|か}くと、どれに なるかな。', `{読|よ}みの {勉強|べんきょう}と おなじ {字|じ}が {出|で}るよ。{形|かたち}を よく {見|み}て えらぼう。<br>${CHOOSE}`]], KCOL));
     });
     // 1〜3年（10〜8級）は 練習を ふやす：読みを えらぶ・読み まぜこぜ・書き まぜこぜ
     if (['k10', 'k9', 'k8'].includes(sid) && reads.length >= 2) {
