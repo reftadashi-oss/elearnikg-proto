@@ -20,7 +20,7 @@ const Transfer = (() => {
       attempts: (S.attempts || []).filter(mine), ledger: (S.ledger || []).filter(mine),
       attendance: (S.attendance || {})[childId] || [], road: (S.road || {})[childId] || {},
       marks: Object.fromEntries(Object.entries((S.marks || {})[childId] || {}).filter(([, m]) => String(m.at) >= since)),   // しおり
-      assigned: (S.assigned || []).filter(mine), typing: (S.typing || []).filter(mine), html: (S.html || []).filter(mine),
+      assigned: (S.assigned || []).filter(r => r.child === childId && String(r.upd || r.at || '') >= since), typing: (S.typing || []).filter(mine), html: (S.html || []).filter(mine),
     };
   }
   async function encode(childId, since) {
@@ -72,8 +72,13 @@ const Transfer = (() => {
     // しおり：新しいほうを とる（はずした ことも つたわる）
     S.marks = S.marks || {}; const marks = S.marks[id] = S.marks[id] || {};
     for (const [k, m] of Object.entries(d.marks || {})) if (!marks[k] || String(m.at || '') > String(marks[k].at || '')) { marks[k] = m; n.other++; }
-    // 宿題の しめい・タイピング：中身が まったく同じなら 足さない
-    for (const key of ['assigned', 'typing', 'html']) {
+    // タイピング：中身が まったく同じなら 足さない
+    S.assigned = S.assigned || [];
+    for (const r of d.assigned || []) {   // 宿題：出した 時刻と 単元で 同じかを 見る。期限を 変えた ときは 新しいほう
+      const k = S.assigned.findIndex(x => x.child === id && x.unit === r.unit && x.at === r.at), b = Object.assign({}, r, { child: id });
+      if (k < 0) { S.assigned.push(b); n.other++; } else if (String(r.upd || '') > String(S.assigned[k].upd || '')) { S.assigned[k] = b; n.other++; }
+    }
+    for (const key of ['typing', 'html']) {
       S[key] = S[key] || []; const seen = new Set(S[key].filter(r => r.child === id).map(r => JSON.stringify(Object.assign({}, r, { child: 0 }))));
       for (const r of d[key] || []) { const s = JSON.stringify(Object.assign({}, r, { child: 0 })); if (!seen.has(s)) { S[key].push(Object.assign({}, r, { child: id })); seen.add(s); n.other++; } }
     }

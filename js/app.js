@@ -441,11 +441,11 @@ const nowrapParen = h => h.replace(/[（(【][^（()）【】]{1,60}[）)】]/g,
 function showTop() {
   delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
   const hist = Store.attemptsOf(me.id);
-  const unitBtn = (u, why, go) => {
+  const unitBtn = (u, why, go, hw) => {   // hw：宿題の カード（前に おしまいに した 単元でも「おしまい」と 出さない）
     const st = Rules.unitState(hist, u), U = UNITS[u];
-    const tag = st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
+    const tag = hw ? '' : st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\(([ぁ-ん]+)\)/g, ''), dup = why && plain(U.name).startsWith(plain(why));   // 「苦手」と「苦手まとめ」の ように、名前と 同じ ことばの ラベルは 出さない（2026年12月9日）
-    return `<button class="unit s-${U.subject} ${st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
   const mission = (u, why) => {
@@ -459,12 +459,12 @@ function showTop() {
     return `<button class="mission s-${U.subject}" onclick="startUnit('${u}')"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}${R(sj.name)}</span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
       <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
   };
-  const hw = [...new Set(assignPending(me.id, hist).map(a => a.unit))].filter(u => !hideUnit(u));
+  const hwA = assignPending(me.id, hist).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9'))), hw = [...new Set(hwA.map(a => a.unit))].filter(u => !hideUnit(u));
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
     ${todayDots()}
-    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {単元|たんげん}だよ。1{回|かい} やると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, '')).join('')}</div>` : ''}
+    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {単元|たんげん}だよ。{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true)).join('')}</div>` : ''}
     <h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {単元|たんげん}')}</p>
@@ -1319,16 +1319,20 @@ function issuedToday(today, childId) {
 }
 
 // 宿題チェック（マネーラボ仕様書：先生が出席一覧でOK、その日1回、1ルト。全員ON → できていない子だけOFF → 確定）
-// 苦手な単元を宿題にする（仕様書：苦手は先生の画面に出し、宿題にできる）。出したあとに1回やったら「やった」になる（仮）。無効の回は数えない。宿題チェック（1ルト）とは別のもの
+// 苦手な単元を宿題にする（仕様書：苦手は先生の画面に出し、宿題にできる）。出したあとに 合格したら おわり。合格するまで のこる。期限（due）を すぎても のこる（2026年12月17日 ユーザー）。無効の回は数えない。宿題チェック（1ルト）とは別のもの
 const assignList = () => { const S = Store.get(); return S.assigned || (S.assigned = []); };
-const assignDone = (a, h) => h.filter(x => x.unit === a.unit && !x.invalid)[a.n];   // n：宿題にしたときに、もうやっていた回数。その次の回が宿題の分
+const assignRuns = (a, h) => h.filter(x => x.unit === a.unit && !x.invalid && x.at > a.at), assignDone = (a, h) => assignRuns(a, h).find(x => x.passed);   // 宿題に した あとの 回だけ 見る
+const HW_DAYS = 3;   // 期限の はじめの 日：3日後（2026年12月17日 ユーザー）。先生が 自由に 変えられる
+const hwDay0 = () => { const d = new Date(); d.setDate(d.getDate() + HW_DAYS); return Store.dayOf(d); }, hwMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+const hwLabel = d => !d ? '' : d === Store.today() ? 'きょうまで' : `${hwMD(d)}まで`;   // 子どもの 画面。すぎても せめる ことばは 出さない
+function assignDue(childId, unit, due) { const h = Store.attemptsOf(childId); if (due) assignPending(childId, h).filter(a => a.unit === unit).forEach(a => { a.due = due; a.upd = new Date().toISOString(); }); Store.save(); showTeacher(); }
 const assignPending = (childId, h) => assignList().filter(a => a.child === childId && !assignDone(a, h));
-function assignUnit(childId, unit) { const h = Store.attemptsOf(childId); if (!assignPending(childId, h).some(a => a.unit === unit)) assignList().push({ child: childId, unit, at: new Date().toISOString(), n: h.filter(x => x.unit === unit && !x.invalid).length }); Store.save(); showTeacher(); }
+function assignUnit(childId, unit, due) { const h = Store.attemptsOf(childId); if (!assignPending(childId, h).some(a => a.unit === unit)) assignList().push({ child: childId, unit, at: new Date().toISOString(), due: due || hwDay0() }); Store.save(); showTeacher(); }
 function unassignUnit(childId, unit) { const h = Store.attemptsOf(childId), S = Store.get(); S.assigned = assignList().filter(a => a.child !== childId || a.unit !== unit || assignDone(a, h)); Store.save(); showTeacher(); }
 function assignTable(kids) {
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const rows = kids.flatMap(c => { const h = Store.attemptsOf(c.id); return assignList().filter(a => a.child === c.id && (a.at >= since || !assignDone(a, h))).map(a => { const d = assignDone(a, h); return `<tr><td>${esc(c.name)}</td><td>${R(UNITS[a.unit].name)}</td><td>${Store.dayOf(new Date(a.at)).replace(/-/g, '/')}</td><td>${d ? `やった（${d.day.replace(/-/g, '/')}・最初の答えで ${pct(d.questions.filter(q => q.ok).length, d.questions.length)}）` : `<span class="warn">まだ</span> <button onclick="unassignUnit('${c.id}','${a.unit}')">取り消す</button>`}</td></tr>`; }); });
-  return `<h3>出した宿題（最近14日と、まだの分）</h3><table class="list"><tr><th>子ども</th><th>単元</th><th>出した日</th><th>ようす</th></tr>${rows.join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>`;
+  const rows = kids.flatMap(c => { const h = Store.attemptsOf(c.id); return assignList().filter(a => a.child === c.id && (a.at >= since || !assignDone(a, h))).sort((a, b) => (!!assignDone(a, h) - !!assignDone(b, h)) || String(a.due || '9').localeCompare(String(b.due || '9'))).map(a => { const d = assignDone(a, h), rs = assignRuns(a, h), late = a.due && (d ? d.day : Store.today()) > a.due; return `<tr><td>${esc(c.name)}</td><td>${R(UNITS[a.unit].name)}</td><td>${Store.dayOf(new Date(a.at)).replace(/-/g, '/')}</td><td>${d ? (a.due ? a.due.replace(/-/g, '/') : 'なし') : `<input type="date" aria-label="期限" value="${a.due || ''}" min="${Store.today()}" onchange="assignDue('${c.id}','${a.unit}',this.value)">`}</td><td>${d ? `合格（${d.day.replace(/-/g, '/')}${late ? '・期限の あと' : ''}・最初の答えで ${pct(d.questions.filter(q => q.ok).length, d.questions.length)}）` : `<span class="warn">${late ? '期限すぎ' : 'まだ'}</span>${rs.length ? `（${rs.length}回 やった・さいこう ${Math.max(...rs.map(x => x.score))}/${rs[0].total}点）` : ''} <button onclick="unassignUnit('${c.id}','${a.unit}')">取り消す</button>`}</td></tr>`; }); });
+  return `<h3>出した宿題（最近14日と、まだの分）</h3><div class="hwtbl"><table class="list"><tr><th>子ども</th><th>単元</th><th>出した日</th><th>期限</th><th>ようす</th></tr>${rows.join('') || '<tr><td colspan="5">ありません</td></tr>'}</table></div>`;
 }
 // 先生が 見て いて「実力が 足りない」と 思う 単元を、どれでも 宿題に できる（子どもごとの タブ。2026年12月17日 ユーザー）。まだ ひらいて いない 単元も、宿題なら ひらく（canOpen）
 let hwSer = null;
@@ -1336,10 +1340,11 @@ function hwAdminHTML(kid) {
   const h = Store.attemptsOf(kid), plain = t => String(t).replace(/\{([^|}]+)\|[^}]*\}/g, '$1'), p = new Set(assignPending(kid, h).map(a => a.unit));
   const sers = SUBJECTS.flatMap(s => s.series.filter(se => realUnits(se).length).map(se => ({ s, se }))), on = sers.find(x => x.se.id === hwSer) || sers.find(x => x.s.id === 'math') || sers[0];
   const st = u => p.has(u) ? '宿題にした' : h.some(a => a.unit === u && a.passed) ? '合格' : h.some(a => a.unit === u) ? 'まだ 合格していない' : 'やっていない';
-  return `<div class="hwadm"><h3>宿題を わたす</h3><p class="note">実力が 足りないと 思う 単元を えらびます。その子の ホームの いちばん上に「宿題」として 出ます。1回やると「やった」になります（仮）。パソコン・音楽の 単元は、スマホ・タブレットには 出ません。</p>
+  return `<div class="hwadm"><h3>宿題を わたす</h3><p class="note">実力が 足りないと 思う 単元を えらびます。その子の ホームの いちばん上に「宿題」として 出ます。合格するまで のこります（期限を すぎても のこります）。パソコン・音楽の 単元は、スマホ・タブレットには 出ません。</p>
     <p><select id="hwser" aria-label="科目と まとまり" onchange="hwSer=this.value;showTeacher()">${SUBJECTS.map(s => { const l = sers.filter(x => x.s === s); return l.length ? `<optgroup label="${esc(plain(s.name))}">${l.map(x => `<option value="${x.se.id}" ${x === on ? 'selected' : ''}>${esc(plain(x.se.name))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
     <select id="hwunit" aria-label="単元">${realUnits(on.se).map(u => `<option value="${u}">${esc(plain(UNITS[u].name))}（${st(u)}）</option>`).join('')}</select>
-    <button class="primary" onclick="assignUnit('${kid}', $('#hwunit').value)">宿題にする</button></p>
+    <label>期限 <input type="date" id="hwdue" value="${hwDay0()}" min="${Store.today()}"></label>
+    <button class="primary" onclick="assignUnit('${kid}', $('#hwunit').value, $('#hwdue').value)">宿題にする</button></p>
     ${assignTable(Store.get().users.filter(u => u.id === kid))}</div>`;
 }
 const HW_MEMO = '宿題チェック';
@@ -1547,7 +1552,7 @@ function showTeacher(tab) {
         <td><span class="flag">！</span> ${esc(t)}</td></tr>
         <tr class="drow"><td colspan="4"><details class="detail"><summary>中身を見る</summary>${as.map((a, i) => attemptDetail(a, as.length > 1 ? `${i + 1}回目` : '')).join('')}</details></td></tr>`).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>
       <h3>苦手</h3>
-      <p class="note">決まり：単元ごとに、最近20問の最初の答えの正答率が80%未満。「宿題にする」を押すと、その子の最初の画面に「先生からの宿題」として出ます。1回やると「やった」になります（仮）。</p>
+      <p class="note">決まり：単元ごとに、最近20問の最初の答えの正答率が80%未満。「宿題にする」を押すと、その子のホームに「宿題」として出ます。合格するまでのこります。期限は3日後（下の表で自由に変えられます）。</p>
       <table class="list"><tr><th>子ども</th><th>単元</th><th>正答率</th><th>宿題</th></tr>
       ${kids.flatMap(c => { const h = Store.attemptsOf(c.id), p = assignPending(c.id, h); return Rules.weakUnits(h).map(w => `<tr><td>${esc(c.name)}</td><td>${R(UNITS[w.unit].name)}</td><td>${pct(w.ok, w.n)}</td><td>${p.some(a => a.unit === w.unit) ? '宿題にした' : `<button onclick="assignUnit('${c.id}','${w.unit}')">宿題にする</button>`}</td></tr>
         <tr class="drow"><td colspan="4"><details class="detail"><summary>中身を見る（最近${w.n}問）</summary>${weakDetail(c.id, w.unit)}</details></td></tr>`); }).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>
