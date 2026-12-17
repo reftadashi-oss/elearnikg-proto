@@ -892,7 +892,7 @@ const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '')
 function qHow(q) {
   if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
   if (q.pick || autoPick(q)) return 'こたえの ボタンを おそう';
-  return q.latin ? 'アルファベットで {打|う}って、Enterを おそう' : isTouch() ? 'こたえを いれて、「こたえる」を おそう' : 'こたえを いれて、「こたえる」を おそう（Enterでも いいよ）'   /* 点検 第108回：画面の ボタンでも わかる ように */;
+  return (q.latin ? 'アルファベットで {打|う}って' : 'こたえを いれて') + '、「こたえる」を おそう' + (!isTouch() && padOn() ? '（Enterでも いいよ）' : '')   /* v=676：ボタンに「（Enter）」が 出て いる ときは、案内では くり返さない */   /* 点検 第108回：画面の ボタンでも わかる ように */;
 }
 function lecturePages(u, qs) {
   const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
@@ -1040,7 +1040,7 @@ function showCheck() {
   if (hasSound() && !cur.phonesOk) return showPhones(showCheck);
   const q = cur.unit.make(new Set())[0];
   cur.checkQ = q; cur.redraw = showCheck;
-  app().innerHTML = unitHeader() + `<main class="center"><p>${R('{確認|かくにん}の 1{問|もん}')}</p>${questionHTML(q)}<p class="msg" id="cmsg"></p></main>`;
+  app().innerHTML = unitHeader() + `<main class="center"><p>${R('{確認|かくにん}の 1{問|もん}')}</p><p class="msg up" id="cmsg"></p>${questionHTML(q)}</main>`;
   bindInput(q, ans => {
     if (isRight(q, ans)) { cur.checked = true; startQuiz(); }
     else { $('#cmsg').innerHTML = R('ちがうよ。{講義|こうぎ}を もう{一度|いちど} {見|み}よう。'); setTimeout(() => { cur.page = 0; showLecture(true); }, 1500); }
@@ -1099,13 +1099,12 @@ function questionHTML(q) {
   if (q.pick) return `${play}<div class="q">${ap ? ap.stem : R(q.text)} <span style="display:none">${boxes}</span></div>
     <div class="pickrow">${q.pick.map((h, i) => `<button class="pickb" onclick="pickAns(${i + 1})">${q.pickHTML ? h : R(h)}</button>`).join('')}</div>
     <button class="primary" id="ok" style="display:none"></button><p class="msg" id="qmsg"></p>`;
-  return `${play}<div class="q">${R(q.text)} ${boxes}</div>
+  return `${play}<div class="q">${R(q.text)} ${boxes}</div><p class="msg up" id="qmsg"></p>
     ${native ? `<p class="note">${R('{箱|はこ}を さわって、ひらがなで {入|い}れてね（{漢字|かんじ}に しない）')}</p>` : ''}
     ${q.kana && !native && !useKanaButtons() ? `<p class="note">${R('ローマ{字|じ}で {打|う}つと ひらがなに なるよ')}</p>` : ''}
     ${q.kana && useKanaButtons() ? kanaPad() : ''}
     ${padOn() && !q.kana ? (q.keys ? `<p class="note">${R('この {問題|もんだい}は キーボードで {打|う}つ {練習|れんしゅう}だよ（{画面|がめん}の ボタンは ないよ）')}</p>` : q.arrows ? '' : q.latin ? abcPad(q.cs) : numPad()) : ''}
     <button class="primary" id="ok">${R('こたえる')}${padOn() ? '' : '（Enter）'}</button>
-    <p class="msg" id="qmsg"></p>
     <p>${q.kana && isTouch() ? `<button class="mini padtg" tabindex="-1" onclick="kanaToggle()">⌨ ${R(native ? '{画面|がめん}の あいうえお ボタンで {入|い}れる' : 'スマホの キーボードで {入|い}れる')}</button>`
       : `<button class="mini padtg" tabindex="-1" onclick="padToggle()">⌨ ${R(padOn() ? '{画面|がめん}の ボタンを かくす' : '{画面|がめん}の ボタンで {入|い}れる')}</button>`}</p>`;
 }
@@ -1262,8 +1261,7 @@ function startFix() { cur.fix = cur.answers.map((a, k) => a.ok ? -1 : k).filter(
 function showFix(wrong) {
   if (!cur.fix.length) { Store.save(); return showResult(); }
   const k = cur.fix[0], a = cur.answers[k], q = cur.qs[k]; cur.redraw = () => showFix();
-  app().innerHTML = unitHeader() + `<main class="center"><p>${R('なおそう')}（${R('のこり')} ${cur.fix.length}）</p>${cur.tries >= 2 ? `<p class="hint fixans">${R('こたえ')}：${q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(cur.unit.id, q.answer.map(String), q.boxes)}</p>${kakuNum({ key: q.key, correct: q.answer })}${hituGuide(q)}${kakiDone(q)}` : ''}${questionHTML(q)}
-    <p class="msg" id="fmsg">${wrong === 'reduce' ? R('おしい！ 大きさは あって いるよ。もう {一度|いちど} {約分|やくぶん}できるよ') : wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p></main>`;
+  app().innerHTML = unitHeader() + `<main class="center fixq"><p class="fixhead">${R('なおそう')}（${R('のこり')} ${cur.fix.length}）</p><p class="msg up" id="fmsg">${wrong === 'reduce' ? R('おしい！ 大きさは あって いるよ。もう {一度|いちど} {約分|やくぶん}できるよ') : wrong === true ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p>${cur.tries >= 2 ? `<p class="hint fixans">${R('こたえ')}：${q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(cur.unit.id, q.answer.map(String), q.boxes)}</p>${kakuNum({ key: q.key, correct: q.answer })}${hituGuide(q)}${kakiDone(q)}` : ''}${questionHTML(q)}</main>`;
   bindInput(q, ans => {
     if (isRight(q, ans)) { a.fixed = true; cur.fix.shift(); cur.tries = 0; showFix(); }
     else { cur.tries++; showFix(notReduced(q, ans) ? 'reduce' : true); }
@@ -1285,7 +1283,7 @@ function showResult() {
   else line = R(`<b class="big">${total}</b> ルト もらえたよ`) + (r.bonus ? R('（{点数|てんすう}アップ ＋1をふくむ）') : '');
   // UI 段階4（2026年12月3日）：結果を 1まいの カードに まとめ、画面の まん中へ。まんてん・合格は 紙ふぶきと ひとこと。「つぎの 単元へ」を 主役に
   const kind = r.perfect ? 'perfect' : r.passed ? 'pass' : 'fail';
-  const praise = { perfect: 'ぜんぶ {正解|せいかい}！ よく がんばったね', pass: 'この ちょうしで つぎへ すすもう', fail: 'まちがえた ところを たしかめて、もう{一度|いちど}' }[kind];
+  const praise = { perfect: 'ぜんぶ {正解|せいかい}！ よく がんばったね', pass: nx ? 'この ちょうしで つぎへ すすもう' : 'よく がんばったね', fail: 'まちがえた ところを たしかめて、もう{一度|いちど}' }[kind];
   const conf = kind === 'fail' ? '' : `<div class="confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.12}s;--c:${['var(--main)', 'var(--accent)', 'var(--info)'][i % 3]}"></i>`).join('')}</div>`;
   app().innerHTML = unitHeader() + `<main class="center result">
     <div class="rcard ${kind}">${conf}
@@ -1299,7 +1297,7 @@ function showResult() {
     <div class="ract">
     ${!r.passed && cur.unit.kind !== 'fin' ? `<button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
     ${nx ? `<button class="primary big rnext" onclick="startUnit('${nx}')">${R('つぎの {単元|たんげん}へ')}<br><small>${R(UNITS[nx].name)}</small></button>` : ''}
-    <button onclick="showTop()">${R('トップへ')}</button></div></main>`;
+    <button onclick="showTop()">${R('ホームへ')}</button></div></main>`;
 }
 
 // 口座（マネーラボ）の画面は ml_app.js
