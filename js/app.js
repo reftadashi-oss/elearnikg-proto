@@ -429,7 +429,7 @@ function recommendations(hist) {
   for (const se of series) for (const u of real(se)) { const st = Rules.unitState(hist, u); if (!st.perfect && (st.tries || !cleared(hist, u))) nx.push({ unit: u, why: 'つぎの{単元|たんげん}' }); }   // 学年の スタートで とばした 単元（やって いない）は すすめない
   // 算数の「つぎの単元」は 教科書（わくわく算数）の 月の 順に ならべる（2026年12月3日 案B'。textbook_month.js）。ほかの 科目の 場所は そのまま
   { const isM = r => UNITS[r.unit].subject === 'math', ms = nx.filter(isM).map((r, i) => [r, i]).sort((a, b) => (unitGrade(a[0].unit) - unitGrade(b[0].unit)) || (textOrder(a[0].unit) - textOrder(b[0].unit)) || (a[1] - b[1])).map(x => x[0]); let k = 0; rec.push(...nx.map(r => isM(r) ? ms[k++] : r)); }
-  for (const se of series) for (const u of real(se)) { if (Rules.unitState(hist, u).reviewNext) rec.push({ unit: u, why: '{復習|ふくしゅう}' }); }
+  for (const se of series) for (const u of real(se)) { if (Rules.unitState(hist, u).reviewNext) rec.push({ unit: u, why: '' }); }
   series.filter(se => !se.noSum).forEach(se => { const id = `all-${se.id}`; if (real(se).every(u => Rules.unitState(hist, u).tries) && !Rules.unitState(hist, id).finished) rec.push({ unit: id, why: 'まとめ' }); });
   const f = finCurrent(hist); if (f && f.s === 'now') rec.unshift({ unit: finId(f.g), why: '{仕上|しあ}げ' });   // 学年の 仕上げが ひらいたら いちばん先に
   // 苦手まとめは 1つだけ 出す（同じ ような カードが ならばないように。2026年11月13日）
@@ -464,11 +464,13 @@ function showTop() {
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
     ${todayDots()}
-    ${hw.length ? `<h2>${R('{先生|せんせい}からの{宿題|しゅくだい}')}</h2><div class="units rec-sub">${hw.map(u => unitBtn(u, '{宿題|しゅくだい}')).join('')}</div>` : ''}
+    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {単元|たんげん}だよ。1{回|かい} やると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, '')).join('')}</div>` : ''}
     <h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {単元|たんげん}')}</p>
     <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{単元|たんげん}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
+    ${hw.length ? '' : `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}からの {宿題|しゅくだい}は、いまは ないよ。')}</p>`}
+    ${Shiori.home()}
     <h2>${R('すすみぐあい')}</h2>
     <p class="note">${R('{合格|ごうかく}すると、つぎの {単元|たんげん}が ひらくよ。')}</p>
     ${weekKid(me.id)}
@@ -997,8 +999,8 @@ function spread(qs, prevKey) {
 
 function unitHeader() {
   return `<header><span>${R(cur.unit.name)}</span>
-    <span>${cur.unit.subject === 'x4' ? R('<b class="practice">ルトなしの {単元|たんげん}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}（ルトなし）</b>') : cur.st.retake ? R('{再受講|さいじゅこう}') : ''}</span>
-    <button onclick="showTop()">${R('やめる')}</button></header>`;
+    <span>${cur.unit.subject === 'x4' ? R('<b class="practice">ルトなしの {単元|たんげん}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}<span class="nw">（ルトなし）</span></b>') : cur.st.retake ? R('{再受講|さいじゅこう}') : ''}</span>
+    ${Shiori.unitBtn(cur.unit)}<button onclick="showTop()">${R('やめる')}</button></header>`;
 }
 
 // 講義（初めて・再受講のときは講義から。2回目からは「講義を見る」で見られる）
@@ -1249,7 +1251,7 @@ function grade() {
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
     <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}${Shiori.qBtn(k)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
     <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
@@ -1321,12 +1323,24 @@ function issuedToday(today, childId) {
 const assignList = () => { const S = Store.get(); return S.assigned || (S.assigned = []); };
 const assignDone = (a, h) => h.filter(x => x.unit === a.unit && !x.invalid)[a.n];   // n：宿題にしたときに、もうやっていた回数。その次の回が宿題の分
 const assignPending = (childId, h) => assignList().filter(a => a.child === childId && !assignDone(a, h));
-function assignUnit(childId, unit) { const h = Store.attemptsOf(childId); if (!assignPending(childId, h).some(a => a.unit === unit)) assignList().push({ child: childId, unit, at: new Date().toISOString(), n: h.filter(x => x.unit === unit && !x.invalid).length }); Store.save(); showTeacher('warn'); }
-function unassignUnit(childId, unit) { const h = Store.attemptsOf(childId), S = Store.get(); S.assigned = assignList().filter(a => a.child !== childId || a.unit !== unit || assignDone(a, h)); Store.save(); showTeacher('warn'); }
+function assignUnit(childId, unit) { const h = Store.attemptsOf(childId); if (!assignPending(childId, h).some(a => a.unit === unit)) assignList().push({ child: childId, unit, at: new Date().toISOString(), n: h.filter(x => x.unit === unit && !x.invalid).length }); Store.save(); showTeacher(); }
+function unassignUnit(childId, unit) { const h = Store.attemptsOf(childId), S = Store.get(); S.assigned = assignList().filter(a => a.child !== childId || a.unit !== unit || assignDone(a, h)); Store.save(); showTeacher(); }
 function assignTable(kids) {
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
   const rows = kids.flatMap(c => { const h = Store.attemptsOf(c.id); return assignList().filter(a => a.child === c.id && (a.at >= since || !assignDone(a, h))).map(a => { const d = assignDone(a, h); return `<tr><td>${esc(c.name)}</td><td>${R(UNITS[a.unit].name)}</td><td>${Store.dayOf(new Date(a.at)).replace(/-/g, '/')}</td><td>${d ? `やった（${d.day.replace(/-/g, '/')}・最初の答えで ${pct(d.questions.filter(q => q.ok).length, d.questions.length)}）` : `<span class="warn">まだ</span> <button onclick="unassignUnit('${c.id}','${a.unit}')">取り消す</button>`}</td></tr>`; }); });
   return `<h3>出した宿題（最近14日と、まだの分）</h3><table class="list"><tr><th>子ども</th><th>単元</th><th>出した日</th><th>ようす</th></tr>${rows.join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>`;
+}
+// 先生が 見て いて「実力が 足りない」と 思う 単元を、どれでも 宿題に できる（子どもごとの タブ。2026年12月17日 ユーザー）。まだ ひらいて いない 単元も、宿題なら ひらく（canOpen）
+let hwSer = null;
+function hwAdminHTML(kid) {
+  const h = Store.attemptsOf(kid), plain = t => String(t).replace(/\{([^|}]+)\|[^}]*\}/g, '$1'), p = new Set(assignPending(kid, h).map(a => a.unit));
+  const sers = SUBJECTS.flatMap(s => s.series.filter(se => realUnits(se).length).map(se => ({ s, se }))), on = sers.find(x => x.se.id === hwSer) || sers.find(x => x.s.id === 'math') || sers[0];
+  const st = u => p.has(u) ? '宿題にした' : h.some(a => a.unit === u && a.passed) ? '合格' : h.some(a => a.unit === u) ? 'まだ 合格していない' : 'やっていない';
+  return `<div class="hwadm"><h3>宿題を わたす</h3><p class="note">実力が 足りないと 思う 単元を えらびます。その子の ホームの いちばん上に「宿題」として 出ます。1回やると「やった」になります（仮）。パソコン・音楽の 単元は、スマホ・タブレットには 出ません。</p>
+    <p><select id="hwser" aria-label="科目と まとまり" onchange="hwSer=this.value;showTeacher()">${SUBJECTS.map(s => { const l = sers.filter(x => x.s === s); return l.length ? `<optgroup label="${esc(plain(s.name))}">${l.map(x => `<option value="${x.se.id}" ${x === on ? 'selected' : ''}>${esc(plain(x.se.name))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
+    <select id="hwunit" aria-label="単元">${realUnits(on.se).map(u => `<option value="${u}">${esc(plain(UNITS[u].name))}（${st(u)}）</option>`).join('')}</select>
+    <button class="primary" onclick="assignUnit('${kid}', $('#hwunit').value)">宿題にする</button></p>
+    ${assignTable(Store.get().users.filter(u => u.id === kid))}</div>`;
 }
 const HW_MEMO = '宿題チェック';
 function hwState(today) { const S = Store.get(); S.homework = S.homework || {}; return S.homework[today] || (S.homework[today] = { done: false, off: [] }); }
@@ -1554,7 +1568,7 @@ function showTeacher(tab) {
     <nav>${tabs.map(([k, n]) => `<button class="${k === tTab ? 'on' : ''}" onclick="showTeacher('${k}')">${n}</button>`).join('')}</nav><main class="wide">${body}</main>`;
   if (tTab === 'ml') { mlTeacherBind(); bindCharts(); }
   if ($('#hol')) $('#hol').onchange = e => { Store.get().settings.holiday = e.target.checked; Store.save(); };
-  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = roadAdminHTML($('#kid').value) + reportHTML($('#kid').value, null); bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
+  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = hwAdminHTML($('#kid').value) + roadAdminHTML($('#kid').value) + reportHTML($('#kid').value, null); bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
 }
 const pct = (ok, n) => n ? `${Math.round(ok / n * 100)}%（${n}問中${ok}問）` : '0問';
 

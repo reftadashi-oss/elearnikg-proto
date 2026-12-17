@@ -19,6 +19,7 @@ const Transfer = (() => {
       v: 1, username: c.username, name: c.name, exported: new Date().toISOString(),
       attempts: (S.attempts || []).filter(mine), ledger: (S.ledger || []).filter(mine),
       attendance: (S.attendance || {})[childId] || [], road: (S.road || {})[childId] || {},
+      marks: Object.fromEntries(Object.entries((S.marks || {})[childId] || {}).filter(([, m]) => String(m.at) >= since)),   // しおり
       assigned: (S.assigned || []).filter(mine), typing: (S.typing || []).filter(mine), html: (S.html || []).filter(mine),
     };
   }
@@ -68,6 +69,9 @@ const Transfer = (() => {
     // すすみぐあいの調整：新しいほうを とる
     S.road = S.road || {}; const road = S.road[id] = S.road[id] || {};
     for (const [sid, o] of Object.entries(d.road || {})) if (!road[sid] || String(o.at || '') > String(road[sid].at || '')) { road[sid] = o; n.road++; }
+    // しおり：新しいほうを とる（はずした ことも つたわる）
+    S.marks = S.marks || {}; const marks = S.marks[id] = S.marks[id] || {};
+    for (const [k, m] of Object.entries(d.marks || {})) if (!marks[k] || String(m.at || '') > String(marks[k].at || '')) { marks[k] = m; n.other++; }
     // 宿題の しめい・タイピング：中身が まったく同じなら 足さない
     for (const key of ['assigned', 'typing', 'html']) {
       S[key] = S[key] || []; const seen = new Set(S[key].filter(r => r.child === id).map(r => JSON.stringify(Object.assign({}, r, { child: 0 }))));
