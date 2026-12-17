@@ -465,7 +465,7 @@ function showTop() {
   <main>
     ${todayDots()}
     ${hw.length ? `<h2>${R('{先生|せんせい}からの{宿題|しゅくだい}')}</h2><div class="units rec-sub">${hw.map(u => unitBtn(u, '{宿題|しゅくだい}')).join('')}</div>` : ''}
-    <h2>${R('きょうの ミッション')}</h2>
+    <h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{単元|たんげん}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {単元|たんげん}')}</p>
     <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{単元|たんげん}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
