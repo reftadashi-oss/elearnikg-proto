@@ -785,7 +785,7 @@ function weekBlock(kid) {
     <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週の 新しい 合格です（同じ 内容に 2回 合格しても 1回）。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
 }
 // 子どもの 画面
-const unitsText = (done, total) => `${total}{単元|たんげん}の うち、${done}{単元|たんげん} {合格|ごうかく}。`;   // 数え方は 1とおりだけ（2026年12月16日）
+const unitsText = (done, total) => `${total}{回|かい}の うち、${done}{回|かい} {合格|ごうかく}。`;   // 数え方は 1とおりだけ（2026年12月16日）
 function weekKid(kid) {
   const w = weekOf(kid); if (!w) return '';
   return `<div class="pacebig">${ICO.star}<span>${R('{今週|こんしゅう}の もくひょう')}</span><b>${R(w.done >= w.goal ? 'たっせい！' : unitsText(w.done, w.goal))}</b>${w.done >= w.goal ? `<small>${R('すごい！ この ちょうしで いこう')}</small>` : ''}</div>${kidBar(w.done, w.goal)}`;
@@ -822,7 +822,7 @@ function finBox(hist, unitBtn, detail) {
   const need = finNeed(f.g), left = need.filter(u => !cleared(hist, u)).length;
   // バーは「この 学年の 単元 ＋ 前の 学年の のこり」で 見る（1年からの 全部で 見ると、もう 進んで いるように 見えて しまう）。前の 学年の のこりが ない ときは 上の 📅 の バーと 同じなので 出さない
   const before = need.filter(u => unitGrade(u) < f.g && !cleared(hist, u)).length, base = need.filter(u => unitGrade(u) === f.g).length + before;
-  return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の のこり ${left}{単元|たんげん}で ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
+  return `<p class="soon fin">${ICO.goal} ${R(`${UNITS[id].name}：{国語|こくご}と {算数|さんすう}の あと ${left}{回|かい} {合格|ごうかく}すると ひらくよ`)}</p>${before ? kidBar(base - left, base, 'fin') : ''}`;
 }
 // 年長・年少の 子（label あり）：年長むけの 単元（ひらがな・カタカナ・かず など）が のこって いる あいだは、
 // 「1年の ロードマップ」の かわりに「年長の ロードマップ」を 出す（2026年12月9日 ユーザー）。ぜんぶ 合格したら 1年の ロードマップに もどる
