@@ -705,9 +705,37 @@ function paceOf(kid) {
   const t = Store.today(), y = +t.slice(0, 4) - (+t.slice(5, 7) < 4 ? 1 : 0);
   const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
   const start = Math.max(D(`${y}-04-01`), c.opened ? D(c.opened) : 0), end = D(`${y + 1}-03-31`);
-  const frac = Math.min(1, Math.max(0, (D(t) - start + 1) / (end - start + 1)));
-  const expect = Math.round(us.length * frac);
-  return { g, total: us.length, done, expect, diff: done - expect };
+  const now = D(t), expectAt = d => Math.round(us.length * Math.min(1, Math.max(0, (d - start + 1) / (end - start + 1))));
+  const expect = expectAt(now);
+  return { g, us, total: us.length, done, left: us.length - done, expect, diff: done - expect, now, start, end, expectAt };
+}
+// 追いつく ペース（2026年12月17日 ユーザー）：今の ペースと、どれくらい やれば 追いつくか。先生・保護者の 画面だけ（子どもには 出さない）
+// 今の ペース＝最近 4週間に はじめて 合格した 単元 ÷ 週（先生の 調整は 数えない）。はじめて 2週間 たつまでは 出さない
+// 追いつく＝その日の 目安に とどくこと。おくれて いる あいだにも 目安は 進むので、その 分も 入れて 計算する
+const CATCH = { span: 28, min: 14, weeks: [4, 8] };
+function catchUp(kid, p) {
+  const day = n => new Date(n * 864e5).toISOString().slice(0, 10), span = Math.min(CATCH.span, p.now - p.start + 1), from = day(p.now - span + 1);
+  const mine = new Set(p.us), first = {};
+  for (const a of Store.attemptsOf(kid)) if (a.passed && a.kind !== 'teacher' && mine.has(a.unit)) { const d = a.day || String(a.at).slice(0, 10); if (!first[a.unit] || d < first[a.unit]) first[a.unit] = d; }
+  const today = day(p.now), inSpan = d => d >= from && d <= today;
+  const rate = span < CATCH.min ? null : Object.values(first).filter(inSpan).length / (span / 7);
+  const visits = span < CATCH.min ? 0 : new Set((Store.get().attendance[kid] || []).filter(inSpan)).size / (span / 7);   // 1週間に 来た 日数
+  const need = (n, days) => { const w = Math.ceil(n / (days / 7)); return { week: w, day: visits ? Math.ceil(n / (days / 7) / visits) : null }; };
+  const rest = p.end - p.now;   // あしたから 3月31日までの 日数
+  const opts = p.left && p.diff < 0 ? CATCH.weeks.filter(w => w * 7 < rest).map(w => ({ label: `${w}週間で <span class="nw">追いつく</span>`, w, ...need(p.expectAt(p.now + w * 7) - p.done, w * 7) })) : [];
+  const goal = p.left && rest > 0 ? { label: '3月31日までに ぜんぶ おわる', ...(rest < 7 ? { week: p.left, day: null } : need(p.left, rest)) } : null;
+  const finish = p.left && rate ? p.now + Math.ceil(p.left / rate * 7) : null;
+  return { rate, visits, opts, goal, rest, finish, finishDay: finish && day(finish), remain: rate === null ? null : Math.max(0, Math.ceil(p.left - rate * rest / 7)) };
+}
+const rateText = c => c.rate === null ? 'まだ 出ません' : `週${Math.round(c.rate * 10) / 10}単元`;
+function catchBlock(kid, p) {
+  if (!p.left) return '<p>この 学年の 算数・国語は ぜんぶ おわりました。</p>';
+  const c = catchUp(kid, p), rows = [...c.opts, ...(c.goal ? [c.goal] : [])];
+  const fin = c.rate === null ? 'はじめて 2週間 たつと 出ます。' : !c.rate ? '最近 4週間は、新しく 合格した 単元が ありません。'
+    : c.finish <= p.end ? `この ままなら、${+c.finishDay.slice(5, 7)}月${+c.finishDay.slice(8)}日ごろに ぜんぶ おわります。` : `この ままだと、3月31日に あと ${c.remain}単元 のこります。`;
+  return `<p>今の ペース：<b>${rateText(c)}</b>　${fin}</p>
+    ${rows.length ? `<div class="tscroll"><table class="list catch goal"><tr><th>めざす</th><th>1週間</th>${c.visits ? '<th>1日</th>' : ''}</tr>
+    ${rows.map(o => `<tr><td>${o.label}</td><td><b>${o.week}単元</b></td>${c.visits ? `<td>${o.day ? `${o.day}単元` : '－'}</td>` : ''}</tr>`).join('')}</table></div>` : ''}`;
 }
 const paceText = p => p.diff >= 0 ? `予定より ${p.diff}単元 先` : `予定より ${-p.diff}単元 おくれ`;
 // 先生・保護者の 画面（月の 記録の 上）
@@ -716,7 +744,8 @@ function paceBlock(kid) {
   return `<div class="summary pace"><h3>${p.g}年の 算数・国語の すすみぐあい（3月までに ぜんぶ）</h3>
     <div class="pbar"><span class="p-done" style="width:${p.done / p.total * 100}%"></span></div>
     <p><b>${p.done} / ${p.total}単元</b>　今日までの 目安：${p.expect}単元　→ <b class="${p.diff < 0 ? 'late' : ''}">${paceText(p)}</b></p>
-    <p class="note">目安は 4月1日（とちゅうで 入った ときは 入った日）から 3月31日までを 日数で 分けた 数です。週1・週3の コースは、ROOTの 中だけでは 終わらないので、家でも すすめてください（家で 解いた 分は ルトなし）。</p></div>`;
+    ${catchBlock(kid, p)}
+    <p class="note">目安は 4月1日（とちゅうで 入った ときは 入った日）から 3月31日までを 日数で 分けた 数です。週1・週3の コースは、ROOTの 中だけでは 終わらないので、家でも すすめてください（家で 解いた 分は ルトなし）。今の ペースは、最近 4週間に はじめて 合格した 単元で 数えます。「1日」は、最近 4週間と 同じ 日数 来る ときの、1日の 数です。</p></div>`;
 }
 // 先生の 画面「注意・苦手」：みんなの すすみぐあい（おくれの 大きい 順）
 function paceTable(kids) {
@@ -724,8 +753,8 @@ function paceTable(kids) {
   if (!rows.length) return '';
   return `<h3>学年の すすみぐあい（算数・国語・3月までに ぜんぶ）</h3>
     <p class="note">おくれて いる 子は、家で やる 単元を 保護者に 伝える・あいた 時間に やる（ルトなし）など。子どもの 画面には おくれの 数は 出して いません。</p>
-    <table class="list"><tr><th>子ども</th><th>学年</th><th>合格</th><th>今日までの 目安</th><th>予定と くらべて</th></tr>
-    ${rows.map(([c, p]) => `<tr><td>${esc(c.name)}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td><td>${p.diff < 0 ? '<span class="flag">！</span> ' : ''}${paceText(p)}</td></tr>`).join('')}</table>`;
+    <div class="tscroll"><table class="list catch"><tr><th>子ども</th><th>予定と くらべて</th><th>今の ペース</th><th>4週間で 追いつく</th><th>3月までに おわる</th><th>学年</th><th>合格</th><th>今日までの 目安</th></tr>
+    ${rows.map(([c, p]) => { const k = catchUp(c.id, p), o = k.opts.find(x => x.w === 4); return `<tr><td>${esc(c.name)}</td><td>${p.diff < 0 ? '<span class="flag">！</span> ' : ''}${paceText(p).replace('予定より ', '')}</td><td>${rateText(k)}</td><td>${o ? `週${o.week}単元` : '－'}</td><td>${k.goal ? `週${k.goal.week}単元` : '－'}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td></tr>`; }).join('')}</table></div>`;
 }
 // 子どもの 画面の すすみぐあいの バー（2026年11月26日 ユーザー）。おわった 分だけ。おくれ（目安）は 子どもには 出さない
 const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${Math.min(100, done / total * 100)}%"></span></div>` : '';
