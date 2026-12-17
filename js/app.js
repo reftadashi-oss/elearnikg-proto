@@ -695,7 +695,7 @@ function planReset(sid) {
 // ================= 学年の すすみぐあい（2026年11月26日 ユーザー） =================
 // その学年の 算数と 国語（FIN.subj：算数・漢検・国語（文法・古典））は、その学年のうち（3月まで）に おわらせる。
 // 目安 ＝ その学年の 単元数 ×（4月1日〔とちゅうで 入った子は 入った日〕から 今日までの 日数 ÷ 3月31日までの 日数）。来た 日数ではなく カレンダーで 見る。
-// 先生・保護者の 画面には「予定より ○単元 先／おくれ」。子どもの 画面には やさしい ことばだけ（おくれの 数は 出さない。焦らせない）
+// 先生・保護者の 画面には「予定より ○回分 先／おくれ（○セット）」。子どもの 画面には やさしい ことばだけ（おくれの 数は 出さない。焦らせない）
 function paceOf(kid) {
   const c = Store.get().users.find(u => u.id === kid); if (!c || c.role !== 'child' || !(c.grade >= 1 && c.grade <= 6)) return null;
   const g = c.grade, hist = Store.attemptsOf(kid);
@@ -723,38 +723,41 @@ function catchUp(kid, p) {
   const need = (n, days) => { const w = Math.ceil(n / (days / 7)); return { week: w, day: visits ? Math.ceil(n / (days / 7) / visits) : null }; };
   const rest = p.end - p.now;   // あしたから 3月31日までの 日数
   const opts = p.left && p.diff < 0 ? CATCH.weeks.filter(w => w * 7 < rest).map(w => ({ label: `${w}週間で <span class="nw">追いつく</span>`, w, ...need(p.expectAt(p.now + w * 7) - p.done, w * 7) })) : [];
-  const goal = p.left && rest > 0 ? { label: '3月31日までに ぜんぶ おわる', ...(rest < 7 ? { week: p.left, day: null } : need(p.left, rest)) } : null;
+  const goal = p.left && rest > 0 ? { label: '3月31日までに <span class="nw">おわる</span>', ...(rest < 7 ? { week: p.left, day: null } : need(p.left, rest)) } : null;
   const finish = p.left && rate ? p.now + Math.ceil(p.left / rate * 7) : null;
   return { rate, visits, opts, goal, rest, finish, finishDay: finish && day(finish), remain: rate === null ? null : Math.max(0, Math.ceil(p.left - rate * rest / 7)) };
 }
-const rateText = c => c.rate === null ? 'まだ 出ません' : `週${Math.round(c.rate * 10) / 10}単元`;
+const rateText = c => c.rate === null ? 'まだ 出ません' : `週${Math.round(c.rate * 10) / 10}回 合格`;
 function catchBlock(kid, p) {
   if (!p.left) return '<p>この 学年の 算数・国語は ぜんぶ おわりました。</p>';
   const c = catchUp(kid, p), rows = [...c.opts, ...(c.goal ? [c.goal] : [])];
-  const fin = c.rate === null ? 'はじめて 2週間 たつと 出ます。' : !c.rate ? '最近 4週間は、新しく 合格した 単元が ありません。'
-    : c.finish <= p.end ? `この ままなら、${+c.finishDay.slice(5, 7)}月${+c.finishDay.slice(8)}日ごろに ぜんぶ おわります。` : `この ままだと、3月31日に あと ${c.remain}単元 のこります。`;
+  const fin = c.rate === null ? 'はじめて 2週間 たつと 出ます。' : !c.rate ? '最近 4週間は、新しい 合格が ありません。'
+    : c.finish <= p.end ? `この ままなら、${+c.finishDay.slice(5, 7)}月${+c.finishDay.slice(8)}日ごろに ぜんぶ おわります。` : `この ままだと、3月31日に あと ${c.remain}回分 のこります${aboutSet(c.remain)}。`;
   return `<p>今の ペース：<b>${rateText(c)}</b>　${fin}</p>
     ${rows.length ? `<div class="tscroll"><table class="list catch goal"><tr><th>めざす</th><th>1週間</th>${c.visits ? '<th>1日</th>' : ''}</tr>
-    ${rows.map(o => `<tr><td>${o.label}</td><td><b>${o.week}単元</b></td>${c.visits ? `<td>${o.day ? `${o.day}単元` : '－'}</td>` : ''}</tr>`).join('')}</table></div>` : ''}`;
+    ${rows.map(o => `<tr><td>${o.label}</td><td><b>${o.week}回</b>${o.week < 3 ? '' : `<br><small>${setText(o.week).replace(/^.*（|）$/g, '')}</small>`}</td>${c.visits ? `<td>${o.day ? `${o.day}回` : '－'}</td>` : ''}</tr>`).join('')}</table></div>` : ''}`;
 }
-const paceText = p => p.diff >= 0 ? `予定より ${p.diff}単元 先` : `予定より ${-p.diff}単元 おくれ`;
+// 先生・保護者の 画面の 数は「回」と「セット」（3回）で 出す（2026年12月17日 ユーザー：「単元」は 単位として 分かりにくい）。1単元は 1回 合格で おわるので、単元の 数 ＝ 合格する 回の 数
+const setText = n => n < 3 ? `${n}回` : `${n}回（${Math.floor(n / 3)}セット${n % 3 ? `と ${n % 3}回` : ''}）`;
+const aboutSet = n => n < 3 ? '' : `（${n % 3 ? '約' : ''}${Math.round(n / 3)}セット）`;
+const paceText = p => p.diff === 0 ? '予定どおり' : `予定より ${Math.abs(p.diff)}回分 ${p.diff > 0 ? '先' : 'おくれ'}${aboutSet(Math.abs(p.diff))}`;
 // 先生・保護者の 画面（月の 記録の 上）
 function paceBlock(kid) {
   const p = paceOf(kid); if (!p) return '';
   return `<div class="summary pace"><h3>${p.g}年の 算数・国語の すすみぐあい（3月までに ぜんぶ）</h3>
     <div class="pbar"><span class="p-done" style="width:${p.done / p.total * 100}%"></span></div>
-    <p><b>${p.done} / ${p.total}単元</b>　今日までの 目安：${p.expect}単元　→ <b class="${p.diff < 0 ? 'late' : ''}">${paceText(p)}</b></p>
+    <p><b>${p.total}回分の うち ${p.done}回分 合格</b>　今日までの 目安：${p.expect}回分　→ <b class="${p.diff < 0 ? 'late' : ''}">${paceText(p)}</b></p>
     ${catchBlock(kid, p)}
-    <p class="note">目安は 4月1日（とちゅうで 入った ときは 入った日）から 3月31日までを 日数で 分けた 数です。週1・週3の コースは、ROOTの 中だけでは 終わらないので、家でも すすめてください（家で 解いた 分は ルトなし）。今の ペースは、最近 4週間に はじめて 合格した 単元で 数えます。「1日」は、最近 4週間と 同じ 日数 来る ときの、1日の 数です。</p></div>`;
+    <p class="note">目安は 4月1日（とちゅうで 入った ときは 入った日）から 3月31日までを 日数で 分けた 数です。週1・週3の コースは、ROOTの 中だけでは 終わらないので、家でも すすめてください（家で 解いた 分は ルトなし）。3回で 1セットです。回の 数は、どれも 1回で 合格した ときの 数です（不合格が あると ふえます）。今の ペースは、最近 4週間の 新しい 合格で 数えます。「1日」は、最近 4週間と 同じ 日数 来る ときの、1日の 数です。</p></div>`;
 }
 // 先生の 画面「注意・苦手」：みんなの すすみぐあい（おくれの 大きい 順）
 function paceTable(kids) {
   const rows = kids.map(c => [c, paceOf(c.id)]).filter(x => x[1]).sort((a, b) => a[1].diff - b[1].diff);
   if (!rows.length) return '';
   return `<h3>学年の すすみぐあい（算数・国語・3月までに ぜんぶ）</h3>
-    <p class="note">おくれて いる 子は、家で やる 単元を 保護者に 伝える・あいた 時間に やる（ルトなし）など。子どもの 画面には おくれの 数は 出して いません。</p>
+    <p class="note">おくれて いる 子は、家で やる 単元を 保護者に 伝える・あいた 時間に やる（ルトなし）など。子どもの 画面には おくれの 数は 出して いません。3回で 1セット。回の 数は、どれも 1回で 合格した ときの 数です。</p>
     <div class="tscroll"><table class="list catch"><tr><th>子ども</th><th>予定と くらべて</th><th>今の ペース</th><th>4週間で 追いつく</th><th>3月までに おわる</th><th>学年</th><th>合格</th><th>今日までの 目安</th></tr>
-    ${rows.map(([c, p]) => { const k = catchUp(c.id, p), o = k.opts.find(x => x.w === 4); return `<tr><td>${esc(c.name)}</td><td>${p.diff < 0 ? '<span class="flag">！</span> ' : ''}${paceText(p).replace('予定より ', '')}</td><td>${rateText(k)}</td><td>${o ? `週${o.week}単元` : '－'}</td><td>${k.goal ? `週${k.goal.week}単元` : '－'}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td></tr>`; }).join('')}</table></div>`;
+    ${rows.map(([c, p]) => { const k = catchUp(c.id, p), o = k.opts.find(x => x.w === 4); return `<tr><td>${esc(c.name)}</td><td>${p.diff < 0 ? '<span class="flag">！</span> ' : ''}${paceText(p).replace('予定より ', '')}</td><td>${rateText(k)}</td><td>${o ? `週${setText(o.week)}` : '－'}</td><td>${k.goal ? `週${setText(k.goal.week)}` : '－'}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td></tr>`; }).join('')}</table></div>`;
 }
 // 子どもの 画面の すすみぐあいの バー（2026年11月26日 ユーザー）。おわった 分だけ。おくれ（目安）は 子どもには 出さない
 const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${Math.min(100, done / total * 100)}%"></span></div>` : '';
@@ -776,10 +779,10 @@ function weekOf(kid) {
 // 先生・保護者の 画面
 function weekBlock(kid) {
   const w = weekOf(kid); if (!w) return '';
-  return `<div class="summary pace"><h3>今週の 目標：${w.goal}単元（${w.from.slice(5).replace('-', '/')}〜）</h3>
+  return `<div class="summary pace"><h3>今週の 目標：${w.goal}回 合格（${w.from.slice(5).replace('-', '/')}〜）</h3>
     <div class="pbar"><span class="p-done" style="width:${Math.min(100, w.done / w.goal * 100)}%"></span></div>
-    <p><b>${w.done} / ${w.goal}単元</b>　${w.done >= w.goal ? '今週の 目標は 達成' : `のこり ${w.goal - w.done}単元（教室で できなかった 分は、家で やる 量の 目安です）`}</p>
-    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週に はじめて 合格した 単元です。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
+    <p><b>${w.goal}回の うち ${w.done}回 合格</b>　${w.done >= w.goal ? '今週の 目標は 達成' : `のこり ${w.goal - w.done}回（教室で できなかった 分は、家で やる 量の 目安です）`}</p>
+    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週の 新しい 合格です（同じ 内容に 2回 合格しても 1回）。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
 }
 // 子どもの 画面
 const unitsText = (done, total) => `${total}{単元|たんげん}の うち、${done}{単元|たんげん} {合格|ごうかく}。`;   // 数え方は 1とおりだけ（2026年12月16日）
