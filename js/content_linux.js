@@ -34,7 +34,7 @@
     2: () => { const p = pw(), tops = ['mori', 'umi', 'yama'], subs = ['doukutsu', 'ike', 'kinoue', 'iwa'], t = pick(tops), s = pick(subs), c = {};
       tops.forEach(a => { c[a] = D({}); shuffle(subs).slice(0, 2).concat(a === t ? [s] : []).forEach(b => { c[a].c[b] = D({ 'hako.txt': T(a === t && b === s ? line(p) : pick(NO)) }); }); });
       c['chizu.txt'] = T(`たからの ちず：\n${t} の 中の ${s} の 中に ある hako.txt`);
-      return world(c, { p, goal: '<b>chizu.txt</b>（ちず）を 読(よ)んで、<b>cd</b> で フォルダに 入(はい)って いこう。いま どこに いるかは <b>pwd</b>。' }); },
+      return world(c, { p, goal: '<b>ls</b> で 見(み)つけた <b>chizu.txt</b>（ちず）を <b>cat</b> で 読(よ)もう。書(か)いて ある 場所(ばしょ)へ <b>cd</b> で 入(はい)って、<b>hako.txt</b> を 読(よ)もう。いま どこに いるかは <b>pwd</b>。' }); },
     // ③ ls -a（かくれた ファイル）
     3: () => { const p = pw(), h = pick(['.kakushi.txt', '.himitsu.txt', '.ura.txt']), c = { heya: D({ 'tsukue.txt': T(pick(NO)), 'hondana.txt': T(pick(NO)), [h]: T(line(p)) }) };
       c['hint.txt'] = T('heya の 中には、見(み)えない ファイルが あるらしい。\n名前(なまえ)が「.」で はじまる ファイルは ls では 出(で)てこない。');
@@ -227,6 +227,8 @@
     `<b>ls</b> は、いま いる 場所(ばしょ)の ファイルの 一覧(いちらん)。<b>cat</b> は ファイルの 中を 読(よ)む。${ex('ls', 'memo.txt  takara.txt')}${ex('cat memo.txt', 'これは ただの メモだよ。')}`,
     '1問(もん)ごとに あいことばは かわるよ。3問(もん) ぜんぶ できたら 合格(ごうかく)。']);
   add(2, 'cd と pwd（フォルダを 動(うご)く）', [`<b>cd 名前(なまえ)</b> で フォルダに 入(はい)る。<b>cd ..</b> で 1つ 上(うえ)に もどる。<b>cd</b> だけで ホーム（さいしょの 場所(ばしょ)）に もどる。<b>pwd</b> で いま いる 場所(ばしょ)が わかる。${ex('cd mori')}${ex('pwd', '/home/tanken/mori')}`,
+    `<span class="lh">たからさがしの じゅんばん</span><b>① ls</b>：chizu.txt が あるのを 見(み)つける。<br><b>② cat chizu.txt</b>：たからの 場所(ばしょ)を 読(よ)む。<br><b>③ cd yama</b> → <b>cd ike</b>：1つずつ 中(なか)へ 入(はい)る。<b>pwd</b> で 場所(ばしょ)を 見(み)る。<br><b>④ cat hako.txt</b>：はこを 読(よ)む。`,
+    `<span class="lh">いちばん はやい やり方(かた)</span>場所(ばしょ)が わかれば、cd で 入(はい)らなくても 1回(かい)で 読(よ)める。${ex('cat yama/ike/hako.txt', 'あいことばは 〇〇〇〇〇〇 だよ。')}「yama の 中(なか)の ike の 中(なか)の hako.txt」を、<b>/</b> で つないだ 形(かたち)。まずは cd で 進(すす)んで、なれたら これで やって みよう。`,
     '名前(なまえ)を 少(すこ)し 打(う)って <b>Tab</b> キーを おすと、のこりを 入(い)れて くれるよ。']);
   add(3, 'ls -a（かくれた ファイル）', [`名前(なまえ)が「<b>.</b>」で はじまる ファイルは、ふつうの ls では 出(で)てこない。<b>ls -a</b> と 打(う)つと 出(で)てくるよ。${ex('ls -a', '.  ..  .kakushi.txt  tsukue.txt')}`,
     '「.」は いまの フォルダ、「..」は 1つ 上(うえ)の フォルダの こと。']);

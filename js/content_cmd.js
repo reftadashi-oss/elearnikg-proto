@@ -28,7 +28,7 @@
     2: () => { const p = pw(), tops = ['Mori', 'Umi', 'Yama'], subs = ['Doukutsu', 'Ike', 'Kinoue', 'Iwa'], t = pick(tops), s = pick(subs), c = {};
       tops.forEach(a => { c[a] = D({}); shuffle(subs).slice(0, 2).concat(a === t ? [s] : []).forEach(b => { c[a].c[b] = D({ 'hako.txt': T(a === t && b === s ? line(p) : pick(NO)) }); }); });
       c['chizu.txt'] = T(`たからの ちず：\n${t} の 中の ${s} の 中に ある hako.txt`);
-      return world(c, { p, box: 'あいことば', goal: '<b>chizu.txt</b> を 読(よ)んで、<b>cd</b> で フォルダに 入(はい)ろう。<b>cd ..</b> で 1つ 上(うえ)に もどる。' }); },
+      return world(c, { p, box: 'あいことば', goal: '<b>dir</b> で 見(み)つけた <b>chizu.txt</b> を <b>type</b> で 読(よ)もう。書(か)いて ある 場所(ばしょ)へ <b>cd</b> で 入(はい)って、<b>hako.txt</b> を 読(よ)もう。' }); },
     3: () => { const p = pw(), h = pick(['kakushi.txt', 'himitsu.txt', 'ura.txt']), c = { Heya: D({ 'tsukue.txt': T(pick(NO)), 'hondana.txt': T(pick(NO)), [h]: T(line(p), true) }) };
       c['hint.txt'] = T('Heya の 中には、かくしファイルが あるらしい。\nかくしファイルは dir では 出てこない。dir /a で 出てくる。');
       return world(c, { p, box: 'あいことば', goal: '<b>Heya</b> の 中に かくしファイルが ある。<b>dir /a</b> で さがそう。' }); },
@@ -104,6 +104,10 @@
     const sw = args.filter(x => /^\/[a-z?]$/i.test(x)).map(x => x.toLowerCase()), rest = args.filter(x => !/^\/[a-z?]$/i.test(x));
     const cmdM = /^cd(\.\.|\\)$/i.exec(cmd); if (cmdM) return run(st, 'cd ' + cmdM[1]);
     const readFile = p => { const [n, real] = node(st.fs, norm(st.cwd, p)); if (!n) { err('指定されたファイルが見つかりません。（そんな ファイルは ないよ）'); return null; } if (n.d) { err('アクセスが拒否されました。（それは フォルダだよ。cd で 入ろう）'); return null; } return n.t.split('\n'); };
+    // 本物の Windows と 同じ：type・dir では 「/」は オプションの しるし。フォルダの 区切りは 「\\」（2026年12月20日 本物の cmd で 確かめた）
+    const slash = a.find(x => !/^"/.test(x) && /^[^/]+\//.test(x));
+    if (slash && /^(type|more)$/.test(cmd)) { err('コマンドの構文が誤っています。（Windowsの 区切りは / では なく \\。￥ の キーで 打とう）'); return out; }
+    if (slash && cmd === 'dir') { err(`無効なスイッチです - "${slash.split('/')[1]}"（Windowsの 区切りは / では なく \\。￥ の キーで 打とう）`); return out; }
     switch (cmd) {
       case 'help': case '/?': HELP.forEach(say); break;
       case 'cls': st.clear = true; break;
@@ -238,10 +242,14 @@
       text: F(`<div class="lxgoal">${w.goal}</div><div class="cmterm" data-w="${id}"></div><div class="lxgoal">見(み)つけた 答(こた)えを 下(した)の 箱(はこ)に 入(い)れて Enter（箱(はこ)を おしてから 打(う)とう）。</div>`) }; };
   const three = stage => () => [q(stage)(), q(stage)(), q(stage)()];
   const add = (n, name, lecture) => { const id = `x0c-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'コマンド', pass: 0.8, grade: 5, make: three(n), lecture: lecture.map(F) }; se.units.push(id); };
-  const ex = (cmd, out) => `<pre style="background:#0c0c0c;color:#ccc;text-align:left;padding:8px;border-radius:6px;font-size:.85em;white-space:pre-wrap">C:\\Users\\tanken&gt;${esc(cmd)}${out ? '\n' + esc(out) : ''}</pre>`;
+  const ex = (cmd, out) => `<pre style="font-family:Consolas,'MS Gothic',monospace;background:#0c0c0c;color:#ccc;text-align:left;padding:8px;border-radius:6px;font-size:.85em;white-space:pre-wrap">C:\\Users\\tanken&gt;${esc(cmd)}${out ? '\n' + esc(out) : ''}</pre>`;
   const COMMON = '<b>コマンドプロンプト</b>は、Windowsで コマンド（命令(めいれい)）を 打(う)って パソコンを 動(うご)かす 黒(くろ)い 画面(がめん)。Linuxの 宝(たから)さがしと にて いるけど、コマンドの 名前(なまえ)が ちがう（ls → dir、cat → type）。ここは 練習用(れんしゅうよう)の にせもので、本物(ほんもの)の パソコンには さわらない。';
   add(1, 'dir と type（見(み)る・読(よ)む）', [COMMON, `<b>dir</b> で ファイルと フォルダの 一覧(いちらん)（フォルダには &lt;DIR&gt; と 出(で)る）。<b>type 名前(なまえ)</b> で ファイルを 読(よ)む。${ex('type memo.txt', 'これは ただの メモだよ。')}`, '名前(なまえ)を 少(すこ)し 打(う)って <b>Tab</b> キーで のこりが 入(はい)る。↑ キーで 前(まえ)の コマンド。']);
-  add(2, 'cd（フォルダを 動(うご)く）', [`<b>cd 名前(なまえ)</b> で フォルダに 入(はい)る。<b>cd ..</b> で 1つ 上(うえ)。<b>cd \\</b> で いちばん 上(うえ)（C:\\）。<br>いま いる 場所(ばしょ)は、&gt; の 前(まえ)に 出(で)て いる（パス）。${ex('cd Mori', '')}`, 'Windowsは 大文字(おおもじ)・小文字(こもじ)を 区別(くべつ)しない。mori でも Mori でも 同(おな)じ。']);
+  add(2, 'cd（フォルダを 動(うご)く）', [`<b>cd 名前(なまえ)</b> で フォルダに 入(はい)る。<b>cd ..</b> で 1つ 上(うえ)。<b>cd \\</b> で いちばん 上(うえ)（C:\\）。<br>いま いる 場所(ばしょ)は、&gt; の 前(まえ)に 出(で)て いる（パス）。${ex('cd Mori', '')}`,
+    `<span class="lh">たからさがしの じゅんばん</span><b>① dir</b>：chizu.txt が あるのを 見(み)つける。<br><b>② type chizu.txt</b>：たからの 場所(ばしょ)を 読(よ)む。<br><b>③ cd Yama</b> → <b>cd Ike</b>：1つずつ 中(なか)へ 入(はい)る。<br><b>④ type hako.txt</b>：はこを 読(よ)む。<pre style="font-family:Consolas,'MS Gothic',monospace;background:#0c0c0c;color:#ccc;text-align:left;padding:8px;border-radius:6px;font-size:.85em;white-space:pre-wrap">C:\\Users\\tanken&gt;type chizu.txt\nYama の 中の Ike の 中に ある hako.txt\n\nC:\\Users\\tanken&gt;cd Yama\nC:\\Users\\tanken\\Yama&gt;cd Ike\nC:\\Users\\tanken\\Yama\\Ike&gt;type hako.txt</pre>`,
+    `<span class="lh">パスを 見(み)よう</span>&gt; の 前(まえ)が <b>パス</b>（いま いる 場所(ばしょ)）。左(ひだり)から 右(みぎ)へ、だんだん 中(なか)に 入(はい)って いく。<table class="list" style="margin:6px auto"><tr><td><b>C:\\</b></td><td>いちばん 上(うえ)</td></tr><tr><td><b>Users\\tanken</b></td><td>さいしょに いる ところ</td></tr><tr><td><b>Yama\\Ike</b></td><td>Yama の 中(なか)の Ike</td></tr></table><b>\\</b> は フォルダの 区切(くぎ)り。<b>￥</b> の キーで 打(う)つ（\\ と ¥ は 見(み)た目(め)が ちがうだけで 同(おな)じ もの）。cd を 打(う)ったら、パスが かわったか 見(み)よう。`,
+    `<span class="lh">いちばん はやい やり方(かた)</span>パスが わかれば、cd で 入(はい)らなくても 1回(かい)で 読(よ)める。${ex('type Yama\\Ike\\hako.txt', 'あいことばは 〇〇〇〇〇〇 だよ。')}「Yama の 中(なか)の Ike の 中(なか)の hako.txt」を、そのまま \\ で つないだ 形(かたち)。Linuxは \\ では なく <b>/</b> で つなぐ。まずは cd で 進(すす)んで、なれたら これで やって みよう。`,
+    'Windowsは 大文字(おおもじ)・小文字(こもじ)を 区別(くべつ)しない。mori でも Mori でも 同(おな)じ。']);
   add(3, 'dir /a（かくしファイル）', [`かくしファイルは ふつうの dir では 出(で)て こない。<b>dir /a</b> と 打(う)つと 出(で)てくる（/ の あとの 文字(もじ)は「オプション」＝ コマンドの 使(つか)い方(かた)を かえる）。`, 'エクスプローラーでも「表示(ひょうじ)」→「隠(かく)しファイル」で 見(み)られる。大事(だいじ)な ファイルが かくして ある ことが あるので、さわらない ように しよう。']);
   add(4, 'dir /s と tree（さがす）', [`<b>dir /s 名前(なまえ)</b> で、いまの 場所(ばしょ)から 下(した)の フォルダを ぜんぶ さがす。見(み)つかった 場所(ばしょ)が「〇〇 のディレクトリ」と 出(で)る。${ex('dir /s takara.txt', ' C:\\Users\\tanken\\Kita\\Ue のディレクトリ')}`, `<b>tree</b> で フォルダの 形(かたち)が 木(き)のように 見(み)える。見(み)つけた 場所(ばしょ)まで cd で 行(い)って type。`]);
   add(5, 'findstr（ことばを さがす）', [`<b>findstr ことば ファイル</b> で、その ことばが ある 行(ぎょう)だけ 出(だ)す（Linuxの grep と 同(おな)じ）。${ex('findstr neko nikki.txt', 'neko to inu ga ita.')}`, '<b>/i</b> を つけると 大文字(おおもじ)・小文字(こもじ)を 区別(くべつ)しないで さがす。']);
