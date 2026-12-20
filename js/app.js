@@ -377,6 +377,7 @@ function finCurrent(hist, grade = me.grade) {
 const SERIES_AFTER = { x3k5: ['x3j'], x3j2: ['x3j'], x3k4: ['x3j2'], x3j3: ['x3j2'], x3k3: ['x3j3'] };
 const seriesAfterOK = (se, hist) => (SERIES_AFTER[se.id] || []).every(id => { const p = seriesById(id); return !p || realUnits(p).every(u => cleared(hist, u)); });
 function seriesOpen(se, hist, grade = me.grade) {
+  if (me && me.test) return true;   /* テスト用：前の まとまりが 終わって いなくても ひらく（英検5〜3級の 形・中2・中3の 文法。2026年12月20日） */
   const us = realUnits(se);
   // 2026年12月4日（Museの 点検 9b）：合格が 1つ あっても、順番を 守る シリーズは 前の まとまりが 終わるまで ひらかない
   // （宿題で 中2の 1単元に 合格 → 中2 ぜんぶ ひらく、を ふさぐ。合格の 記録は そのまま。宿題に 出した 単元は canOpen で ひらく）
@@ -436,6 +437,9 @@ function recommendations(hist) {
   const seen = new Set(); let weak = 0, sf = 0; return rec.filter(r => unitStep(r.unit, hist) !== 'lock' && !seen.has(r.unit) && seen.add(r.unit) && !(UNITS[r.unit].kind === 'weak' && weak++) && !(UNITS[r.unit].kind === 'sofuku' && sf++)).slice(0, 4);
 }
 
+// テスト用の アカウントだけ：見る 学年を 切りかえる（ふりがな・字の 大きさ・キーボードなどが その学年に なる。2026年12月20日 ユーザー）
+const testGradeBox = () => !me.test ? '' : `<p class="testg"><label for="testg">テスト用：</label><select id="testg" onchange="testGrade(+this.value)">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === me.grade ? 'selected' : ''}>${g}年生の 画面で 見る</option>`).join('')}</select></p>`;
+function testGrade(g) { const u = Store.get().users.find(x => x.id === me.id); if (!u || !u.test || !(g >= 1 && g <= 6)) return; u.grade = g; me = u; monthOpen = null; Store.save(); route(); }
 // 単元の 名前の「（1〜5）」などは 1つの かたまりで 折る（「（」だけ 行の さいごに のこらない ように。2026年12月9日 ユーザー）
 const nowrapParen = h => h.replace(/[（(【][^（()）【】]{1,60}[）)】]/g, m => `<span class="nw">${m}</span>`);
 function showTop() {
@@ -463,6 +467,7 @@ function showTop() {
   const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
+    ${testGradeBox()}
     ${todayDots()}
     ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {勉強|べんきょう}だよ。{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true)).join('')}</div>` : ''}
     <h2>${R('きょうの {勉強|べんきょう}')}</h2>
@@ -813,6 +818,7 @@ function paceNext(g) {
 // 学年の 仕上げ：ひらいたら ボタン、まだなら「あと 何単元で ひらくか」
 // 2026年12月3日：detail＝「くわしく 見る」の 中。ひらいた／きょうは もう やった は 上に、「のこり ○単元で ひらく」は 中に 出す
 function finBox(hist, unitBtn, detail) {
+  if (me.test) return detail ? `<div class="units">${[1, 2, 3, 4, 5, 6].map(g => unitBtn(finId(g), 'いま')).join('')}</div>` : '';   /* テスト用：1〜6年の 仕上げを ぜんぶ 出す */
   if (kinderNow(hist)) return '';
   const f = finCurrent(hist); if (!f) return '';
   const id = finId(f.g);
@@ -903,7 +909,7 @@ let cur = null;
 function startUnit(id) {
   document.body.dataset.subj = UNITS[id].subject;   // 講義・問題の 画面を 教科の 色に（お手本に 寄せる 2026年12月3日）
   const hist = Store.attemptsOf(me.id), st = Rules.unitState(hist, id);
-  if (me.role === 'child' && UNITS[id].kind === 'fin' && finToday(hist, UNITS[id].grade)) { alert('しあげは 1日 1かい だよ。あした また チャレンジしよう'); return showTop(); }
+  if (me.role === 'child' && UNITS[id].kind === 'fin' && !me.test && finToday(hist, UNITS[id].grade)) { alert('しあげは 1日 1かい だよ。あした また チャレンジしよう'); return showTop(); }
   if (me.role === 'child' && !canOpen(id, hist)) { alert('この べんきょうは まだ ひらいていないよ'); return showTop(); }   // 宿題に 出た単元は ひらく
   const last = hist.filter(a => a.unit === id).pop();
   const avoid = new Set(last ? last.questions.map(qKey) : []);
