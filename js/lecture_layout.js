@@ -43,11 +43,69 @@
   const HIRA = /[ぁ-ん]/, END = /[をはがにでともへのやばてたるくずいなうらすむか]/, HEAD = /[一-鿿々ァ-ヶA-Za-z0-9０-９「『（]/, OP = /[＋－−×÷＝=→]/;
   const NG = { 'い': /[出込合切直換]/, 'か': /[月所国年条]/, 'つ': /目/, 'く': /[々]/ };
   const can = (a, b) => HIRA.test(a) ? ((END.test(a) && HEAD.test(b) && !(NG[a] && NG[a].test(b))) || (a === 'を' && b !== 'を')) : OP.test(b) ? !OP.test(a) : /[ァ-ヶー]/.test(a) ? /[一-鿿]/.test(b) : false;
+  // 切れ目が 見つからない 長い かたまりは、ブラウザの ことば分けで 切る（「できごとは｜？」のように 記号だけが 落ちない ように。2026年12月20日）
+  const SEG = typeof Intl === 'object' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
+  function words(st) {   // st：1字ずつ {c, n, k}。切って よい 場所の 番号を かえす
+    if (!SEG) return []; const s = st.map(x => x.c).join(''), out = [];
+    for (const g of SEG.segment(s)) { const i = g.index, w = g.segment; if (i < 2 || i > s.length - 2 || /^[ぁ-んー]{1,2}$/.test(w) || /^[ぁぃぅぇぉっゃゅょーァィゥェォッャュョ）」』々]/.test(w) || /[0-9０-９A-Za-z（「『＋－−×÷＝=\u2060]/.test(s[i - 1]) || s[i] === '\u2060') continue; out.push(i); }
+    return out;
+  }
+  // 式（3 × x ＋ 2 ＝ 14）は 1つの かたまりに して、途中で 折らない。入りきらない ときだけ「＝」の 前、それでも だめなら ＋・− の 前で 分ける（unfm）
+  const FM = /[0-9０-９A-Za-z.√π□○△?₂()（）%²³]+(?:[ \u00a0]*[＋－−×÷＝=+][ \u00a0]*[0-9０-９A-Za-z.√π□○△?₂()（）%²³]+)+/g;
+  const seen = new WeakMap();   // ページ → 式の 場所（Range。字を 分けても ついて くる）
+  function formula(root) {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,ruby,pre,button,input,textarea,.nw,.kbd,[style*="nowrap"]') ? 2 : 1 }), blk = n => n.parentElement.closest('div,p,li,td,th,ol,.ln,.lsec,.ans');
+    const box = n => { for (let e = n.parentElement; e && e !== root; e = e.parentElement) if (/^inline-/.test(getComputedStyle(e).display)) return true; return false; };
+    const gs = []; let n, prev = null, g = null;
+    while ((n = tw.nextNode())) { if (box(n)) { g = null; prev = null; continue; } if (!g || !prev || blk(prev) !== blk(n) || brk(prev, n)) gs.push(g = []); for (let k = 0; k < n.data.length; k++) g.push({ n, k }); prev = n; }
+    const ins = [], rs = [];
+    gs.forEach(cs => { const s = cs.map(x => x.n.data[x.k]).join(''); for (const m of s.matchAll(FM)) {
+      let i = m.index, j = i + m[0].length - 1; while (/[)）]/.test(s[i])) i++; while (/[(（]/.test(s[j])) j--; if (j <= i) continue;
+      const r = document.createRange(); r.setStart(cs[i].n, cs[i].k); r.setEnd(cs[j].n, cs[j].k + 1); rs.push(r);
+      for (let q = i; q <= j; q++) ins.push({ ...cs[q], sp: /\s/.test(s[q]), jn: q > i && !/\s/.test(s[q]) && !/\s/.test(s[q - 1]) && (/[＋－−×÷＝=+（）]/.test(s[q]) || /[＋－−×÷＝=+（）]/.test(s[q - 1])) }); } });
+    ins.reverse().forEach(x => { if (x.sp) x.n.replaceData(x.k, 1, '\u00a0'); else if (x.jn) x.n.insertData(x.k, '\u2060'); });
+    seen.set(root, rs);
+  }
+  const folded = r => { const tw = document.createTreeWalker(r.commonAncestorContainer, NodeFilter.SHOW_TEXT), g = document.createRange(); let n = r.commonAncestorContainer.nodeType === 3 ? r.commonAncestorContainer : tw.nextNode(), p = null;
+    for (; n; n = tw.nextNode()) { if (!r.intersectsNode(n)) continue; for (let k = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.data.length; k < e; k++) { if (/[\s\u2060]/.test(n.data[k])) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5) return true; p = b; } if (r.commonAncestorContainer.nodeType === 3) break; }
+    return false; };
+  // 大きな 字の 式（.big）は、まず 字を 少し 小さく して 1行に 入れる
+  function slim(root) { (seen.get(root) || []).forEach(r => { const c = r.commonAncestorContainer, b = (c.nodeType === 3 ? c.parentElement : c).closest('.big'); if (!b || !folded(r)) return; const z = parseFloat(getComputedStyle(b).fontSize); for (const s of [.92, .85, .78, .72]) { b.style.fontSize = z * s + 'px'; if (!folded(r)) return; } b.style.fontSize = ''; }); }
+  function unfm(root) {
+    const free = (r, re) => { const c = r.commonAncestorContainer, xs = []; if (c.nodeType === 3) xs.push(c); else { const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) if (r.intersectsNode(n)) xs.push(n); }
+      let last = null; xs.forEach(n => { const s = n === r.startContainer ? r.startOffset : 0; for (let k = s; k < (n === r.endContainer ? r.endOffset : n.data.length); k++) { const ch = n.data[k]; if (re.test(ch) && last) { const [m, i] = last; if (m.data[i] === '\u00a0') m.replaceData(i, 1, ' '); else if (m.data[i] === '\u2060') m.replaceData(i, 1, '\u200b'); } last = [n, k]; } }); };
+    (seen.get(root) || []).forEach(r => { if (folded(r)) { free(r, /[＝=]/); if ([...r.toString().split(/[ \u200b](?=[＝=])/)].some(t => t.length > 8) && tight(r)) free(r, /[＋－−+]/); } });
+    // 分数・√ などの 図が はさまると、折れずに 右へ はみ出す ことが ある。そのときは 記号の 前で 折れる ように もどす
+    const out = r => r.getBoundingClientRect().right > root.getBoundingClientRect().right - parseFloat(getComputedStyle(root).paddingRight) + 1;
+    for (const re of [/[＝=]/, /[＋－−+]/, /[×÷]/, /./]) if (root.scrollWidth > root.clientWidth + 1) (seen.get(root) || []).forEach(r => { if (out(r)) free(r, re); });
+  }
+  // 「＝」の 前で 分けても、まだ 入りきらない 行が あるか（折れて いる 場所が「＝」の 前で ないか）
+  function tight(r) { const tw = document.createTreeWalker(r.commonAncestorContainer.parentElement || r.commonAncestorContainer, NodeFilter.SHOW_TEXT), g = document.createRange(); let n, p = null; while ((n = tw.nextNode())) { if (!r.intersectsNode(n)) continue; for (let k = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.data.length; k < e; k++) { const c = n.data[k]; if (/[\s\u2060\u200b]/.test(c)) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5 && !/[＝=]/.test(c)) return true; p = b; } } return false; }
+  // 表の みじかい マス（こたえ・1500m）は 折らない。表が はみ出す ときは もどす
+  function cells(root) {
+    root.querySelectorAll('table').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
+      const len = c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return k.textContent.replace(/[\s\u2060\u200b]+/g, '').length; };
+      const cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('br,div,svg,img,input,button,table')).map(c => [c, len(c)]).filter(x => x[1] > 1 && x[1] <= 6); if (!cs.length) return;
+      const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize, set = (k, s) => { cs.forEach(([c, l]) => { if (l <= k) c.style.setProperty('white-space', 'nowrap', 'important'); else c.style.removeProperty('white-space'); }); tb.style.fontSize = s === 1 ? z0 : z * s + 'px'; return tb.offsetWidth <= w + 1; };
+      // 字を 少し 小さく しても（11px まで）入らなければ、みじかい マスから 守る
+      for (const s of [1, .92, .84, .76, .7]) if (s === 1 || z * s >= 11) if (set(6, s)) return; for (const k of [5, 4, 3, 2, 0]) if (set(k, 1)) return; });
+  }
+  // 行の はじめに「？」「。」「）」だけが 落ちた ときは、その前の ことばの 切れ目で 折る
+  function marksUp(root) {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,button,.kbd') ? 2 : 1 }), g = document.createRange(), hits = []; let n, p = null, run = [];
+    while ((n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { const c = n.data[k]; if (/[\s\u2060\u200b]/.test(c)) { if (/\s/.test(c)) run = []; continue; } g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue;
+      if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5) { if (/[。、，！!?？）」』]/.test(c) && run.length > 3) hits.push(run); run = []; } if (/[。、，（「『]/.test(c)) run = []; else run.push({ c, n, k }); p = b; }
+    hits.reverse().forEach(st => { const ws = words(st), i = ws.length ? ws[ws.length - 1] : st.length - 2, x = st[i], ru = x.n.parentElement.closest('ruby'), w = document.createElement('wbr'); if (ru) ru.before(w); else if (x.k === 0) x.n.before(w); else x.n.splitText(x.k).before(w); });
+  }
   function wrap(root) {
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,button,input,textarea,.nw,.cnt,.kbd,[style*="nowrap"]') ? 2 : 1 });
     const lim = root.classList.contains('short') ? 6 : 9; let run = [], prev = null, n; const marks = [];
     // ふりがなの ついた 字の となりは、keep-all でも 折れて しまう（読み｜方）。切れ目で ない ところは U+2060 で つなぐ
-    const flush = () => { const long = run.length > lim; for (let i = 1; i < run.length; i++) { const a = run[i - 1], b = run[i]; if (long && i > 1 && i < run.length - 2 && can(a.c, b.c)) marks.push({ ...b, t: 'w' }); else if (b.c === '（' && i > 1 && a.n.parentElement.closest('.kcard')) marks.push({ ...b, t: 'w' }); else if (OP.test(a.c) && /[0-9０-９A-Za-z]/.test(b.c)) marks.push({ ...b, t: 'j' }); else if (!/[（「『]/.test(b.c) && a.n !== b.n && (a.n.parentElement.closest('ruby') || b.n.parentElement.closest('ruby')) && a.n.parentElement.closest('ruby') !== b.n.parentElement.closest('ruby')) marks.push({ ...b, t: 'j' }); } run = []; };
+    const flush = () => { const long = run.length > lim, at0 = marks.length; for (let i = 1; i < run.length; i++) { const a = run[i - 1], b = run[i]; if (long && i > 1 && i < run.length - 2 && a.c !== '\u2060' && b.c !== '\u2060' && can(a.c, b.c)) marks.push({ ...b, t: 'w' }); else if (b.c === '（' && i > 1 && a.n.parentElement.closest('.kcard')) marks.push({ ...b, t: 'w' }); else if (OP.test(a.c) && /[0-9０-９A-Za-z]/.test(b.c)) marks.push({ ...b, t: 'j' }); else if (!/[（「『]/.test(b.c) && a.n !== b.n && (a.n.parentElement.closest('ruby') || b.n.parentElement.closest('ruby')) && a.n.parentElement.closest('ruby') !== b.n.parentElement.closest('ruby')) marks.push({ ...b, t: 'j' }); }
+      if (long) { const ws = run.flatMap((x, i) => marks.slice(at0).some(m => m.t === 'w' && m.n === x.n && m.k === x.k) ? [i] : []), add = []; [0, ...ws].forEach((s, j) => { const e = ws[j] ?? run.length; if (e - s > lim) words(run.slice(s, e)).forEach(i => add.push(s + i)); });
+        add.forEach(i => { const x = run[i], o = marks.findIndex((m, q) => q >= at0 && m.n === x.n && m.k === x.k); if (o >= 0) marks[o].t = 'w'; else marks.push({ ...x, t: 'w' }); });
+        const pos = m => run.findIndex(x => x.n === m.n && x.k === m.k); marks.push(...marks.splice(at0).sort((a, b) => pos(a) - pos(b))); }
+      run = []; };
     const blk = n => n.parentElement.closest('div,p,li,td,th,ol,.ln,.lsec,.ans');
     while ((n = tw.nextNode())) {
       if (prev && (blk(prev) !== blk(n) || prev.parentElement !== n.parentElement && brk(prev, n))) flush(); else if (prev && brk(prev, n)) flush();
@@ -81,12 +139,12 @@
     while ((n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { const c = n.data[k]; if (/[\s\u2060]/.test(c)) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b) continue; const l = n.parentElement.closest('.ln');
       if (last && l !== ln) { end(); row = ''; rows = 0; } else if (last && b.left < last.left - 2 && b.bottom > last.bottom + 6) { if (/[。、）」]/.test(c)) ng = true; row = ''; rows++; }
       row += c; last = b; ln = l; }
-    end(); return ng || p.scrollWidth > p.clientWidth + 2;
+    end(); return ng || (seen.get(p) || []).some(folded) || p.scrollWidth > p.clientWidth + 2;
   }
   function fit(p) { if (!p.classList.contains('short') || !p.clientWidth || !bad(p)) return; for (const s of [1.38, 1.3, 1.22, 1.15, 1.1]) { p.style.fontSize = s + 'em'; if (!bad(p)) return; } p.style.fontSize = ''; }
   const run = () => { if (!document.body || !document.body.classList.contains('kid')) return;
-    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { lines(p.firstElementChild); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); wrap(p); fit(p); } catch (e) { console.warn('講義の 折り返し', e); } });
-    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { wrap(p); } catch (e) { console.warn('問題の 折り返し', e); } }); };
+    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { lines(p.firstElementChild); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); } catch (e) { console.warn('講義の 折り返し', e); } });
+    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); } catch (e) { console.warn('問題の 折り返し', e); } }); };
   if (typeof MutationObserver === 'function' && typeof document === 'object') new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
   window.LecLay = { fmt, run };
 })();
