@@ -890,7 +890,7 @@ function roadMonth(hist, unitBtn) {
   const part = FIN.subj.map(id => [SUBJECTS.find(s => s.id === id), open.units.filter(u => monthSubj(u) === id)]).filter(x => x[1].length);
   return `<div class="mroad"><h3>${ICO.cal} ${R(`${g}{年|ねん}の ロードマップ（{算数|さんすう}・{国語|こくご}）`)}</h3>
     <div class="mflow">${boxes.map(box).join('<span class="marr">→</span>')}</div>
-    <div class="mdetail">${part.length ? part.map(([s, us]) => `<h4>${SUBJ_ICO[s.id] || ''}${R(s.name)}</h4><div class="units">${us.map(btn).join('')}</div>`).join('') : `<p class="note">${R('この {月|つき}の {勉強|べんきょう}は ないよ')}</p>`}</div></div>`;
+    <div class="mdetail">${part.length ? part.map(([s, us]) => `<h4 class="s-${s.id}">${SUBJ_ICO[s.id] || ''}${R(s.name)}</h4><div class="units">${us.map(btn).join('')}</div>`).join('') : `<p class="note">${R('この {月|つき}の {勉強|べんきょう}は ないよ')}</p>`}</div></div>`;
 }
 // 科目ごとの ロードマップ。いまの 学年で できない（学年が まだの）単元・シリーズ・科目は 出さない（2026年11月13日）
 function roadSubject(s, hist, unitBtn) {
@@ -916,7 +916,7 @@ function roadSubject(s, hist, unitBtn) {
         ${!nowU.length && !later.length && d.length ? `<span class="fin">${ICO.star} ${R(us.length < realUnits(se).length ? 'いまの {学年|がくねん}の ぶんは ぜんぶ {合格|ごうかく}！' : 'ぜんぶ {合格|ごうかく}！')}</span>` : ''}
       </div></div>`;
   };
-  return `<details class="subj s-${s.id}"><summary>${SUBJ_ICO[s.id] || ''}${R(s.name)} <small class="prog">${cnt(done, all.length)}</small></summary>
+  return `<details class="subj s-${s.id}"><summary>${SUBJ_ICO[s.id] || ''}<span class="sn">${nowrapParen(R(s.name))}</span> <small class="prog">${cnt(done, all.length)}</small></summary>
     ${open.filter(se => !old(se)).map(road).join('')}
     ${open.some(old) ? `<details class="donebox oldser"><summary>${ICO.back} ${R(`{前|まえ}の {学年|がくねん}の まとまり ${open.filter(old).length}（やっても いいよ）`)}</summary>${open.filter(old).map(road).join('')}</details>` : ''}</details>`;
 }
@@ -1310,8 +1310,8 @@ function grade() {
   const needFix = cur.unit.kind === 'fin' ? !r.passed && !r.perfect : r.passed && !r.perfect, showAns = !needFix && !r.passed && cur.st.failStreak >= 1;
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
-    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th><th class="cs"></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td><td class="cs">${Shiori.qBtn(k)}</td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
+    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th><th class="cs">${R('{復習|ふくしゅう}')}</th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm" role="img" aria-label="${a.ok ? 'まる' : 'ばつ'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${a.ok ? '<circle cx="12" cy="12" r="8.5"/>' : '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'}</svg></span></td><td class="cs">${Shiori.qBtn(k)}</td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
     <div class="center ckgo">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }

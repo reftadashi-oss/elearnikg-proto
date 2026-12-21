@@ -6,6 +6,7 @@
 const Shiori = (() => {
   const MAX = { u: 30, q: 50 };   // 仮。ブラウザの 置き場所が いっぱいに ならない ように
   const ico = on => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-5-6 5z"/></svg>`;
+  const inl = ico(false).replace('class="ico"', 'class="ico shin"');   // 文の 中の 印
   const box = () => { const S = Store.get(); S.marks = S.marks || {}; return S.marks[me.id] || (S.marks[me.id] = {}); };
   const list = t => Object.entries(box()).filter(([, m]) => m.on && m.t === t && UNITS[m.unit] && !hideUnit(m.unit)).map(([key, m]) => ({ key, ...m })).sort((a, b) => a.at < b.at ? 1 : -1);
   const uKey = id => 'u|' + id, qUnit = q => q.src && UNITS[q.src] ? q.src : cur.unit.id, keyOf = q => `q|${qUnit(q)}|${qKey(q)}`;
@@ -21,7 +22,7 @@ const Shiori = (() => {
     box()[key] = on ? { ...m, at, on: true } : { t: old.t, unit: old.unit, at, on: false };
     Store.save(); return true;
   }
-  const face = on => `${ico(on)}<span>${R('{復習|ふくしゅう}')}<span class="shlong">${on ? 'に いれた' : 'に いれる'}</span></span>`;
+  const face = on => `${ico(on)}<span>${R('{復習|ふくしゅう}')}</span>`;   // 印と「復習」だけ。答え合わせの 1問ごとは 印だけ（CSS .shq）。入れたら 印が ぬりつぶしに なる（2026年12月22日 ユーザー「シンプルに ちっちゃく」・v=689）
   const attr = on => `type="button" aria-pressed="${on}" aria-label="${on ? '復習から はずす' : '復習に 入れる'}" onmousedown="event.preventDefault()"`;
   const paint = (b, on) => { b.innerHTML = face(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? '復習から はずす' : '復習に 入れる'); };
 
@@ -35,7 +36,7 @@ const Shiori = (() => {
   // ホームの「復習」
   function home() {
     const u = list('u').length, q = list('q').length, h = `<h2>${R('{復習|ふくしゅう}')}</h2>`;
-    if (!u && !q) return h + `<p class="note">${R('にがてだと {思|おも}ったら、{勉強|べんきょう}や こたえあわせの「{復習|ふくしゅう}に いれる」を おしてね。ここから もう{一度|いちど} できるよ。')}</p>`;
+    if (!u && !q) return h + `<p class="note">${R('にがてだと {思|おも}ったら、{勉強|べんきょう}や こたえあわせの ' + inl + ' を おしてね。ここから もう{一度|いちど} できるよ。')}</p>`;
     return h + `<p class="note">${R('{自分|じぶん}で えらんだ ものだよ。')}</p><div class="shhome"><button class="shopen" onclick="Shiori.show()">${ico(true)}<span>${R('{復習|ふくしゅう}を する')}</span><small>${[u ? R(`{勉強|べんきょう} ${u}`) : '', q ? R(`{問題|もんだい} ${q}`) : ''].filter(Boolean).join('・')}</small></button></div>`;
   }
 
@@ -47,7 +48,7 @@ const Shiori = (() => {
     const us = list('u'), qs = list('q'), hist = Store.attemptsOf(me.id); shown = [...us, ...qs];
     const off = i => `<button class="mini" onclick="Shiori.drop(${i})">${R('はずす')}</button>`;
     app().innerHTML = head('{復習|ふくしゅう}', 'showTop()') + `<main class="shlist">
-      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。{勉強|べんきょう}の {画面|がめん}や、こたえあわせの「{復習|ふくしゅう}に いれる」を おすと、ここに {入|はい}るよ。')}</p>`}
+      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。{勉強|べんきょう}の {画面|がめん}や、こたえあわせの ' + inl + ' を おすと、ここに {入|はい}るよ。')}</p>`}
       ${us.length ? `<h2>${R('{勉強|べんきょう}')}</h2><ul>${us.map((m, i) => { const ok = canOpen(m.unit, hist); return `<li><span class="shn">${nowrapParen(R(UNITS[m.unit].name))}</span><span class="shb">${ok ? `<button class="primary" onclick="startUnit('${m.unit}')">${R('ひらく')}</button>` : `<small>${ICO.lock} ${R('まだ')}</small>`}${off(i)}</span></li>`; }).join('')}</ul>` : ''}
       ${qs.length ? `<h2>${R('{問題|もんだい}')}</h2><p><button class="primary big" onclick="Shiori.play()">${R(`${qs.length}{問|もん}を もう{一度|いちど} とく`)}</button></p><p class="note">${R('{練習|れんしゅう}だよ（ルトなし）。')}</p>
       <ul>${qs.map((m, i) => `<li><div class="shn"><small>${R(UNITS[m.unit].name)}</small><div class="shstem">${stemOf(m.q)}</div></div><span class="shb"><button class="primary" onclick="Shiori.play(${us.length + i})">${R('とく')}</button>${off(us.length + i)}</span></li>`).join('')}</ul>` : ''}</main>`;
