@@ -1245,7 +1245,7 @@ function bindInput(q, done) {
 
 function showQuestion() {
   const q = cur.qs[cur.i]; cur.redraw = showQuestion;
-  app().innerHTML = unitHeader() + `<main class="center"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
+  app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
   cur.shownAt = Date.now();
   bindInput(q, ans => {
     cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
