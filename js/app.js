@@ -58,6 +58,16 @@ const holiday = () => Store.get().settings.holiday;
 // ================= ログイン（全部の漢字にふりがな） =================
 // 2026年12月3日 ユーザー：ログイン画面の 見直し（Codexの 案を もとに）。説明の 1行・「ログイン（はいる）」・パスワードを 見せる／かくす・空の 欄は その下に 出す・試作品の 文は カードの 外・見本で ためす（試作品だけ）
 // まちがえた ときは、どちらが ちがうかは 言わない（ほかの人の アカウントを 当てにくく する）
+// ユーザー名・パスワードは 半角だけ（2026年12月22日 ユーザー・v=688）：全角の 英数字・記号は 半角に なおし、ひらがな などは 入れない。
+// 日本語入力の とちゅう（変換中）は さわらず、決まった ときに なおす。onBad：入れられない 字を 消した とき
+const toHalf = s => String(s).replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
+function halfOnly(el, onBad) {
+  el.setAttribute('autocapitalize', 'off'); el.setAttribute('autocorrect', 'off'); el.setAttribute('spellcheck', 'false'); el.setAttribute('inputmode', 'url');
+  const fix = () => { const h = toHalf(el.value), v = h.replace(/[^\x21-\x7E]/g, ''); if (v !== el.value) el.value = v; if (v !== h && onBad) onBad(); };
+  el.addEventListener('input', e => { if (!e.isComposing) fix(); });
+  el.addEventListener('compositionend', () => setTimeout(fix, 0));
+  el.addEventListener('blur', fix);
+}
 function showLogin(msg = '') {
   viewMode = 'all';
   app().innerHTML = `
@@ -89,9 +99,10 @@ function showLogin(msg = '') {
   $('#go').onclick = () => go();
   $('#demo').onclick = () => go('r101', '1234');   // 試作品だけ（本番には 作らない）。README の 見本の 子
   $('#eye').onclick = () => { const p = $('#p'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#eye').setAttribute('aria-pressed', show); $('#eye').innerHTML = show ? ICO.eyeOff : ICO.eye; $('#eye').setAttribute('aria-label', show ? 'パスワードを かくす' : 'パスワードを 見せる'); $('#eye').title = $('#eye').getAttribute('aria-label'); p.focus(); };
-  $('#p').onkeydown = e => { if (e.key === 'Enter') go(); };
-  $('#u').onkeydown = e => { if (e.key === 'Enter') $('#p').focus(); };
+  $('#p').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };   // 変換を 決める Enter では 進まない
+  $('#u').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('#p').focus(); };
   ['u', 'p'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id + 'e').innerHTML) ferr(id, ''); }));
+  ['u', 'p'].forEach(id => halfOnly($('#' + id), () => ferr(id, R('{半角|はんかく}の {英語|えいご}と {数字|すうじ}で {入|い}れてね'))));
 }
 
 // 画面の 形を 人で かえる目印：kid＝子どもの画面（ことばの 切れ目で 折り返す）、lowg＝1・2年生（ことばの あいだを 広く）
@@ -122,6 +133,7 @@ function showChangePw(msg = '') {
     <label>${R('もう{一度|いちど}')}<input id="np2" type="password"></label>
     <button id="npgo" class="primary">${R('{変|か}える')}</button><p class="msg">${msg}</p></div>`;
   $('#np1').focus();
+  ['np1', 'np2'].forEach(id => halfOnly($('#' + id), () => { $('.login .msg').innerHTML = R('{半角|はんかく}の {英語|えいご}と {数字|すうじ}で {入|い}れてね'); }));
   $('#npgo').onclick = async () => {
     const a = $('#np1').value, b = $('#np2').value;
     if (a.length < 4) return showChangePw(R('4もじ{以上|いじょう}に してね'));
@@ -445,11 +457,12 @@ const nowrapParen = h => h.replace(/[（(【][^（()）【】]{1,60}[）)】]/g,
 function showTop() {
   delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
   const hist = Store.attemptsOf(me.id);
-  const unitBtn = (u, why, go, hw) => {   // hw：宿題の カード（前に おしまいに した 単元でも「おしまい」と 出さない）
+  const unitBtn = (u, why, go, hw, ico) => {   // ico：教科の 印を 前に 出す（教科が まざる ならび だけ。v=687）
+      // hw：宿題の カード（前に おしまいに した 単元でも「おしまい」と 出さない）
     const st = Rules.unitState(hist, u), U = UNITS[u];
     const tag = hw ? '' : st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\(([ぁ-ん]+)\)/g, ''), dup = why && plain(U.name).startsWith(plain(why));   // 「苦手」と「苦手まとめ」の ように、名前と 同じ ことばの ラベルは 出さない（2026年12月9日）
-    return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${ico ? SUBJ_ICO[U.subject] || '' : ''}${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
   const mission = (u, why) => {
@@ -468,27 +481,31 @@ function showTop() {
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
     ${testGradeBox()}
-    ${todayDots()}
-    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {勉強|べんきょう}だよ。{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true)).join('')}</div>` : ''}
+    <div class="home2"><div class="hmain">
+    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {勉強|べんきょう}だよ。{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true, true)).join('')}</div>` : ''}
     <h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{勉強|べんきょう}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {勉強|べんきょう}')}</p>
-    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{勉強|べんきょう}' ? '' : r.why)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
-    ${hw.length ? '' : `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}からの {宿題|しゅくだい}は、いまは ないよ。')}</p>`}
-    ${Shiori.home()}
+    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{勉強|べんきょう}' ? '' : r.why, false, false, true)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
+    </div><aside class="hside">
     <h2>${R('すすみぐあい')}</h2>
-    <p class="note">${R('{合格|ごうかく}すると、つぎの {勉強|べんきょう}が ひらくよ。')}</p>
+    ${todayDots()}
     ${weekKid(me.id)}
     ${paceKid(me.id)}
+    ${hw.length ? '' : `<p class="note hwnone">${R('{先生|せんせい}からの {宿題|しゅくだい}は、いまは ないよ。')}</p>`}
+    ${Shiori.home()}
+    </aside></div>
+    <h2>${R('{月|つき}ごとの {勉強|べんきょう}')}</h2>
+    <p class="note">${R('{合格|ごうかく}すると、つぎの {勉強|べんきょう}が ひらくよ。')}</p>
     ${roadMonth(hist, unitBtn)}
     ${finBox(hist, unitBtn)}
     ${kinderNow(hist) ? '' : `<details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
       <p class="note">${R('{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}までの {勉強|べんきょう}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」の テストが ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
       ${finBox(hist, unitBtn, true)}</details>`}
     <h2>${R('{教科|きょうか}から えらぶ')}</h2>
-    ${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
+    <div class="subjs">${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
     <h2>${R('すきな ときに できる {学習|がくしゅう}')}</h2>
-    ${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}
+    <div class="subjs">${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
     <p class="xfer">${R('{先生|せんせい}と いっしょに つかう ボタン')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
   </main>`;
   const ob = document.querySelector('.mbox.open');   // 月の 箱は、えらんで いる 月（はじめは 今月）が 見える ところまで 横に ずらす
@@ -1045,9 +1062,11 @@ function unitHeader() {
 function showLecture(must) {
   const L = cur.lec || cur.unit.lecture;
   if (!must && cur.page === 0 && !cur.viewing) {
-    app().innerHTML = unitHeader() + `<main class="center">
-      <button class="big primary" onclick="startQuiz()">${R(`${cur.qs.length}{問|もん} はじめる`)}</button>
-      <button onclick="cur.viewing=true;showLecture(true)">${R('{講義|こうぎ}を {見|み}る')}</button></main>`;
+    const tot = cur.qs.reduce((t, q) => t + (q.pts || 1), 0), need = Math.ceil((cur.unit.pass || 0.8) * tot - 1e-9);
+    app().innerHTML = unitHeader() + `<main class="center result start"><div class="rcard"><h2>${nowrapParen(R(cur.unit.name))}</h2>
+      <p>${R(`ぜんぶで ${cur.qs.length}{問|もん}。`)}<span class="sen">${R(`${need}{点|てん}で {合格|ごうかく}。`)}</span></p></div>
+      <div class="ract"><button class="big primary" onclick="startQuiz()">${R(`${cur.qs.length}{問|もん} はじめる`)}</button>
+      <button onclick="cur.viewing=true;showLecture(true)">${R('{講義|こうぎ}を {見|み}る')}</button></div></main>`;
     return;
   }
   const p = cur.page;
@@ -1243,9 +1262,11 @@ function bindInput(q, done) {
   $('#ok').onclick = submit;
 }
 
+// いま 何問目かの 目もり（こたえた ところまで 色を つける。○×は 出さない。v=687）
+const qBar = () => `<div class="qbar" aria-hidden="true">${cur.qs.map((_, i) => `<i class="${i < cur.i ? 'on' : i === cur.i ? 'cur' : ''}"></i>`).join('')}</div>`;
 function showQuestion() {
   const q = cur.qs[cur.i]; cur.redraw = showQuestion;
-  app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
+  app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qBar()}${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
   cur.shownAt = Date.now();
   bindInput(q, ans => {
     cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
@@ -1289,9 +1310,9 @@ function grade() {
   const needFix = cur.unit.kind === 'fin' ? !r.passed && !r.perfect : r.passed && !r.perfect, showAns = !needFix && !r.passed && cur.st.failStreak >= 1;
   app().innerHTML = unitHeader() + `<main>
     <h2 class="ckhead">${R('こたえあわせ')}<span class="ckscore"><b>${r.score}</b> / ${r.total}</span></h2>
-    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
-    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}${Shiori.qBtn(k)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
-    <div class="center">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
+    <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th><th class="cs"></th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
+    ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm">${a.ok ? '○' : '×'}</span></td><td class="cs">${Shiori.qBtn(k)}</td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
+    <div class="center ckgo">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
       : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
 }
 

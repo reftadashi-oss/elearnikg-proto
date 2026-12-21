@@ -513,6 +513,7 @@ function mlTrade(low) {
 // moneylab.js の「できない理由」を、子どもの画面の文（ふりがなつき）に直す
 const ML_ERR = { 'セクター株は3年生から': 'セクター{株|かぶ}は 3{年生|ねんせい}から', '1ルト以上で': '1ルト{以上|いじょう}で', '1株以上で': '1{株|かぶ}{以上|いじょう}で', '普通預金がたりない': '{普通預金|ふつうよきん}が たりない', '投資上限をこえる': '{投資上限|とうしじょうげん}を こえる', 'ETFの売り注文は1つまで（仮）': 'ETFの{売|う}り{注文|ちゅうもん}は 1つまで（{仮|かり}）', '持っていない': '{持|も}っていない', '売れる株数をこえる': '{売|う}れる{株数|かぶすう}を こえる' };
 function mlBindTrade() {
+  if ($('#pw2')) halfOnly($('#pw2'), () => { $('#tmsg').innerHTML = R('{半角|はんかく}の {英語|えいご}と {数字|すうじ}で {入|い}れてね'); });   // 半角だけ（app.js）
   const t = mlT, keep = () => { const q = $('#qty'); if (q) t.qty = q.value.replace(/[^0-9]/g, ''); const w = $('#why'); if (w) t.reason = w.value; const al = $('#all'); if (al) t.all = al.checked; };
   document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { keep(); t.side = b.dataset.side; t.err = ''; showAccount(); });
   document.querySelectorAll('[data-asset]').forEach(b => b.onclick = () => { keep(); t.asset = b.dataset.asset; t.err = ''; showAccount(); });

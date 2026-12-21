@@ -433,7 +433,7 @@ body.kid main .note, body.kid main .soon { color:#454c42; }
 .unit.done { opacity:1; color:var(--ink); background:var(--main2); border-color:#c9dcc5; }
 .unit.done .tag { color:var(--main); font-weight:700; display:inline-flex; align-items:center; gap:3px; }
 details.subj > summary { border-left:6px solid var(--sc, var(--main)); margin:-10px -18px; padding:10px 18px 10px 12px; border-radius:var(--r) 0 0 var(--r); }
-details.subj { --sc:var(--main); } details.subj .sico { color:var(--sc); width:1.6em; height:1.6em; }
+details.subj .sico { color:var(--sc); width:1.6em; height:1.6em; }
 .s-math, .s-sci, .s-x0 { --sc:var(--info); }
 .s-x1, .s-x2, .s-x3, .s-x4 { --sc:var(--maind); }
 .pacebig { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:var(--s1) 0 2px; color:var(--main); }
@@ -760,110 +760,198 @@ table.check.ckbig tr.ngrow td { background:none; } .ckl { display:none; }
   .q .lxgoal { max-width:none; font-size:.66em; line-height:1.75; margin:2px 0; }
   .q .cmterm, .q .lxterm { max-width:none; font-size:.6em; height:max(12em, calc(100vh - 27rem)); margin:6px 0; }
 }
+/* ===== 統一（2026年12月22日・v=687・ユーザー「テーマが ばらばら。統一感・AIっぽさを なくす・スタイリッシュで 使いやすく」）=====
+   ぜんぶの 画面の 決まりは ここ。上の 指定より こちらを 優先する。
+   ① 地は うすい 緑灰、紙は 白。教科の 色は「教科の 印（アイコン）」だけ。線・枠・見出しには 使わない
+   ② 1つの 画面で 緑に ぬる のは「つぎに おす もの」だけ
+   ③ 角丸は 1種類（--r）。年長〜2年の 押す ボタンだけ 14px。上だけ・左だけの 色の 線は 使わない
+   ④ 見出しは 黒で 太く。補足は 灰色。⑤ つぎへ 進む ボタンは いつも 紙の 下 */
+:root { --bg:#f2f5f1; --line:#d5dbd3; --line2:#e4e8e2; --sub:#59615a; --r:8px; --r2:8px; }
+body, body.kid { background:var(--bg); }
+header, body.kid header { padding:10px 24px; min-height:56px; }
+header button, body.kid header button { color:var(--ink); min-height:40px; }
+/* 見出し */
+main:not(.center):not(.lecture) > h2, body.kid main:not(.center):not(.lecture) > h2, body.kid .home2 h2 { font-size:1.2em; font-weight:700; color:var(--ink); letter-spacing:.02em; border:0; margin:36px 0 10px; padding:0; }
+.home2 h2:first-child { margin-top:0 !important; }
+.subhead { color:var(--ink); font-size:1em; margin:22px 0 8px; }
+/* 紙：講義・問題・結果・ログイン・先生の まとめ を 同じ 形に */
+.card, .tile, .tchart, .summary, .login, .rcard, body.kid .rcard, .rcard.pass, .rcard.perfect, .lecture .page, body.kid .lecture .page, main.center > .q, body.kid main.center > .q { background:#fff; border:1px solid var(--line); border-radius:var(--r); }
+.tile { background:var(--bg); border-color:transparent; }
+table.check th, table.list th { background:var(--main2); color:var(--ink); }
+/* ホーム */
+body.kid #app main:has(> .home2) { padding-top:24px; }
+.home2 { display:grid; gap:28px; }
+@media (min-width:1024px) { .home2 { grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr); align-items:start; } }
+#app .mission, #app .mission:hover { max-width:none; box-sizing:border-box; margin:0; padding:24px 28px 26px; gap:8px; background:var(--main); color:#fff; border:0; border-radius:var(--r); }
+#app .mission:hover { background:var(--maind); }
+#app .mission .mchip, #app .mission .mgoal { color:#fff; } #app .mission .mchip .sico { color:#fff; } #app .mission .mchip .sico text { fill:var(--main); }
+#app .mission .mwhy { background:none; color:#fff; padding:0; font-weight:400; } #app .mission .mwhy::before { content:"｜"; }
+#app .mission .mname { font-size:1.8em; }
+#app .mission .go { background:#fff; color:var(--maind); min-height:56px; margin-top:10px; padding:8px 56px; border:0; border-radius:var(--r); font-size:1.15em; font-family:var(--kfontb); }
+body.kid #app .rec-sub, body.kid #app .shlist ul { background:#fff; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+body.kid #app .rec-sub .unit, body.lowg #app .rec-sub .unit { border:0; border-bottom:1px solid var(--line2); border-radius:0; padding:14px 18px; min-height:60px; }
+body.kid #app .rec-sub .unit:last-child { border-bottom:0; }
+#app .unit .sico { color:var(--sc); width:1.5em; height:1.5em; margin:0; }
+#app .rec-sub .unit::after { color:var(--main); font-size:1.4em; line-height:1; }
+.rec-sub .unit small { flex:none; }
+.hside { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:20px 22px; }
+.hside .dots, body.kid .hside .dots { padding:0 0 12px; border-bottom:1px solid var(--line2); } .hside .dm { color:var(--main); letter-spacing:.1em; white-space:nowrap; }
+.hside .pacebig { flex-wrap:wrap; margin-top:14px; gap:0 12px; } .hside .pacebig span { flex:1 1 100%; } .hside .pacebig > b { font-weight:400; }
+.kbar { height:10px; border-radius:var(--r); } .kbar span { border-radius:var(--r); }
+.hside .hwnone { margin:16px 0 0; padding-top:14px; border-top:1px solid var(--line2); }
+body.kid .home2 .hside h2:not(:first-child) { font-size:1em; margin:18px 0 4px; }
+/* 月ごと・教科：同じ 白い 箱 */
+body.kid main button.mbox { background:#fff; border-color:var(--line); } body.kid main button.mbox.done { background:var(--main2); } body.kid main button.mbox.now { border:2px solid var(--main); } .mbox .left { color:var(--sub); } .mbox.open { outline:0; background:var(--main) !important; color:#fff; } .mbox.open small, .mbox.open .left, .mbox.now.open .mnow { color:#fff; } .mbox.later { opacity:.75; }
+#app .mdetail .units { gap:8px; } #app .mdetail .unit, #app details.subj .unit, body.lowg #app .mdetail .unit { border:1px solid var(--line); border-radius:var(--r); background:#fff; }
+#app .unit.now, body.kid #app .unit.now { border:2px solid var(--main); } #app .unit.lock, body.kid #app .unit.lock { border:1px dashed var(--line); background:transparent; opacity:.7; }
+.subjs { display:grid; gap:10px; grid-auto-flow:dense; } @media (min-width:700px) { .subjs { grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); } .subjs > details[open] { grid-column:1 / -1; } }
+body.kid .subjs > details.subj { margin:0; padding:0; background:#fff; border:1px solid var(--line); border-radius:var(--r); }
+body.kid .subjs > details.subj > summary { padding:14px 16px; min-height:60px; box-sizing:border-box; color:var(--ink); } body.kid .subjs > details.subj > summary:hover { background:var(--main2); border-radius:var(--r); }
+.subjs > details.subj[open] > :not(summary) { margin-left:18px; margin-right:18px; }
+body.kid details.subj .sico { color:var(--sc); }
+body.kid .subjs > details.subj > summary { display:flex; align-items:center; flex-wrap:nowrap; gap:0; margin:0; } body.kid .subjs > details.subj > summary::before { order:9; margin:0 0 0 8px; color:var(--main); flex:none; } body.kid .subjs > details.subj > summary .sico { flex:none; margin-right:14px; } body.kid .subjs > details.subj > summary .prog { margin-left:auto; padding-left:10px; }
+/* えらんで いる タブ：地が 白の まま 字も 白で、読めなかった */
+body.kid nav button.on, body.kid nav button.on:hover, body.kid .seg button.on { background:var(--main); color:#fff; border-color:var(--main); }
+/* 講義 */
+body.kid .lecture .ptop .lh { color:var(--ink); border:0; font-weight:700; } body.kid .lecture .lsec { color:var(--ink); border:0; border-bottom:2px solid var(--line); background:none; }
+body.kid .pdots i, .pdots i { width:8px; height:8px; background:#c3cbc2; } body.kid .pdots i.on { background:var(--main); width:24px; border-radius:var(--r); transform:none; }
+.lecture .pc .hs tr.ln { display:table-row; }   /* 筆算の 答えの 行が、文の 行（.ln）と 同じ 名前で くずれて いた（v=682 から） */
+.lecture .nav { position:sticky; bottom:0; margin:0; padding:10px 0; background:var(--bg); z-index:2; } .lecture .nav button { min-height:52px; margin:0; }
+/* 問題 */
+body.kid main.center > .count { display:block; border:0; background:none; color:var(--ink); font-weight:700; padding:0; margin:0 0 6px; }
+.qbar { display:flex; gap:4px; max-width:640px; margin:0 auto 8px; } .qbar i { flex:1; height:8px; border-radius:2px; background:#d3dad1; } .qbar i.on { background:var(--main); } .qbar i.cur { background:#fff; box-shadow:inset 0 0 0 2px var(--main); }
+.qhow { font-size:.85em; margin:0 0 6px; }
+.pickb, body.kid .pickb { background:#fff; border:2px solid var(--line); } .pickb:hover, body.kid .pickb:hover, body.kid .pickb:focus { border-color:var(--main); }
+main.center > #ok { min-width:280px; min-height:58px; }
+@media (min-width:1024px) { main.fixq { max-width:min(1500px, 96vw); } }
+@media (min-width:601px) { main:is(.quiz, .fixq):not(:has(.pad, .cmterm, .lxterm, .xl, .wb)) > .q { min-height:min(40vh, 380px); align-content:center; } }
+.q .sg + .wp { text-align:center; }
+body .pad, body.kid #app .pad { background:#e3e8e1; border:0; border-radius:var(--r); } body.kid main .pad.npad + #ok { border-radius:var(--r); } body.lowg #app .pad.npad + #ok { border-radius:14px; }
+/* 答え合わせ：1問 1行。ボタンは いつも 下に 見える */
+body.kid #app .ckhead { font-size:1.4em; margin:12px 0; } .ckscore b { font-size:1.5em; } .ckhead .ckscore { margin-left:14px; }
+table.check.ckbig { background:#fff; border:1px solid var(--line); border-collapse:separate; border-spacing:0; border-radius:var(--r); overflow:hidden; } table.check.ckbig td { padding-top:6px; padding-bottom:6px; }
+.ckbig .ckm { background:none !important; width:34px; height:34px; font-size:1.7em; } .ckbig td.ok .ckm { color:var(--main); } .ckbig td.ng .ckm { color:var(--ng); }
+.ckbig .cs { width:1%; white-space:nowrap; text-align:right; } .ckbig .cs .shq { margin:0; }
+.ckgo { position:sticky; bottom:0; padding:12px 0; background:var(--bg); } .ckgo button.big { min-width:280px; min-height:58px; margin:0; }
+/* 結果・はじめる 前 */
+.rcard { width:min(560px, 92vw); padding:32px 24px; } .rcard h2 { font-size:1.6em; } .start .rcard h2 { color:var(--ink); }
+.ract button { min-height:58px; } 
+/* 年長〜2年 */
+body.lowg #app .mission, body.lowg #app .mission .go, body.lowg #app main.center .pickb, body.lowg #app main.center button.primary, body.lowg #app .pad button, body.lowg #app .ract button, body.lowg #app .ckgo button, body.lowg #app .lecture .nav button { border-radius:14px; }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+@media (max-width:600px) {
+  header, body.kid header { padding:8px 14px; }
+  body.kid #app main:has(> .home2) { padding-top:14px; }
+  #app .mission { padding:18px 18px 20px; } #app .mission .mname { font-size:1.45em; }
+  table.check.ckbig tr { grid-template-columns:30px 1fr 44px; padding:10px 8px; } table.check.ckbig td.ok, table.check.ckbig td.ng { grid-area:1 / 3; } table.check.ckbig td.cs { grid-area:2 / 2 / auto / span 2; justify-self:end; align-self:end; width:auto; }
+  .ckgo button.big { width:100%; } main.center > #ok { width:min(320px, 90vw); }
+  .pad + #ok { min-width:0; }
+}
+@media print { .ckgo, .lecture .nav { position:static; } body, body.kid { background:#fff; } }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <!-- 外から読みこむ部品はなし（全部このフォルダの中） -->
-<script src="js/kanji.js?v=686"></script>
-<script src="js/furigana.js?v=686"></script>
-<script src="js/kana.js?v=686"></script>
-<script src="js/kanken_words.js?v=686"></script>
-<script src="js/content.js?v=686"></script>
-<script src="js/content_math.js?v=686"></script>
-<script src="js/content_zukei.js?v=686"></script>
-<script src="js/kanken_more.js?v=686"></script>
-<script src="js/kanji_info.js?v=686"></script>
-<script src="js/kanken_p2.js?v=686"></script>
-<script src="js/kanken_2.js?v=686"></script>
-<script src="js/kanji_strokes.js?v=686"></script>
-<script src="js/content_kanken.js?v=686"></script>
-<script src="js/japan_map.js?v=686"></script>
-<script src="js/music_svg.js?v=686"></script>
-<script src="js/content_more.js?v=686"></script>
-<script src="js/content_more2.js?v=686"></script>
-<script src="js/content_chou.js?v=686"></script>
-<script src="js/tsume3_data.js?v=686"></script>
-<script src="js/tsume5_data.js?v=686"></script>
-<script src="js/tsume.js?v=686"></script>
-<script src="js/content_add.js?v=686"></script>
-<script src="js/content_tokushu.js?v=686"></script>
-<script src="js/content_hokan.js?v=686"></script>
-<script src="js/content_math2.js?v=686"></script>
-<script src="js/content_kyoka.js?v=686"></script>
-<script src="js/content_rika.js?v=686"></script>
-<script src="js/content_rika2.js?v=686"></script>
-<script src="js/content_chu1.js?v=686"></script>
-<script src="js/content_chu2.js?v=686"></script>
-<script src="js/content_chu3.js?v=686"></script>
-<script src="js/textbook_month.js?v=686"></script>
-<script src="js/month.js?v=686"></script>
-<script src="js/content_yomu.js?v=686"></script>
-<script src="js/content_omoshiro.js?v=686"></script>
-<script src="js/content_bunpo.js?v=686"></script>
-<script src="js/content_eigo.js?v=686"></script>
-<script src="js/content_eigo2.js?v=686"></script>
-<script src="js/content_eigo3.js?v=686"></script>
-<script src="js/content_eigo4.js?v=686"></script>
-<script src="js/content_eigo5.js?v=686"></script>
-<script src="js/content_eigo6.js?v=686"></script>
-<script src="js/content_eigo7.js?v=686"></script>
-<script src="js/content_eigo8.js?v=686"></script>
-<script src="js/content_eigo9.js?v=686"></script>
-<script src="js/content_eigo10.js?v=686"></script>
-<script src="js/content_eigo11.js?v=686"></script>
-<script src="js/content_eigo12.js?v=686"></script>
-<script src="js/content_eigo13.js?v=686"></script>
-<script src="js/content_eigo14.js?v=686"></script>
-<script src="js/content_eigo15.js?v=686"></script>
-<script src="js/content_eigo16.js?v=686"></script>
-<script src="js/content_eigo17.js?v=686"></script>
-<script src="js/content_eigo18.js?v=686"></script>
-<script src="js/content_bunpo2.js?v=686"></script>
-<script src="js/content_kokugo3.js?v=686"></script>
-<script src="js/content_kotoba.js?v=686"></script>
-<script src="js/content_kana.js?v=686"></script>
-<script src="js/content_kazu.js?v=686"></script>
-<script src="js/content_card7.js?v=686"></script>
-<script src="js/content_puzzle7.js?v=686"></script>
-<script src="js/content_rika3.js?v=686"></script>
-<script src="js/content_rika4.js?v=686"></script>
-<script src="js/content_rika5.js?v=686"></script>
-<script src="js/content_shakai1.js?v=686"></script>
-<script src="js/content_shakai2.js?v=686"></script>
-<script src="js/content_shakai3.js?v=686"></script>
-<script src="js/content_hoju_shakai.js?v=686"></script>
-<script src="js/content_hoju_rika.js?v=686"></script>
-<script src="js/content_sho.js?v=686"></script>
-<script src="js/content_sho2.js?v=686"></script>
-<script src="js/content_linux.js?v=686"></script>
-<script src="js/content_folder.js?v=686"></script>
-<script src="js/content_html.js?v=686"></script>
-<script src="js/content_sheet.js?v=686"></script>
-<script src="js/content_save.js?v=686"></script>
-<script src="js/content_mail.js?v=686"></script>
-<script src="js/content_cmd.js?v=686"></script>
-<script src="js/lecture_more.js?v=686"></script>
-<script src="js/lecture_fix.js?v=686"></script>
-<script src="js/extra_q.js?v=686"></script>
-<script src="js/steps.js?v=686"></script>
-<script src="js/review.js?v=686"></script>
-<script src="js/spaced.js?v=686"></script>
-<script src="js/rules.js?v=686"></script>
-<script src="js/lecture_v627.js?v=686"></script>
-<script src="js/optional_q.js?v=686"></script>
-<script src="js/round_dedupe.js?v=686"></script>
-<script src="js/codex2_fix.js?v=686"></script>
-<script src="js/yomi_fix.js?v=686"></script>
-<script src="js/lecture_layout.js?v=686"></script>
-<script src="js/store.js?v=686"></script>
-<script src="js/app.js?v=686"></script>
-<script src="js/moneylab.js?v=686"></script>
-<script src="js/ml_app.js?v=686"></script>
-<script src="js/typing.js?v=686"></script>
-<script src="js/bunko.js?v=686"></script>
-<script src="js/typing_bunko.js?v=686"></script>
-<script src="js/transfer.js?v=686"></script>
-<script src="js/shiori.js?v=686"></script>
+<script src="js/kanji.js?v=688"></script>
+<script src="js/furigana.js?v=688"></script>
+<script src="js/kana.js?v=688"></script>
+<script src="js/kanken_words.js?v=688"></script>
+<script src="js/content.js?v=688"></script>
+<script src="js/content_math.js?v=688"></script>
+<script src="js/content_zukei.js?v=688"></script>
+<script src="js/kanken_more.js?v=688"></script>
+<script src="js/kanji_info.js?v=688"></script>
+<script src="js/kanken_p2.js?v=688"></script>
+<script src="js/kanken_2.js?v=688"></script>
+<script src="js/kanji_strokes.js?v=688"></script>
+<script src="js/content_kanken.js?v=688"></script>
+<script src="js/japan_map.js?v=688"></script>
+<script src="js/music_svg.js?v=688"></script>
+<script src="js/content_more.js?v=688"></script>
+<script src="js/content_more2.js?v=688"></script>
+<script src="js/content_chou.js?v=688"></script>
+<script src="js/tsume3_data.js?v=688"></script>
+<script src="js/tsume5_data.js?v=688"></script>
+<script src="js/tsume.js?v=688"></script>
+<script src="js/content_add.js?v=688"></script>
+<script src="js/content_tokushu.js?v=688"></script>
+<script src="js/content_hokan.js?v=688"></script>
+<script src="js/content_math2.js?v=688"></script>
+<script src="js/content_kyoka.js?v=688"></script>
+<script src="js/content_rika.js?v=688"></script>
+<script src="js/content_rika2.js?v=688"></script>
+<script src="js/content_chu1.js?v=688"></script>
+<script src="js/content_chu2.js?v=688"></script>
+<script src="js/content_chu3.js?v=688"></script>
+<script src="js/textbook_month.js?v=688"></script>
+<script src="js/month.js?v=688"></script>
+<script src="js/content_yomu.js?v=688"></script>
+<script src="js/content_omoshiro.js?v=688"></script>
+<script src="js/content_bunpo.js?v=688"></script>
+<script src="js/content_eigo.js?v=688"></script>
+<script src="js/content_eigo2.js?v=688"></script>
+<script src="js/content_eigo3.js?v=688"></script>
+<script src="js/content_eigo4.js?v=688"></script>
+<script src="js/content_eigo5.js?v=688"></script>
+<script src="js/content_eigo6.js?v=688"></script>
+<script src="js/content_eigo7.js?v=688"></script>
+<script src="js/content_eigo8.js?v=688"></script>
+<script src="js/content_eigo9.js?v=688"></script>
+<script src="js/content_eigo10.js?v=688"></script>
+<script src="js/content_eigo11.js?v=688"></script>
+<script src="js/content_eigo12.js?v=688"></script>
+<script src="js/content_eigo13.js?v=688"></script>
+<script src="js/content_eigo14.js?v=688"></script>
+<script src="js/content_eigo15.js?v=688"></script>
+<script src="js/content_eigo16.js?v=688"></script>
+<script src="js/content_eigo17.js?v=688"></script>
+<script src="js/content_eigo18.js?v=688"></script>
+<script src="js/content_bunpo2.js?v=688"></script>
+<script src="js/content_kokugo3.js?v=688"></script>
+<script src="js/content_kotoba.js?v=688"></script>
+<script src="js/content_kana.js?v=688"></script>
+<script src="js/content_kazu.js?v=688"></script>
+<script src="js/content_card7.js?v=688"></script>
+<script src="js/content_puzzle7.js?v=688"></script>
+<script src="js/content_rika3.js?v=688"></script>
+<script src="js/content_rika4.js?v=688"></script>
+<script src="js/content_rika5.js?v=688"></script>
+<script src="js/content_shakai1.js?v=688"></script>
+<script src="js/content_shakai2.js?v=688"></script>
+<script src="js/content_shakai3.js?v=688"></script>
+<script src="js/content_hoju_shakai.js?v=688"></script>
+<script src="js/content_hoju_rika.js?v=688"></script>
+<script src="js/content_sho.js?v=688"></script>
+<script src="js/content_sho2.js?v=688"></script>
+<script src="js/content_linux.js?v=688"></script>
+<script src="js/content_folder.js?v=688"></script>
+<script src="js/content_html.js?v=688"></script>
+<script src="js/content_sheet.js?v=688"></script>
+<script src="js/content_save.js?v=688"></script>
+<script src="js/content_mail.js?v=688"></script>
+<script src="js/content_cmd.js?v=688"></script>
+<script src="js/lecture_more.js?v=688"></script>
+<script src="js/lecture_fix.js?v=688"></script>
+<script src="js/extra_q.js?v=688"></script>
+<script src="js/steps.js?v=688"></script>
+<script src="js/review.js?v=688"></script>
+<script src="js/spaced.js?v=688"></script>
+<script src="js/rules.js?v=688"></script>
+<script src="js/lecture_v627.js?v=688"></script>
+<script src="js/optional_q.js?v=688"></script>
+<script src="js/round_dedupe.js?v=688"></script>
+<script src="js/codex2_fix.js?v=688"></script>
+<script src="js/yomi_fix.js?v=688"></script>
+<script src="js/lecture_layout.js?v=688"></script>
+<script src="js/store.js?v=688"></script>
+<script src="js/app.js?v=688"></script>
+<script src="js/moneylab.js?v=688"></script>
+<script src="js/ml_app.js?v=688"></script>
+<script src="js/typing.js?v=688"></script>
+<script src="js/bunko.js?v=688"></script>
+<script src="js/typing_bunko.js?v=688"></script>
+<script src="js/transfer.js?v=688"></script>
+<script src="js/shiori.js?v=688"></script>
 </body>
 </html>
