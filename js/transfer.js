@@ -20,6 +20,7 @@ const Transfer = (() => {
       attempts: (S.attempts || []).filter(mine), ledger: (S.ledger || []).filter(mine),
       attendance: (S.attendance || {})[childId] || [], road: (S.road || {})[childId] || {},
       marks: Object.fromEntries(Object.entries((S.marks || {})[childId] || {}).filter(([, m]) => String(m.at) >= since)),   // しおり
+      hiwari: (S.hiwari || {})[childId] || null,   // 日割り（hiwari.js）
       assigned: (S.assigned || []).filter(r => r.child === childId && String(r.upd || r.at || '') >= since), typing: (S.typing || []).filter(mine), html: (S.html || []).filter(mine),
     };
   }
@@ -73,6 +74,7 @@ const Transfer = (() => {
     S.marks = S.marks || {}; const marks = S.marks[id] = S.marks[id] || {};
     for (const [k, m] of Object.entries(d.marks || {})) if (!marks[k] || String(m.at || '') > String(marks[k].at || '')) { marks[k] = m; n.other++; }
     // タイピング：中身が まったく同じなら 足さない
+    if (d.hiwari) { S.hiwari = S.hiwari || {}; const a = S.hiwari[id] = S.hiwari[id] || {}, b = d.hiwari; if (b.start && (!a.start || b.start.at > a.start.at)) a.start = b.start; for (const k of ['skip', 'taught']) { a[k] = a[k] || {}; for (const u in b[k] || {}) if (!a[k][u] || b[k][u] > a[k][u]) a[k][u] = b[k][u]; } }
     S.assigned = S.assigned || [];
     for (const r of d.assigned || []) {   // 宿題：出した 時刻と 単元で 同じかを 見る。期限を 変えた ときは 新しいほう
       const k = S.assigned.findIndex(x => x.child === id && x.unit === r.unit && x.at === r.at), b = Object.assign({}, r, { child: id });

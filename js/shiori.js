@@ -36,7 +36,7 @@ const Shiori = (() => {
   // ホームの「復習」
   function home() {
     const u = list('u').length, q = list('q').length, h = `<h2>${R('{復習|ふくしゅう}')}</h2>`;
-    if (!u && !q) return h + `<p class="note">${R('にがてだと {思|おも}ったら、{勉強|べんきょう}や こたえあわせの ' + inl + ' を おしてね。ここから もう{一度|いちど} できるよ。')}</p>`;
+    if (!u && !q) return h + `<p class="note">${R('' + inl + ' を おすと、ここから もう{一度|いちど} できるよ。')}</p>`;
     return h + `<p class="note">${R('{自分|じぶん}で えらんだ ものだよ。')}</p><div class="shhome"><button class="shopen" onclick="Shiori.show()">${ico(true)}<span>${R('{復習|ふくしゅう}を する')}</span><small>${[u ? R(`{勉強|べんきょう} ${u}`) : '', q ? R(`{問題|もんだい} ${q}`) : ''].filter(Boolean).join('・')}</small></button></div>`;
   }
 
@@ -48,9 +48,9 @@ const Shiori = (() => {
     const us = list('u'), qs = list('q'), hist = Store.attemptsOf(me.id); shown = [...us, ...qs];
     const off = i => `<button class="mini" onclick="Shiori.drop(${i})">${R('はずす')}</button>`;
     app().innerHTML = head('{復習|ふくしゅう}', 'showTop()') + `<main class="shlist">
-      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。{勉強|べんきょう}の {画面|がめん}や、こたえあわせの ' + inl + ' を おすと、ここに {入|はい}るよ。')}</p>`}
+      ${shown.length ? '' : `<p>${R('{復習|ふくしゅう}は まだ ないよ。' + inl + ' を おすと、ここに {入|はい}るよ。')}</p>`}
       ${us.length ? `<h2>${R('{勉強|べんきょう}')}</h2><ul>${us.map((m, i) => { const ok = canOpen(m.unit, hist); return `<li><span class="shn">${nowrapParen(R(UNITS[m.unit].name))}</span><span class="shb">${ok ? `<button class="primary" onclick="startUnit('${m.unit}')">${R('ひらく')}</button>` : `<small>${ICO.lock} ${R('まだ')}</small>`}${off(i)}</span></li>`; }).join('')}</ul>` : ''}
-      ${qs.length ? `<h2>${R('{問題|もんだい}')}</h2><p><button class="primary big" onclick="Shiori.play()">${R(`${qs.length}{問|もん}を もう{一度|いちど} とく`)}</button></p><p class="note">${R('{練習|れんしゅう}だよ（ルトなし）。')}</p>
+      ${qs.length ? `<h2>${R('{問題|もんだい}')}</h2><p><button class="primary big" onclick="Shiori.play()">${R(`${qs.length}{問|もん}を もう{一度|いちど} とく`)}</button></p><p class="note">${R('{練習|れんしゅう}だよ。')}</p>
       <ul>${qs.map((m, i) => `<li><div class="shn"><small>${R(UNITS[m.unit].name)}</small><div class="shstem">${stemOf(m.q)}</div></div><span class="shb"><button class="primary" onclick="Shiori.play(${us.length + i})">${R('とく')}</button>${off(us.length + i)}</span></li>`).join('')}</ul>` : ''}</main>`;
     scrollTo(0, 0);
   }
@@ -64,7 +64,7 @@ const Shiori = (() => {
     cur = { unit: UNITS[m.unit], qs: [q], i: 0, answers: [], redraw: () => ask(wrong) };
     const body = questionHTML(q), a = { text: q.text, key: q.key, boxes: q.boxes, correct: q.answer };
     run.ans = q.pick ? (q.pickHTML ? q.pick[q.answer[0] - 1] : R(q.pick[q.answer[0] - 1])) : ansText(m.unit, q.answer.map(String), q.boxes);
-    app().innerHTML = head('{復習|ふくしゅう}（ルトなし）', 'Shiori.show()') + `<main class="center fixq"><p class="count">${run.i + 1} / ${run.l.length}</p>
+    app().innerHTML = head('{復習|ふくしゅう}', 'Shiori.show()') + `<main class="center fixq"><p class="count">${run.i + 1} / ${run.l.length}</p>
       <p class="msg up" id="fmsg">${wrong === 'reduce' ? R('おしい！ {大|おお}きさは あって いるよ。もう {一度|いちど} {約分|やくぶん}できるよ') : wrong ? R('ちがうよ。もう {一度|いちど} やって みよう') : ''}</p>
       ${run.tries >= 2 ? `<p class="hint fixans">${R('こたえ')}：${run.ans}</p>${kakuNum(a)}${hituGuide(a)}${kakiDone(a)}` : ''}${body}</main>`;
     bindInput(q, ans => { if (isRight(q, ans)) return right(); run.tries++; ask(notReduced(q, ans) ? 'reduce' : true); });
@@ -72,7 +72,7 @@ const Shiori = (() => {
   function right() {
     document.onkeydown = null;
     const m = run.l[run.i], last = run.i === run.l.length - 1;
-    app().innerHTML = head('{復習|ふくしゅう}（ルトなし）', 'Shiori.show()') + `<main class="center shright"><h2>${ICO.check} ${R('せいかい！')}</h2>
+    app().innerHTML = head('{復習|ふくしゅう}', 'Shiori.show()') + `<main class="center shright"><h2>${ICO.check} ${R('せいかい！')}</h2>
       <div class="shstem">${stemOf(m.q)}</div><p class="hint">${R('こたえ')}：<b>${run.ans}</b></p>
       <div class="ract"><button class="primary big" onclick="Shiori.next(true)">${R('できた！ {復習|ふくしゅう}から はずす')}</button>
       <button class="big" onclick="Shiori.next(false)">${R(last ? 'のこして おわる' : 'のこして つぎへ')}</button></div></main>`;

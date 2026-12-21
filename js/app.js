@@ -76,7 +76,7 @@ function showLogin(msg = '') {
     <p class="lead">${R('{勉強|べんきょう}を はじめよう')}</p>
     <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
     <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false" aria-label="パスワードを 見せる" title="パスワードを 見せる">${ICO.eye}</button></span><small class="ferr" id="pe"></small></label>
-    <button id="go" class="primary">ログイン<small>${R('（はいる）')}</small></button>
+    <button id="go" class="primary">ログイン</button>
     <p class="msg" role="alert">${msg ? `<span>${msg}</span>` : ''}</p>
   </div>
   <div class="loginfoot">
@@ -128,7 +128,7 @@ function route() {
 function showChangePw(msg = '') {
   viewMode = me.role === 'child' ? me.grade : 'none';
   app().innerHTML = `<div class="card login"><h1>${R('パスワードを {変|か}えよう')}</h1>
-    <p>${R('はじめての ログインです。{自分|じぶん}だけが わかる パスワードに {変|か}えてね（4もじ{以上|いじょう}。{名前|なまえ}や たんじょうびは だめ）。')}</p>
+    <p>${R('{自分|じぶん}だけが わかる パスワードに {変|か}えてね（4もじ{以上|いじょう}。{名前|なまえ}や たんじょうびは だめ）。')}</p>
     <label>${R('{新|あたら}しい パスワード')}<input id="np1" type="password"></label>
     <label>${R('もう{一度|いちど}')}<input id="np2" type="password"></label>
     <button id="npgo" class="primary">${R('{変|か}える')}</button><p class="msg">${msg}</p></div>`;
@@ -156,7 +156,7 @@ function todayDots() {
   const n = Rules.rutoCountOn(Store.attemptsOf(me.id), Store.today()), cap = Rules.capFor(holiday());
   // 2026年12月3日：○ が「のこりの 回数」と わかる ことばに（Codexの 案）。● は もらった 回
   const left = Math.max(0, cap - n), marks = `<span class="dm">${'●'.repeat(Math.min(n, cap))}${'○'.repeat(left)}</span>`;
-  return `<div class="dots">${left ? R(`{今日|きょう} ルトが もらえるのは あと ${left}{回|かい}`) : R('{今日|きょう}の ルトは おしまい（このあとは {練習|れんしゅう}）')} ${marks}</div>`;
+  return `<div class="dots">${left ? R(`{今日|きょう} ルトが もらえるのは あと ${left}{回|かい}`) : R('{今日|きょう}の ルトは おしまい')} ${marks}</div>`;
 }
 
 // ================= すすみぐあい（ロードマップ）：その子の進度に あった単元だけ えらべる =================
@@ -465,48 +465,48 @@ function showTop() {
     return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${ico ? SUBJ_ICO[U.subject] || '' : ''}${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
-  const mission = (u, why) => {
+  const mission = (u, why, go) => {   // go：日割りの カード
     const st = Rules.unitState(hist, u), U = UNITS[u], sj = SUBJECTS.find(x => x.id === U.subject);
     // まだ やって いない 単元は、問題を 1回 作って 何問・何点か 数える（漢検の まとめテストは 1問の 点数が ちがう。10問と きめつけない）
     let tot = st.last && st.last.total, nq = 0; if (!tot) { try { const z = U.make(new Set()); nq = z.length; tot = z.reduce((t, q) => t + (q.pts || 1), 0); } catch (e) { tot = 10; } }
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); if (why && plain(U.name).startsWith(plain(why))) why = '';   // 「苦手」と「苦手まとめ」が ならばない ように
     const need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
-    const best = `さいこう ${st.best}{点|てん}。`, goal = (st.reviewNext ? ['あと 1{回|かい}で おしまい。'] : st.tries && st.best < need ? [best, `{合格|ごうかく}まで あと ${need - st.best}{点|てん}。`] : st.tries ? [best, `つぎは ${tot}{点|てん}を めざそう。`]
+    const best = `さいこう ${st.best}{点|てん}。`, goal = (!go && st.reviewNext ? ['あと 1{回|かい}で おしまい。'] : !go && st.tries && st.best < need ? [best, `{合格|ごうかく}まで あと ${need - st.best}{点|てん}。`] : !go && st.tries ? [best, `つぎは ${tot}{点|てん}を めざそう。`]
       : [`ぜんぶで ${nq && nq !== tot ? `${nq}{問|もん}（${tot}{点|てん}まんてん）` : `${tot}{問|もん}`}。`, `${need}{点|てん}で {合格|ごうかく}。`]).map(x => `<span class="sen">${R(x)}</span>`).join('');   /* 文ごとに 折り返す（2026年12月16日 UI 1B） */
-    return `<button class="mission s-${U.subject}" onclick="startUnit('${u}')"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}${R(sj.name)}</span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
-      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(st.tries ? 'つづける' : 'はじめる')}</span></button>`;
+    return `<button class="mission s-${U.subject}" onclick="${go || `startUnit('${u}')`}"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}<span>${R(sj.name)}</span></span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
+      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(st.tries && !go ? 'つづける' : 'はじめる')}</span></button>`;
   };
   const hwA = assignPending(me.id, hist).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9'))), hw = [...new Set(hwA.map(a => a.unit))].filter(u => !hideUnit(u));
-  const rec = recommendations(hist).filter(r => !hw.includes(r.unit));
+  const hi = Hiwari.active(), rec = recommendations(hist).filter(r => !hw.includes(r.unit) && (!hi || Hiwari.special(UNITS[r.unit])));   // 日割りの 子には、メニューの ほかは 仕上げ・まとめだけ
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
     ${testGradeBox()}
     <div class="home2"><div class="hmain">
-    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{先生|せんせい}が えらんだ {勉強|べんきょう}だよ。{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true, true)).join('')}</div>` : ''}
-    <h2>${R('きょうの {勉強|べんきょう}')}</h2>
+    ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true, true)).join('')}</div>` : ''}
+    ${hi ? Hiwari.home(mission) + (rec.length ? `<p class="subhead">${R('テスト')}</p><div class="units rec-sub">${rec.map(r => unitBtn(r.unit, r.why, false, false, true)).join('')}</div>` : '') : `<h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{勉強|べんきょう}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {勉強|べんきょう}')}</p>
-    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{勉強|べんきょう}' ? '' : r.why, false, false, true)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}
+    <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{勉強|べんきょう}' ? '' : r.why, false, false, true)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}`}
     </div><aside class="hside">
     <h2>${R('すすみぐあい')}</h2>
-    ${todayDots()}
+    ${hi ? Hiwari.side() : todayDots()}
     ${weekKid(me.id)}
-    ${paceKid(me.id)}
-    ${hw.length ? '' : `<p class="note hwnone">${R('{先生|せんせい}からの {宿題|しゅくだい}は、いまは ないよ。')}</p>`}
+    ${hi ? '' : paceKid(me.id)}
+    ${hw.length ? '' : `<p class="note hwnone">${R('{宿題|しゅくだい}は ないよ。')}</p>`}
     ${Shiori.home()}
     </aside></div>
     <h2>${R('{月|つき}ごとの {勉強|べんきょう}')}</h2>
     <p class="note">${R('{合格|ごうかく}すると、つぎの {勉強|べんきょう}が ひらくよ。')}</p>
     ${roadMonth(hist, unitBtn)}
     ${finBox(hist, unitBtn)}
-    ${kinderNow(hist) ? '' : `<details class="kdetail"><summary>${R('くわしく {見|み}る（{学年|がくねん}の {仕上|しあ}げ）')}</summary>
-      <p class="note">${R('{国語|こくご}と {算数|さんすう}は、その {学年|がくねん}までの {勉強|べんきょう}が ぜんぶ {合格|ごうかく}に なると「{仕上|しあ}げ」の テストが ひらくよ。{仕上|しあ}げに {合格|ごうかく}すると、{次|つぎ}の {学年|がくねん}へ すすめるよ。')}</p>
+    ${kinderNow(hist) ? '' : `<details class="kdetail"><summary>${R('{学年|がくねん}の {仕上|しあ}げ')}</summary>
+      <p class="note">${R('{国語|こくご}と {算数|さんすう}が ぜんぶ {合格|ごうかく}に なると ひらくよ。')}</p>
       ${finBox(hist, unitBtn, true)}</details>`}
     <h2>${R('{教科|きょうか}から えらぶ')}</h2>
     <div class="subjs">${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
-    <h2>${R('すきな ときに できる {学習|がくしゅう}')}</h2>
+    <h2>${R('すきな ときに')}</h2>
     <div class="subjs">${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
-    <p class="xfer">${R('{先生|せんせい}と いっしょに つかう ボタン')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
+    <p class="xfer">${R('{先生|せんせい}と つかう')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
   </main>`;
   const ob = document.querySelector('.mbox.open');   // 月の 箱は、えらんで いる 月（はじめは 今月）が 見える ところまで 横に ずらす
   if (ob) ob.parentNode.scrollLeft = Math.max(0, ob.offsetLeft - ob.parentNode.offsetLeft - 60);
@@ -908,7 +908,7 @@ function roadSubject(s, hist, unitBtn) {
     const later = us.filter(u => unitStep(u, hist) === 'lock'), extras = se.units.filter(u => UNITS[u].extra && unitStep(u, hist) === 'now');
     return `<div class="series road"><h3>${R(se.name)} <small class="prog">${cnt(d.length, us.length - sk.length)}</small></h3>
       <div class="units path">
-        ${sk.length ? `<details class="donebox"><summary>${ICO.back} ${R(`{前|まえ}の {勉強|べんきょう} ${sk.length}（やっても いいよ）`)}</summary><div class="units">${sk.map(u => unitBtn(u)).join('')}</div></details>` : ''}
+        ${sk.length ? `<details class="donebox"><summary>${ICO.back} ${R(`{前|まえ}の {勉強|べんきょう} ${sk.length}`)}</summary><div class="units">${sk.map(u => unitBtn(u)).join('')}</div></details>` : ''}
         ${d.length ? `<details class="donebox"><summary>${ICO.check} ${R('おわった')} ${d.length}</summary><div class="units">${d.map(u => unitBtn(u)).join('')}</div></details>` : ''}
         ${nowU.map(u => unitBtn(u, 'いま')).join('')}${extras.map(u => unitBtn(u)).join('')}
         ${later.slice(0, 2).map(lockBtn).join('')}
@@ -918,24 +918,24 @@ function roadSubject(s, hist, unitBtn) {
   };
   return `<details class="subj s-${s.id}"><summary>${SUBJ_ICO[s.id] || ''}<span class="sn">${nowrapParen(R(s.name))}</span> <small class="prog">${cnt(done, all.length)}</small></summary>
     ${open.filter(se => !old(se)).map(road).join('')}
-    ${open.some(old) ? `<details class="donebox oldser"><summary>${ICO.back} ${R(`{前|まえ}の {学年|がくねん}の まとまり ${open.filter(old).length}（やっても いいよ）`)}</summary>${open.filter(old).map(road).join('')}</details>` : ''}</details>`;
+    ${open.some(old) ? `<details class="donebox oldser"><summary>${ICO.back} ${R(`{前|まえ}の {学年|がくねん}の まとまり ${open.filter(old).length}`)}</summary>${open.filter(old).map(road).join('')}</details>` : ''}</details>`;
 }
 
 // ================= 単元：講義 → 10問 → 答え合わせ → 直す → 結果 =================
 let cur = null;
-function startUnit(id) {
+function startUnit(id, hi) {   // hi：日割りの メニューから（hiwari.js）
   document.body.dataset.subj = UNITS[id].subject;   // 講義・問題の 画面を 教科の 色に（お手本に 寄せる 2026年12月3日）
   const hist = Store.attemptsOf(me.id), st = Rules.unitState(hist, id);
   if (me.role === 'child' && UNITS[id].kind === 'fin' && !me.test && finToday(hist, UNITS[id].grade)) { alert('しあげは 1日 1かい だよ。あした また チャレンジしよう'); return showTop(); }
-  if (me.role === 'child' && !canOpen(id, hist)) { alert('この べんきょうは まだ ひらいていないよ'); return showTop(); }   // 宿題に 出た単元は ひらく
+  if (me.role === 'child' && !hi && !canOpen(id, hist)) { alert('この べんきょうは まだ ひらいていないよ'); return showTop(); }   // 宿題に 出た単元は ひらく
   const last = hist.filter(a => a.unit === id).pop();
   const avoid = new Set(last ? last.questions.map(qKey) : []);
   const prevKey = last && last.questions.length ? qKey(last.questions[last.questions.length - 1]) : null;
   // 漢検の形の まとめテストは 大問の じゅんばんを くずさない（並べかえない・1回だけ 作る）
   const qs = UNITS[id].exam ? UNITS[id].make() : spread(pickAvoid(id, avoid), prevKey);
   // 仕上げは 1日の ルトの回数に 数えない（1日1回だけ。合格したら もう ひらかない）
-  const willPractice = UNITS[id].kind === 'fin' ? false : UNITS[id].subject === 'x4' || st.finished || Rules.rutoCountOn(hist, Store.today()) >= Rules.capFor(holiday());
-  cur = { unit: UNITS[id], st, qs, i: 0, page: 0, practice: willPractice, input: [], checked: UNITS[id].kind === 'fin' || !!UNITS[id].exam };   // 仕上げは 確認の 1問なし
+  const willPractice = UNITS[id].kind === 'fin' ? false : hi ? !hi.re && Hiwari.paidOut() : Hiwari.active() && !Hiwari.special(UNITS[id]) ? true : UNITS[id].subject === 'x4' || st.finished || Rules.rutoCountOn(hist, Store.today()) >= Rules.capFor(holiday());
+  cur = { hi, unit: UNITS[id], st, qs, i: 0, page: 0, practice: willPractice, input: [], checked: UNITS[id].kind === 'fin' || !!UNITS[id].exam };   // 仕上げは 確認の 1問なし
   cur.lec = lecturePages(UNITS[id], qs);
   showLecture(st.tries === 0 || st.retake);
 }
@@ -949,7 +949,7 @@ const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '')
 function qHow(q) {
   if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
   if (q.pick || autoPick(q)) return 'こたえの ボタンを おそう';
-  return (q.latin ? 'アルファベットで {打|う}って' : 'こたえを いれて') + '、「こたえる」を おそう' + (!isTouch() && padOn() ? '（Enterでも いいよ）' : '')   /* v=676：ボタンに「（Enter）」が 出て いる ときは、案内では くり返さない */   /* 点検 第108回：画面の ボタンでも わかる ように */;
+  return (q.latin ? 'アルファベットで {打|う}って' : 'こたえを いれて') + '、「こたえる」を おそう'   /* v=676：ボタンに「（Enter）」が 出て いる ときは、案内では くり返さない */   /* 点検 第108回：画面の ボタンでも わかる ように */;
 }
 function lecturePages(u, qs) {
   const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
@@ -1054,7 +1054,7 @@ function spread(qs, prevKey) {
 
 function unitHeader() {
   return `<header><span>${R(cur.unit.name)}</span>
-    <span>${cur.unit.subject === 'x4' ? R('<b class="practice">ルトなしの {勉強|べんきょう}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}<span class="nw">（ルトなし）</span></b>') : cur.st.retake ? R('{再受講|さいじゅこう}') : ''}</span>
+    <span>${cur.unit.subject === 'x4' ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.st.retake ? R('もう{一度|いちど}') : ''}</span>
     ${Shiori.unitBtn(cur.unit)}<button onclick="showTop()">${R('やめる')}</button></header>`;
 }
 
@@ -1116,7 +1116,7 @@ function showPhones(next) {
     <div class="pc short"><div>
       <div style="font-size:3.2em;line-height:1.2;color:var(--main)">${ICO.phones}</div>
       <b>${R('ヘッドホンを つけよう')}</b>
-      <p style="font-size:.7em;line-height:1.9;margin:10px auto;max-width:34em;text-align:left">${R('この {勉強|べんきょう}は {音|おと}が {出|で}る {問題|もんだい}だよ。<br>ヘッドホンを つけると、{音|おと}が よく {聞|き}こえて、まわりの {人|ひと}の じゃまにも ならないよ。<br>つけたら「{音|おと}を ためす」を おして、{聞|き}こえるか たしかめよう。{大|おお}きすぎる ときは、{音|おと}を {小|ちい}さく してね。')}</p>
+      <p style="font-size:.7em;line-height:1.9;margin:10px auto;max-width:34em;text-align:left">${R('この {勉強|べんきょう}は {音|おと}が {出|で}る {問題|もんだい}だよ。<br>つけたら「{音|おと}を ためす」を おしてね。{大|おお}きすぎる ときは、{音|おと}を {小|ちい}さく してね。')}</p>
       <p style="font-size:.7em"><button class="big" onclick="window.Snd&&Snd.play([[523,.5],[659,.5],[784,1]],96,false,true)">▶ ${R('{音|おと}を ためす')}</button>
       <button class="big primary" onclick="cur.phonesOk=true;cur.afterPhones()">${R('つけた！ はじめる')}</button></p>
     </div></div></div></main>`;
@@ -1299,7 +1299,7 @@ const kakiDone = a => { const k = String(a.key || ''), i = k.lastIndexOf('#');
 function grade() {
   document.onkeydown = null;
   const hist = Store.attemptsOf(me.id);
-  let r = Rules.judge({ history: hist, unit: cur.unit, qs: cur.answers, day: Store.today(), holiday: holiday() });
+  let r = Hiwari.judge({ history: hist, unit: cur.unit, qs: cur.answers, day: Store.today(), holiday: holiday() }, cur.hi);
   r = Object.assign(r, { at: new Date().toISOString(), questions: cur.answers });
   cur.result = Store.addAttempt(me.id, r);
   // ボタンで えらんだ 問題は、ばんごうでは なく えらんだ もの（「laugh at 〜」など）を 出す（2026年11月17日）
@@ -1337,27 +1337,28 @@ function nextUnitOf(id) {
   return [...us.slice(i + 1), ...us.slice(0, i)].find(u => unitStep(u, hist) === 'now') || null;
 }
 function showResult() {
-  const r = cur.result, nx = r.passed ? nextUnitOf(r.unit) : null;
+  const r = cur.result, hi = r.hi ? Hiwari.after(r) : null, nx = !hi && r.passed ? nextUnitOf(r.unit) : null;
   const total = r.ruto + r.bonus;
   let line;
-  if (r.kind === 'practice') line = R(cur.unit.subject === 'x4' ? 'この {勉強|べんきょう}は ルトなしだよ' : '{練習|れんしゅう}の{回|かい}なので ルトは ありません');
-  else if (r.invalid) line = R('この{回|かい}の ルトは 0です');               // 理由（早押しなど）は子どもの画面に出さない
-  else line = R(`<b class="big">${total}</b> ルト もらえたよ`) + (r.bonus ? R('（{点数|てんすう}アップ ＋1をふくむ）') : '');
+  if (hi) line = hi.line;
+  else if (r.kind === 'practice') line = R(cur.unit.subject === 'x4' ? '{練習|れんしゅう}は ルトなし' : '{練習|れんしゅう}は ルトなし');
+  else if (r.invalid) line = R('ルトは 0です');               // 理由（早押しなど）は子どもの画面に出さない
+  else line = R(`<b class="big">${total}</b> ルト もらえたよ`) + (r.bonus ? `<br><small>${R('{点数|てんすう}アップ ＋1')}</small>` : '');
   // UI 段階4（2026年12月3日）：結果を 1まいの カードに まとめ、画面の まん中へ。まんてん・合格は 紙ふぶきと ひとこと。「つぎの 単元へ」を 主役に
   const kind = r.perfect ? 'perfect' : r.passed ? 'pass' : 'fail';
-  const praise = { perfect: 'ぜんぶ {正解|せいかい}！ よく がんばったね', pass: nx ? 'この ちょうしで つぎへ すすもう' : 'よく がんばったね', fail: 'まちがえた ところを たしかめて、もう{一度|いちど}' }[kind];
+  const praise = { perfect: 'ぜんぶ {正解|せいかい}！ よく がんばったね', pass: nx || (hi && hi.btn) ? 'この ちょうしで つぎへ すすもう' : 'よく がんばったね', fail: 'まちがえた ところを たしかめて、もう{一度|いちど}' }[kind];
   const conf = kind === 'fail' ? '' : `<div class="confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.12}s;--c:${['var(--main)', 'var(--accent)', 'var(--info)'][i % 3]}"></i>`).join('')}</div>`;
   app().innerHTML = unitHeader() + `<main class="center result">
     <div class="rcard ${kind}">${conf}
       ${kind === 'fail' ? '' : `<div class="rbadge">${kind === 'perfect' ? ICO.star : ICO.check}</div>`}
       <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : (r.total === cur.qs.length ? [`${r.total}{問|もん}の うち、`, `${r.score}{問|もん} せいかい`] : [`${r.total}{点|てん}の うち、`, `${r.score}{点|てん}`]).map(x => `<span class="sen">${R(x)}</span>`).join('')}</h2>
       ${kind === 'fail' ? '' : `<div class="rscore"><b>${r.score}</b> / ${r.total}</div>`}
-      <p class="rpraise">${R(praise)}</p>
-      <p class="rruto">${line}</p>
+      <p class="rpraise">${R(hi && kind === 'fail' ? 'あとで もう{一度|いちど} やろう' : praise)}</p>
+      ${line ? `<p class="rruto">${line}</p>` : ''}${hi && hi.end ? `<p class="hidoneall">${R('きょうの 3{回|かい} おわり！')}</p>` : ''}
       ${!r.passed && cur.unit.kind === 'fin' ? `<p>${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>` : ''}
     </div>
     <div class="ract">
-    ${!r.passed && cur.unit.kind !== 'fin' ? `<button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
+    ${hi ? hi.btn : ''}${!hi && !r.passed && cur.unit.kind !== 'fin' ? `<button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
     ${nx ? `<button class="primary big rnext" onclick="startUnit('${nx}')">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx].name)}</small></button>` : ''}
     <button onclick="showTop()">${R('ホームへ')}</button></div></main>`;
 }
@@ -1590,14 +1591,14 @@ function showTeacher(tab) {
   if (tTab === 'today') {
     const here = kids.filter(c => Store.get().attendance[c.id].includes(today));
     const hw = hwState(today);
-    body = todaySummary(kids, today) + kankenBlock(kids, today) + `<table class="list"><tr><th>子ども</th><th>学年</th><th>宿題OK</th><th>今日のルトの回</th><th>練習</th><th>今日入ったルト</th></tr>
-      ${here.map(c => { const h = Store.attemptsOf(c.id).filter(a => a.day === today); return `<tr><td>${esc(c.name)}</td><td>${c.grade}年</td>
+    body = Hiwari.alertBlock(kids) + todaySummary(kids, today) + kankenBlock(kids, today) + `<table class="list"><tr><th>子ども</th><th>学年</th><th>日割り</th><th>宿題OK</th><th>今日のメニュー</th><th>練習</th><th>今日入ったルト</th></tr>
+      ${here.map(c => { const h = Store.attemptsOf(c.id).filter(a => a.day === today); return `<tr><td>${esc(c.name)}</td><td>${c.grade}年</td><td>${Hiwari.nowText(c.id)}</td>
         <td><label class="hw"><input type="checkbox" ${hwOn(c.id, today) ? 'checked' : ''} onchange="hwToggle('${c.id}', this.checked)"> ${hwOn(c.id, today) ? 'OK' : 'まだ'}</label></td>
-        <td>${h.filter(a => a.kind === 'ruto').length} / ${cap}</td><td>${h.filter(a => a.kind === 'practice').length}</td><td>${issuedToday(today, c.id).total}</td></tr>`; }).join('')}</table>
+        <td>${Hiwari.active(c) ? Hiwari.todayText(c.id) : `${h.filter(a => a.kind === 'ruto').length} / ${cap}`}</td><td>${h.filter(a => a.kind === 'practice').length}</td><td>${issuedToday(today, c.id).total}</td></tr>`; }).join('')}</table>
       ${hw.done ? `<p class="note">宿題チェックは確定ずみ（OKの子に1ルト）。あとから来た子やまちがいは、チェックを変えるとすぐ反映されます（1ルトを入れる／取り消す）。</p>`
         : `<p><button class="primary" onclick="hwConfirm()">宿題チェックを確定する（OKの子に1ルト）</button> <span class="note">最初は全員OK。宿題ができていない子だけチェックを外してから押す。1日1回。</span></p>`}
       <p class="note">「今日は0回」の子に色や注意はつけない。順位は出さない。「いまといている子」は本番でサーバーから出す（試作品では出していない）。</p>
-      <label class="inline"><input type="checkbox" id="hol" ${holiday() ? 'checked' : ''}> 今日は学校の長い休みの日（ルトは1日4回まで）</label>`;
+      <label class="inline"><input type="checkbox" id="hol" ${holiday() ? 'checked' : ''}> 今日は学校の長い休みの日（1日2セット）</label>`;
   } else if (tTab === 'warn') {
     const since = Store.dayOf(new Date(Date.now() - 14 * 864e5));
     const rows = [];
@@ -1633,7 +1634,7 @@ function showTeacher(tab) {
     <nav>${tabs.map(([k, n]) => `<button class="${k === tTab ? 'on' : ''}" onclick="showTeacher('${k}')">${n}</button>`).join('')}</nav><main class="wide">${body}</main>`;
   if (tTab === 'ml') { mlTeacherBind(); bindCharts(); }
   if ($('#hol')) $('#hol').onchange = e => { Store.get().settings.holiday = e.target.checked; Store.save(); };
-  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = hwAdminHTML($('#kid').value) + roadAdminHTML($('#kid').value) + reportHTML($('#kid').value, null); bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
+  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = Hiwari.adminHTML($('#kid').value) + hwAdminHTML($('#kid').value) + roadAdminHTML($('#kid').value) + reportHTML($('#kid').value, null); bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
 }
 const pct = (ok, n) => n ? `${Math.round(ok / n * 100)}%（${n}問中${ok}問）` : '0問';
 

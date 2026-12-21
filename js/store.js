@@ -189,7 +189,7 @@ const Store = (() => {
     S.users = S.users.filter(u => !gone.includes(u.id) && !(u.role === 'parent' && !u.kids.length));
     S.attempts = S.attempts.filter(a => !gone.includes(a.child)); S.ledger = S.ledger.filter(l => !gone.includes(l.child));
     for (const k of ['typing', 'html']) if (S[k]) S[k] = S[k].filter(r => !gone.includes(r.child));   // タイピングの 記録・HTMLの 作品も 消す
-    gone.forEach(id => { delete S.attendance[id]; if (S.road) delete S.road[id]; if (S.marks) delete S.marks[id]; });
+    gone.forEach(id => { delete S.attendance[id]; if (S.road) delete S.road[id]; if (S.marks) delete S.marks[id]; if (S.hiwari) delete S.hiwari[id]; });
     const ml = S.ml; if (ml) {
       gone.forEach(id => { if (ml.hold) delete ml.hold[id]; if (ml.snap) delete ml.snap[id]; });
       ['orders', 'time', 'ex'].forEach(k => { if (ml[k]) ml[k] = ml[k].filter(x => !gone.includes(x.child)); });
