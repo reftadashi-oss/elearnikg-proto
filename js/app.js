@@ -73,7 +73,6 @@ function showLogin(msg = '') {
   app().innerHTML = `
   <div class="loginwrap"><div class="card login">
     <h1 class="logo"><b>ROOT</b><span>Eラーニング</span></h1>
-    <p class="lead">${R('{勉強|べんきょう}を はじめよう')}</p>
     <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
     <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false" aria-label="パスワードを 見せる" title="パスワードを 見せる">${ICO.eye}</button></span><small class="ferr" id="pe"></small></label>
     <button id="go" class="primary">ログイン</button>
@@ -1109,7 +1108,7 @@ function showCheck() {
 
 // 音が出る問題（音楽の「聞く」・リズムを打つ）の前に、ヘッドホンを つける ページを 出す（1回の 単元で 1回だけ）
 // q.tap は 地図の問題（答えの箱を かくす ため）にも ついているので、リズム（tap.p が ある）だけを 音の問題と する
-const hasSound = () => cur.qs.some(q => q.sound || (q.tap && q.tap.p));
+const hasSound = () => cur.qs.some(q => q.sound || (q.tap && q.tap.p) || /class="say"/.test(q.text || ''));
 function showPhones(next) {
   cur.afterPhones = next;
   app().innerHTML = unitHeader() + `<main class="lecture"><div class="page"><div class="ptop"><span class="lh how">${R('{始|はじ}める {前|まえ}に')}</span></div>

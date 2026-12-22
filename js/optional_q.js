@@ -5,7 +5,7 @@
   const pk = a => a[Math.floor(Math.random() * a.length)];
   const ch = (key, stem, opts, steps) => { const o = sh(opts.slice()); const q = { key: 'op:' + key, text: `${stem}<br><span class="ch">${o.map((x, i) => `<b>${i + 1}</b> ${x}`).join('　')}</span>`, boxes: [''], answer: [o.indexOf(opts[0]) + 1] }; if (steps) q.steps = steps; return q; };
   const tb = (head, rows) => `<table class="list" style="margin:4px auto"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
-  const say = (t, label = '🔊 きく') => `<button type="button" class="say" style="font-size:1.1em;padding:4px 14px;margin:4px" onclick="try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(this.dataset.t);u.lang='en-US';u.rate=0.8;speechSynthesis.speak(u)}catch(e){}" data-t="${t}">${label}</button>`;
+  const say = (t, label = '🔊 きく') => `<button type="button" class="say" style="font-size:1.1em;padding:4px 14px;margin:4px" onclick="Snd.say(this)" data-t="${t}">${label}</button>`;
   const MAT = [['{鉄|てつ}くぎ', '○', 1], ['アルミニウムはく', '○', 1], ['10{円|えん}{玉|だま}（{銅|どう}）', '○', 1], ['ゼムクリップ（{鉄|てつ}）', '○', 1], ['{紙|かみ}', '×', 0], ['ガラス', '×', 0], ['プラスチック', '×', 0], ['{木|き}の わりばし', '×', 0], ['わゴム', '×', 0]];
   const O = {
     'r3-1': () => { const m = sh(MAT.filter(x => x[2])).slice(0, 2).concat(sh(MAT.filter(x => !x[2])).slice(0, 2)); return ch('r31', `{豆電球|まめでんきゅう}の {回路|かいろ}に はさんで しらべた {記|き}ろく<br>${tb(['{物|もの}', '{豆電球|まめでんきゅう}'], sh(m).map(x => [x[0], x[1]]))}{豆電球|まめでんきゅう}が ついた {物|もの}に {共通|きょうつう}する ことは？`, ['{金|きん}ぞくで できて いる', '{色|いろ}が ついて いる', '{水|みず}に うく']); },
@@ -73,6 +73,6 @@
   Object.entries(O).forEach(([u, g]) => {
     const U = UNITS[u]; if (!U || typeof U.make !== 'function') return;
     const mk = U.make;
-    U.make = (...a) => { const r = mk(...a); if (!Array.isArray(r) || !r.length || Math.random() < 0.4) return r; let q; try { q = g(); } catch (e) { return r; } const i = Math.floor(Math.random() * r.length); r[i] = q; return r; };
+    U.make = (...a) => { const r = mk(...a); if (!Array.isArray(r) || !r.length || Math.random() < 0.4) return r; let q; try { q = g(); } catch (e) { return r; } if (/class="say"/.test(q.text) && !Snd.enVoice()) return r;   /* 英語の 声が ない 機械では、聞きとりを 出さない（答えられない） */ const i = Math.floor(Math.random() * r.length); r[i] = q; return r; };
   });
 })();
