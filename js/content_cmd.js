@@ -107,6 +107,9 @@
     // 本物の Windows と 同じ：type・dir では 「/」は オプションの しるし。フォルダの 区切りは 「\\」（2026年12月20日 本物の cmd で 確かめた）
     const slash = a.find(x => !/^"/.test(x) && /^[^/]+\//.test(x));
     if (slash && /^(type|more)$/.test(cmd)) { err('コマンドの構文が誤っています。（Windowsの 区切りは / では なく \\。￥ の キーで 打とう）'); return out; }
+    // 引用符つきの type と、findstr・find も、本物は 「/」の 道を 開けない。cd と dir "…" は 開ける（2026年12月22日 本物の cmd で 確かめた）
+    const q = a.find((x, i) => /^"?[^\/"]+\/[^"]+"?$/.test(x) && (i > 0 || !/^find/.test(cmd)));
+    if (q && /^(type|more|findstr|find)$/.test(cmd) && !(slash && /^(type|more)$/.test(cmd))) { const f = q.replace(/"/g, ''); err(`${cmd === 'findstr' ? `FINDSTR: ${f.split('/').pop()} を 開けません` : '指定されたファイルが見つかりません。'}（Windowsの 区切りは / では なく \\。￥ の キーで 打とう）`); return out; }
     if (slash && cmd === 'dir') { err(`無効なスイッチです - "${slash.split('/')[1]}"（Windowsの 区切りは / では なく \\。￥ の キーで 打とう）`); return out; }
     switch (cmd) {
       case 'help': case '/?': HELP.forEach(say); break;

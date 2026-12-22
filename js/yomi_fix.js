@@ -6,7 +6,12 @@
   const deep = x => typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map(deep) : x;
   Object.values(UNITS).forEach(U => {
     if (!U) return;
-    if (Array.isArray(U.lecture)) U.lecture = deep(U.lecture);
+    // 講義は、はじめて 使う ときに 作る。ここで 全部 読むと、全単元の 講義を 作って しまい、開くのに 約15秒 かかって いた（2026年12月22日・v=693）
+    const d = Object.getOwnPropertyDescriptor(U, 'lecture');
+    if (d && d.get) {
+      let made = false, out; const put = v => Object.defineProperty(U, 'lecture', { value: v, writable: true, configurable: true, enumerable: true });
+      Object.defineProperty(U, 'lecture', { configurable: true, enumerable: true, set: put, get() { if (!made) { const v = d.get.call(U); out = Array.isArray(v) ? deep(v) : v; made = true; } return out; } });
+    } else if (Array.isArray(U.lecture)) U.lecture = deep(U.lecture);
     if (typeof U.make !== 'function') return;
     const mk = U.make;
     U.make = (...a) => {

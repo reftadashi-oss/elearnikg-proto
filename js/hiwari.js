@@ -138,8 +138,9 @@ const Hiwari = (() => {
     sweep(me.id);
     const s = state(me.id), nx = next(s), fin = !r.hi.re && !r.hi.late && !!mates(s, r), up = r.ruto > 1;
     const line = r.hi.re && !r.ruto ? '' : r.kind === 'practice' ? R('ルトなしで {進|すす}んだよ') : r.invalid ? R('ルトは 0です') : R(`<b class="big">${r.ruto}</b> ルト もらえたよ`) + (up ? `<br><small>${R(r.notes.some(x => /まんてん/.test(x)) ? '3{回|かい}とも まんてん' : '3{回|かい}とも {合格|ごうかく}')}</small>` : '');
-    list = nx ? [nx] : [];
-    return { line, end: fin, btn: nx ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx.unit].name)}</small></button>` : '' };
+    const re = nx ? null : retry(s);   // 3回 おわって、やり直しが ある ときは、結果の 画面から すぐ できる（2026-12-22）
+    list = nx ? [nx] : re ? [re] : [];
+    return { line, end: fin, btn: nx ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx.unit].name)}</small></button>` : re ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('やりなおし')}<br><small>${R(UNITS[re.unit].name)}</small></button>` : '' };
   };
   const has = u => active() && (list.some(r => r.unit === u) || rows(state(me.id)).some(r => r.unit === u));
 

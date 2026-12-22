@@ -88,7 +88,7 @@
     root.querySelectorAll('table:not(.azt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth), cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('svg,img,input,button,table'));
       const set = (c, v) => c.style.setProperty('overflow-wrap', v), over = () => tb.offsetWidth > w + 1;
       cs.forEach(c => set(c, 'break-word')); if (!over()) return;
-      if (cs.some(c => /[A-Za-z]{6}/.test(c.textContent))) { const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize; for (const k of [.92, .85, .78, .7, .64]) { if (z * k < 11) break; tb.style.fontSize = z * k + 'px'; if (!over()) return; } tb.style.fontSize = z0; }   // 英単語の 表は 字を 少し 小さく
+      if (tb.matches('.memo') || cs.some(c => /[A-Za-z]{6}/.test(c.textContent))) { const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize; for (const k of [.95, .92, .88, .85, .78, .7, .64]) { if (z * k < (tb.matches('.memo') ? 12 : 11)) break; tb.style.fontSize = z * k + 'px'; if (!over()) return; } tb.style.fontSize = z0; }   // 英単語の 表は 字を 少し 小さく
       cs.forEach(c => set(c, 'anywhere')); cs.reverse().forEach(c => { set(c, 'break-word'); if (over()) set(c, 'anywhere'); }); });
   }
   function cells0(root) {
