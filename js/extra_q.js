@@ -379,10 +379,12 @@
         if (!kan) return; if (!m.has(kan)) m.set(kan, new Map()); const mm = m.get(kan); if (!mm.has(yomi)) mm.set(yomi, ex(sent));
       }); } catch (e) { }
       if (m.size < 3) return (made = base);
-      const list = [...m].map(([kan, mm]) => `<td><b style="font-size:1.4em"><i class="nf">${kan}</i></b></td><td style="text-align:left">${[...mm].map(([yo, s]) => `<b>${yo}</b>（${s}）`).join('<br>')}</td>`);
+      // 漢字｜読み｜れい の 3つに 分ける（2026-12-22 ユーザー「うすい 縦線で 区切った 方が 見やすい」）。読みが 2つ 以上の 字は 漢字の マスを つなげる
+      const long = [...m.keys()].some(k => k.length > 2);   // 四字熟語：読みは 漢字の 下に（3つに 分けると スマホで 読みが こまぎれに なる）
+      const list = long ? [...m].map(([kan, mm]) => `<tr class="kt"><td class="kk"><i class="nf">${kan}</i>${[...mm.keys()].map(y => `<b>${y}</b>`).join('')}</td><td class="ke">${[...mm.values()].join('<br>')}</td></tr>`) : [...m].map(([kan, mm]) => [...mm].map(([yo, s], i) => `<tr${i ? '' : ' class="kt"'}>${i ? '' : `<td class="kk" rowspan="${mm.size}"><i class="nf">${kan}</i></td>`}<td class="ky"><b>${yo}</b></td><td class="ke">${s}</td></tr>`).join(''));
       const pages = [], N = 6;
       for (let i = 0; i < list.length; i += N) {
-        pages.push(`<b>この {勉強|べんきょう}に {出|で}る {字|じ}</b>（${i / N + 1}/${Math.ceil(list.length / N)}）<br>{字|じ}・{読|よ}み（れい）。{同|おな}じ {字|じ}でも、ことばで {読|よ}みが かわるよ。<table class="list" style="margin:4px auto">${list.slice(i, i + N).map(x => `<tr>${x}</tr>`).join('')}</table>`);
+        pages.push(`<b>この {勉強|べんきょう}に {出|で}る {字|じ}</b>（${i / N + 1}/${Math.ceil(list.length / N)}）${long ? '<br>' : '<br>{同|おな}じ {字|じ}でも、ことばで {読|よ}みが かわるよ。'}<table class="kyt${long ? ' long' : ''}"><tr><th>{漢字|かんじ}${long ? 'と {読|よ}み</th>' : '</th><th>{読|よ}み</th>'}<th>れい</th></tr>${list.slice(i, i + N).join('')}</table>`);
       }
       return (made = [base[0], ...pages, ...base.slice(1)]);
     } });
@@ -432,7 +434,7 @@
     const n = NAME[r] || ''; if (!HEN.has(r) || !/へん$/.test(n)) return n; const b = n.replace(/へん$/, '') || n;
     return k === r ? b : `${b}・${n}`; };
   const fixLec = l => l.map(x => typeof x !== 'string' ? x : x
-    .replace('つくり（{右|みぎ}）：[[頭]]', 'つくり（{右|みぎ}）：{頭|あたま}').replace('あし（{下|した}）：[[思]]', 'あし（{下|した}）：{思|おも}う').replace('たれ（{上|うえ}から {左|ひだり}）：[[広]]', 'たれ（{上|うえ}から {左|ひだり}）：{広|ひろ}い')
+    .replace('つくり（{右|みぎ}）：[[頭]]', 'つくり（{右|みぎ}）：{頭|あたま}').replace('あし（{下|した}）：[[思]]', 'あし（{下|した}）：{思|おも}う').replace('たれ（{上|うえ}から {左|ひだり}）：[[広]]', 'たれ（{上|うえ}から {左|ひだり}）：{広|ひろ}い')
     .replace('にょう（{左|ひだり}から {下|した}）：[[近]]', 'にょう（{左|ひだり}から {下|した}）：{近|ちか}い').replace('かまえ（かこむ）：[[国]]', 'かまえ（かこむ）：{国|くに}')
     .replace('<i class="nf">氵（水）　扌（手）　忄（心）　艹　辶</i>', '<i class="nf">氵</i> さんずい（{水|みず}）　<i class="nf">扌</i> てへん（{手|て}）　<i class="nf">忄</i> りっしんべん（{心|こころ}）<br><i class="nf">艹</i> くさかんむり（{草|くさ}）　<i class="nf">辶</i> しんにょう（{道|みち}）%RADNOTE%')
     .replace('⑤{外|そと} → {中|なか}（[[国]]：', '⑤{外|そと} → {中|なか}（{国|くに}：')

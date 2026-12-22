@@ -579,7 +579,7 @@
   const TAP_BPM = 80, TAP_TOL = 0.18;
   const onsets = p => { const o = []; let b = 0; [...p].forEach(k => { if (k === 'q') { o.push(b); b += 1; } else if (k === 'e') { o.push(b, b + 0.5); b += 1; } else if (k === 'h') { o.push(b); b += 2; } else b += 1; }); return o; };
   // 英語の 読み上げ（2026-12-22）：音楽と 同じく、ヘッドホンの ページを 通ってから だけ 鳴らす。声は この 機械の 中の 声だけ（オンラインの 声は 文が 外に 送られるので 使わない）
-  const enVoice = Snd.enVoice = () => { try { return speechSynthesis.getVoices().find(v => v.localService && /^en/i.test(v.lang)) || null; } catch (e) { return null; } };
+  const enVoice = Snd.enVoice = () => { try { const vs = speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang)); return vs.find(v => /^en[-_]US/i.test(v.lang)) || vs[0] || null; } catch (e) { return null; } };
   enVoice();   // 声の 一覧は あとから 入るので、先に 1回 よんで おく
   Snd.say = b => {
     const c = typeof cur !== 'undefined' ? cur : null;

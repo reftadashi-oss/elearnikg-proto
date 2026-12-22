@@ -953,6 +953,8 @@ function qHow(q) {
 function lecturePages(u, qs) {
   const L = (u.lecture || []).map(cutHow).filter(h => memoPlain(h) || /<(svg|table|img)/i.test(h));
   if (!L.length) L.push(...(u.lecture || []));
+  // 話しかける 講義（lecture_talk.js）：さいごの「問題に いきましょう」の あとには なにも 足さない。もとの ページを のこした 勉強だけ、例題を しめの 前に 入れる
+  if (/class="talk tend"/.test(L[L.length - 1])) { if (/data-ex="1"/.test(L[L.length - 1])) { let e = ''; try { e = exampleHTML(u, qs); } catch (x) { console.warn('例題を作れなかった', u.id, x); } if (e) L.splice(L.length - 1, 0, e); } return L; }
   let ex = '';
   try { ex = exampleHTML(u, qs); } catch (e) { console.warn('例題を作れなかった', u.id, e); }
   let memo = [];

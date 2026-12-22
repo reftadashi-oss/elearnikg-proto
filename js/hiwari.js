@@ -127,11 +127,10 @@ const Hiwari = (() => {
     return h;
   }
   const more = () => { sessionStorage.setItem('hiMore', `${me.id}|${Store.today()}|${state(me.id).setsToday}`); showTop(); };
-  // 右の「すすみぐあい」：きょうの 3回と、学年の セット
+  // 右の「すすみぐあい」：学年の セット（きょうの 3回は 左に 見えるので 出さない。2026-12-22 ユーザー）
   function side() {
-    const s = state(me.id), rs = resting(s) ? [] : rows(s), d = rs.filter(r => r.a).length, tot = setsOf(s.g).length, n = s.wait || s.end ? tot : s.n;
-    return `<div class="dots">${rs.length ? R(`3{回|かい}の うち、${d}{回|かい} おわり`) : R('きょうの {分|ぶん}は おしまい')} <span class="dm">${rs.length ? '●'.repeat(d) + '○'.repeat(rs.length - d) : '●●●'}</span></div>
-      <div class="pacebig">${ICO.cal}<span>${R(s.g <= 6 ? `${s.g}{年|ねん}の セット` : `{中|ちゅう}${s.g - 6}の セット`)}</span><b>${R(`${tot}セットの うち、${n}セット おわり`)}</b></div>${kidBar(n, tot)}`;
+    const s = state(me.id), tot = setsOf(s.g).length, n = s.wait || s.end ? tot : s.n;
+    return `<div class="pacebig">${ICO.cal}<span>${R(s.g <= 6 ? `${s.g}{年|ねん}の セット` : `{中|ちゅう}${s.g - 6}の セット`)}</span><b>${R(`${tot}セットの うち、${n}セット おわり`)}</b></div>${kidBar(n, tot)}`;
   }
   // 結果の 画面：ルトの 1行と、つぎの ボタン
   const after = r => {

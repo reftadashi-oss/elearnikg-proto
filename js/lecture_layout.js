@@ -92,7 +92,7 @@
       cs.forEach(c => set(c, 'anywhere')); cs.reverse().forEach(c => { set(c, 'break-word'); if (over()) set(c, 'anywhere'); }); });
   }
   function cells0(root) {
-    root.querySelectorAll('table:not(.azt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
+    root.querySelectorAll('table:not(.azt):not(.kyt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
       const len = c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return k.textContent.replace(/[\s\u2060\u200b]+/g, '').length; };
       const cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('br,div,svg,img,input,button,table')).map(c => [c, len(c)]).filter(x => x[1] > 1 && x[1] <= 6);
       const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize, set = (k, s) => { cs.forEach(([c, l]) => { if (l <= k) c.style.setProperty('white-space', 'nowrap', 'important'); else c.style.removeProperty('white-space'); }); tb.style.fontSize = s === 1 ? z0 : z * s + 'px'; return tb.offsetWidth <= w + 1; };
@@ -148,6 +148,52 @@
           if (!more) { rest.remove(); break; } const nx = document.createElement('span'); nx.className = 'ln'; cur.after(nx); cur = nx; nx.append(rest); t = rest; go = true; break; } } } }); });
     [...box.querySelectorAll(':scope > .ln')].forEach(ln => { if (!ln.textContent.trim()) return ln.remove(); const p = ln.previousElementSibling; if (p && p.classList.contains('ln') && mid(plainOf(p))) ln.classList.add('cont'); });
   }
+  // ならびの 改行（2026-12-22 ユーザー「改行と 行間 変えてね・読みにくい」）
+  // 全角の 空白で ならべた ことば（I → am　You → are）は、1行に 入らない とき、1つずつの 行に する。とちゅうで 折らない。「A → B」だけの ならびは 矢印を そろえる
+  const cut = (nodes, c) => {   // nodes を 字 c の ところで 分ける（<span class="big"> などの 中でも 分ける）
+    const out = [[]]; nodes.forEach(n => {
+      if (n.nodeType === 3) { n.data.split(c).forEach((t, i) => { if (i) out.push([]); if (t) out[out.length - 1].push(document.createTextNode(t)); }); return; }
+      if (n.nodeType === 1 && /^(SPAN|B)$/.test(n.nodeName) && !/nowrap|inline-block|overline/.test(n.getAttribute('style') || '') && !n.matches('.fr') && [...n.childNodes].some(x => (x.nodeType === 3 && x.data.includes(c)) || (x.nodeType === 1 && /^(SPAN|B)$/.test(x.nodeName) && !x.matches('.fr') && !x.hasAttribute('style') && x.textContent.includes(c)))) {
+        cut([...n.childNodes], c).forEach((g, i) => { if (i) out.push([]); if (g.some(x => x.textContent.trim())) { const k = n.cloneNode(false); k.append(...g); out[out.length - 1].push(k); } }); return; }
+      out[out.length - 1].push(n); });
+    return out; };
+  const txt = g => g.map(x => x.nodeType === 3 ? x.data : plainOf(x)).join('').replace(/[\s\u2060\u200b]+/g, '');
+  function explode(box) {   // <span class="big">A<br>B</span> → 2つに 分ける（lines が 行に できる ように）
+    if (!box) return; [...box.children].forEach(n => { if (!n.matches('span.big, b') || ![...n.children].some(x => x.nodeName === 'BR')) return; const gs = [[]]; [...n.childNodes].forEach(x => x.nodeName === 'BR' ? gs.push([]) : gs[gs.length - 1].push(x));
+      const f = document.createDocumentFragment(); gs.forEach((g, i) => { if (i) f.append(document.createElement('br')); const k = n.cloneNode(false); k.append(...g); if (k.textContent.trim()) f.append(k); }); n.replaceWith(f); });
+  }
+  const turned = el => { const g = document.createRange(), tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('rt,rp,svg') ? 2 : 1 }); let n, p = null; while ((n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { if (/[\s\u2060\u200b]/.test(n.data[k])) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5) return true; p = b; } return false; };
+  function segs(box) {
+    if (!box || /^(OL|UL|TABLE)$/.test(box.nodeName)) return; const L = box.querySelector(':scope > .ln') ? [...box.querySelectorAll(':scope > .ln')] : box.querySelector('div,table,svg,ol,ul') ? [] : [box];
+    const item = (g, cls) => { const s = document.createElement('span'); s.className = cls; s.append(...g); const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n, f = null, l = null; while ((n = tw.nextNode())) if (n.data.trim()) { f = f || n; l = n; } else if (!f) n.data = ''; if (f && cls !== 'prsm') { f.data = f.data.trimStart(); l.data = l.data.trimEnd(); } return s; };
+    let grid = null; L.forEach(ln => { if (ln.querySelector('svg,button,input')) { grid = null; return; }
+      const has = plainOf(ln).length && /\S\u3000+\s*\S/.test(ln.textContent), kids = has ? cut([...ln.childNodes].map(n => n.cloneNode(true)), '\u3000').filter(g => txt(g)) : [[...ln.childNodes].map(n => n.cloneNode(true))].flat(1).length ? [[...ln.childNodes].map(n => n.cloneNode(true))] : [];
+      const ar = kids.map(g => cut(g.map(n => n.cloneNode(true)), '→').filter(x => txt(x))), pair = ar.length && ar.every((x, i) => x.length === 2 && (txt(kids[i]).match(/→/g) || []).length === 1 && !/[。、]/.test(txt(kids[i])) && txt(x[0]).length <= 18 && txt(x[1]).length <= 14);
+      if (!((kids.length > 1 && (pair || turned(ln))) || (pair && grid))) { grid = null; return; }
+      if (pair) { const old = grid; grid = grid || item([], 'prsg'); ar.forEach(([a, b]) => grid.append(item(a, 'prsa'), item([document.createTextNode('→')], 'prsm'), item(b, 'prsb'))); if (old) ln.remove(); else { ln.replaceChildren(grid); ln.classList.add('lst'); } }
+      else { grid = null; ln.replaceChildren(...kids.map(g => item(g, 'lsg'))); ln.classList.add('lst'); } });
+  }
+  // 見本の 文の あとの 訳（I am Ken.（わたしは ケンです。））は、下の 行に 小さく。文の 中の 大きい ことばは、まわりと 同じ くらいの 大きさに
+  function tone(box) {
+    if (!box) return; (box.querySelector(':scope > .ln') ? [...box.querySelectorAll(':scope > .ln')] : box.querySelector('div,table,svg,ol,ul') ? [] : [box]).forEach(ln => { const n = [...ln.childNodes].filter(x => x.textContent.trim()); if (n.length < 2 || ln.matches('.lst')) return;
+      if (n[0].nodeType === 1 && n[0].matches('.big') && /^[A-Za-z][A-Za-z ,.'’!?]+$/.test(n[0].textContent.trim()) && /^（[^（）]+）$/.test(txt(n.slice(1)))) { const s = document.createElement('span'); s.className = 'lstr'; s.append(...n.slice(1)); ln.append(s); return; }
+      const rest = n.filter(x => !(x.nodeType === 1 && x.matches('.big'))); if ((txt(rest).match(/[ぁ-ん]/g) || []).length > 2) ln.querySelectorAll(':scope > .big').forEach(b => { if (!b.querySelector('.fr, [style*="inline-block"]')) b.classList.add('inl'); }); });
+  }
+  // みじかい「 」（ ）の 中（「〜に います」）では 折らない
+  function keep(root) {
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,table') ? 2 : 1 }); let n, cs = [], pr = null; const blk = x => x.parentElement.closest('div,p,li,.ln,.lsg,.prsa,.prsb,.lstr'), flush = () => { const st = []; cs.forEach((x, i) => { if (/[「（]/.test(x.c)) st.push(i); else if (/[」）]/.test(x.c) && st.length) { const a = st.pop(); if (i - a <= 8) for (let k = a; k < i; k++) if (cs[k].c === ' ') cs[k].n.replaceData(cs[k].k, 1, '\u00a0'); } }); cs.forEach((x, i) => { if (x.c === ' ' && i && /[」）]/.test(cs[i - 1].c) && /^[ぁ-ん]{1,2}([ 、。]|$)/.test(cs.slice(i + 1, i + 4).map(y => y.c).join(''))) x.n.replaceData(x.k, 1, '\u00a0'); }); cs = []; };
+    while ((n = tw.nextNode())) { if (pr && blk(pr) !== blk(n)) flush(); for (let k = 0; k < n.data.length; k++) { const c = n.data[k]; cs.push({ c, n, k }); } pr = n; } flush();
+    const t2 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('svg,rt,rp,pre') ? 2 : 1 }), ms = []; while ((n = t2.nextNode())) if (n.data.includes('・')) ms.push(n); ms.forEach(x => { x.data = x.data.replace(/(\S)・/g, '$1\u2060・'); }); const t3 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('svg,rt,rp,pre') ? 2 : 1 }); while ((n = t3.nextNode())) if (/[」）〜][ぁ-ん一-鿿]/.test(n.data)) n.data = n.data.replace(/([」）])(?=[ぁ-ん])|(〜)(?=[ぁ-ん一-鿿])/g, '$&\u2060');   // 行の はじめに「・」を 出さない
+  }
+  // 話しかける 講義の 式：入らない ときは 字を 小さく、それでも だめなら 折る
+  function talkfit(p) { p.querySelectorAll('.talk > :is(.teq, .torg)').forEach(e => { const w = () => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), c = getComputedStyle(e); return r.width > e.parentElement.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1; }; if (!w()) return; const z = parseFloat(getComputedStyle(e).fontSize); for (const s of [.92, .85, .78, .72, .66]) { e.style.fontSize = z * s + 'px'; if (!w()) return; } e.style.whiteSpace = 'normal'; }); }
+  // 題（はじめの 太い 字だけの 行）と、表の 前の 説明を 見わけられる ように する（2026-12-22 ユーザー「どれが タイトルで どれが 本文か わかりにくい」）
+  function heads(pc) {
+    const box = pc.firstElementChild; if (!box) return; const b0 = [...box.childNodes].find(x => x.nodeType !== 3 || x.data.trim()); if (b0 && b0.nodeName === 'B' && b0.nextElementSibling && b0.nextElementSibling.matches('table') && b0.nextSibling === b0.nextElementSibling) { const w = document.createElement('span'); w.className = 'ln'; b0.before(w); w.append(b0); } const L = [...box.children], t = L[0], tb = L.find(x => x.matches('table, .wl')), memo = pc.parentElement.querySelector('.ptop .lh.memo');
+    let k = 0; if (t && t.matches('.ln')) { const n = [...t.childNodes].filter(x => x.nodeType !== 3 || x.data.trim()), last = n[1];
+      if (n[0] && n[0].nodeName === 'B' && (n.length === 1 || (n.length === 2 && last.nodeType === 3 && /^\s*（[^（）]*）\s*$/.test(last.data)))) { t.classList.add('ttl'); k = 1; if (last) { const s = document.createElement('small'); s.textContent = last.data.trim().replace(/^（(\d+\/\d+)）$/, '$1'); last.replaceWith(s); } } }
+    if (tb && (k || memo)) for (const x of L.slice(k, L.indexOf(tb))) { if (!x.matches('.ln')) break; x.classList.add('exp'); }
+  }
   // 問題文：文と 文の 間の <br> を、少し 高さの ある 切れ目に かえる
   function gaps(q) {
     [...q.childNodes].forEach(n => { if (n.nodeName !== 'BR') return; const a = n.previousSibling, b = n.nextSibling, ok = x => x && (x.nodeType === 3 ? x.data.trim() : /^(SPAN|B|I|U|RUBY|EM|STRONG|WBR)$/.test(x.nodeName) && x.className !== 'qgap'); if (!ok(a) || !ok(b)) return;
@@ -173,7 +219,7 @@
   }
   function fit(p) { if (!p.classList.contains('short') || !p.clientWidth || !bad(p)) return; for (const s of [1.38, 1.3, 1.22, 1.15, 1.1]) { p.style.fontSize = s + 'em'; if (!bad(p)) return; } p.style.fontSize = ''; }
   const run = () => { if (!document.body || !document.body.classList.contains('kid')) return;
-    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { lines(p.firstElementChild); sents(p.firstElementChild); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
+    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { const bx = p.firstElementChild, tk = p.querySelector('.talk'); if (!tk) explode(bx); lines(bx); sents(bx); if (!tk) { segs(bx); tone(bx); } keep(p); heads(p); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); if (tk) talkfit(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
     document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); gaps(p); } catch (e) { console.warn('問題の 折り返し', e); } });
     // えらぶ ボタンの 長い ことばも、文節で 折る（「帝国憲｜法」と 切れて いた）
     document.querySelectorAll('.pickb:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { if (!p.querySelector('svg,img,table')) wrap(p); } catch (e) { console.warn('ボタンの 折り返し', e); } }); };
