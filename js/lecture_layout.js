@@ -92,12 +92,13 @@
       cs.forEach(c => set(c, 'anywhere')); cs.reverse().forEach(c => { set(c, 'break-word'); if (over()) set(c, 'anywhere'); }); });
   }
   function cells0(root) {
+    root.querySelectorAll('table.memo td:last-child').forEach(c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); if (k.textContent.replace(/[\s\u2060\u200b]+/g, '').length > 12) c.style.whiteSpace = 'normal'; });   // 長い 答えは PCでも 折り返す（v=697）
     root.querySelectorAll('table:not(.azt):not(.kyt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
       const len = c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return k.textContent.replace(/[\s\u2060\u200b]+/g, '').length; };
       const cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('br,div,svg,img,input,button,table')).map(c => [c, len(c)]).filter(x => x[1] > 1 && x[1] <= 6);
       const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize, set = (k, s) => { cs.forEach(([c, l]) => { if (l <= k) c.style.setProperty('white-space', 'nowrap', 'important'); else c.style.removeProperty('white-space'); }); tb.style.fontSize = s === 1 ? z0 : z * s + 'px'; return tb.offsetWidth <= w + 1; };
       // 7〜9字の ひとつの ことば（ポーツマス条約）も、入る ときは 折らない（自動点検 2026-12-22・v=692）
-      const lg = [...tb.querySelectorAll('td')].filter(c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return /^[一-鿿々ァ-ヶー]{7,9}$/.test(k.textContent.replace(/[\s\u2060\u200b]+/g, '')) && !c.querySelector('br,div,svg,img,input,button,table'); });
+      const lg = [...tb.querySelectorAll('td')].filter(c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return /^(?:[一-鿿々ァ-ヶー]{7,9}|.(?:→.){2,4})$/.test(k.textContent.replace(/[\s\u2060\u200b]+/g, '')) && !c.querySelector('br,div,svg,img,input,button,table'); });
       const more = () => lg.forEach(c => { c.style.setProperty('white-space', 'nowrap', 'important'); if (tb.offsetWidth > w + 1) c.style.removeProperty('white-space'); });
       // 字を 少し 小さく しても（11px まで）入らなければ、みじかい マスから 守る
       const inQ = tb.closest('.q'); for (const s of inQ ? [1, .92, .84, .76, .7, .62, .55, .5] : [1, .92, .84, .76, .7]) if (s === 1 || z * s >= 11) if (set(6, s)) return more(); for (const k of [5, 4, 3, 2, 0]) if (set(k, 1)) return; });
@@ -229,9 +230,22 @@ const NUM = /^[\d□○？.,]{1,6}$/, bigs = kids.map(g => g.findIndex(x => x.no
     end(); return ng || (seen.get(p) || []).some(folded) || p.scrollWidth > p.clientWidth + 2;
   }
   function fit(p) { if (!p.classList.contains('short') || !p.clientWidth || !bad(p)) return; for (const s of [1.38, 1.3, 1.22, 1.15, 1.1]) { p.style.fontSize = s + 'em'; if (!bad(p)) return; } p.style.fontSize = ''; }
+  // 折り返した あとも「→」が 行の おわりに のこって いたら、「→」から つぎの 行に する（点検 2026-12-22・v=697）
+  function arrows(p) {
+    if (!p.textContent.includes('→')) return;
+    for (let z = 0; z < 12; z++) {
+      const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,button') ? 2 : 1 }), g = document.createRange(); let n, last = null, hit = null;
+      while (!hit && (n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { if (/[\s\u2060\u200b]/.test(n.data[k])) continue; g.setStart(n, k); g.setEnd(n, k + 1); const c = g.getClientRects()[0]; if (!c || !c.width) continue; const bl = n.parentElement.closest('td,th,.ln,.lsg,.prsg,div,p');
+        const nw = !last || last.bl !== bl || c.left < last.c.left - 2 && c.bottom > last.c.bottom + 8;
+        if (nw) { if (last && last.bl === bl && last.ch === '→' && !last.head) { hit = last; break; } }
+        last = { ch: n.data[k], n, k, c, bl, head: nw }; }
+      if (!hit) return;
+      const br = document.createElement('br'); if (hit.k === 0) hit.n.before(br); else hit.n.splitText(hit.k).before(br);
+    }
+  }
   const run = () => { if (!document.body || !document.body.classList.contains('kid')) return;
-    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { const bx = p.firstElementChild, tk = p.querySelector('.talk'); if (!tk) explode(bx); lines(bx); sents(bx); if (!tk) { segs(bx); tone(bx); } keep(p); heads(p); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); if (tk) talkfit(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
-    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); gaps(p); } catch (e) { console.warn('問題の 折り返し', e); } });
+    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { const bx = p.firstElementChild, tk = p.querySelector('.talk'); if (!tk) explode(bx); lines(bx); sents(bx); if (!tk) { segs(bx); tone(bx); } keep(p); heads(p); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); if (tk) talkfit(p); arrows(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
+    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); arrows(p); gaps(p); } catch (e) { console.warn('問題の 折り返し', e); } });
     // えらぶ ボタンの 長い ことばも、文節で 折る（「帝国憲｜法」と 切れて いた）
     document.querySelectorAll('.pickb:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { if (!p.querySelector('svg,img,table')) wrap(p); } catch (e) { console.warn('ボタンの 折り返し', e); } }); };
   if (typeof MutationObserver === 'function' && typeof document === 'object') new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
