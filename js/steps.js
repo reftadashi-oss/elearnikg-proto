@@ -486,7 +486,9 @@ const Steps = (() => {
     try { r = build(uid, q); } catch (e) { r = null; }
     if (!r || !r.lines || !r.lines.length || r.val === undefined) return '';
     const v = (Array.isArray(r.val) ? r.val : [r.val]).map(String), A = q.answer.map(String);
-    const ok = same(v, A) || (v.length === 3 && v[0] === '0' && same(v.slice(1), A)) || (A.length === 3 && A[0] === '0' && same(v, A.slice(1)));
+    const ok = same(v, A) || (v.length === 3 && v[0] === '0' && same(v.slice(1), A)) || (A.length === 3 && A[0] === '0' && same(v, A.slice(1)))
+      || (A.length === 1 && v.length === 2 && v[1] === '1' && same(v.slice(0, 1), A))   // 分数の 答えが 整数に なる とき（4/4 ＝ 1）
+      || (A.length === 2 && A[1] === '0' && v.length === 1 && /あまり/.test((q.boxes || [])[1] || '') && same(v, A.slice(0, 1)));   // あまり 0
     if (!ok) return '';
     return `<div class="lbox wk"><b>とちゅうの しき</b>${r.fig ? `<div style="margin:6px 0">${r.fig}</div>` : ''}<ol class="steps">${r.lines.map(l => `<li>${l}</li>`).join('')}</ol></div>`;
   }

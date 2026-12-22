@@ -82,13 +82,25 @@
   // 「＝」の 前で 分けても、まだ 入りきらない 行が あるか（折れて いる 場所が「＝」の 前で ないか）
   function tight(r) { const tw = document.createTreeWalker(r.commonAncestorContainer.parentElement || r.commonAncestorContainer, NodeFilter.SHOW_TEXT), g = document.createRange(); let n, p = null; while ((n = tw.nextNode())) { if (!r.intersectsNode(n)) continue; for (let k = n === r.startContainer ? r.startOffset : 0, e = n === r.endContainer ? r.endOffset : n.data.length; k < e; k++) { const c = n.data[k]; if (/[\s\u2060\u200b]/.test(c)) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5 && !/[＝=]/.test(c)) return true; p = b; } } return false; }
   // 表の みじかい マス（こたえ・1500m）は 折らない。表が はみ出す ときは もどす
-  function cells(root) {
-    root.querySelectorAll('table').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
+  function cells(root) { cells0(root); whole(root); }
+  // 表の マスで、ことばの 途中（elepha｜nt・かんけ｜い）で 折らない。1マスずつ ためして、表が はみ出す マスだけ もどす（2026-12-22・v=692）
+  function whole(root) {
+    root.querySelectorAll('table:not(.azt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth), cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('svg,img,input,button,table'));
+      const set = (c, v) => c.style.setProperty('overflow-wrap', v), over = () => tb.offsetWidth > w + 1;
+      cs.forEach(c => set(c, 'break-word')); if (!over()) return;
+      if (cs.some(c => /[A-Za-z]{6}/.test(c.textContent))) { const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize; for (const k of [.92, .85, .78, .7, .64]) { if (z * k < 11) break; tb.style.fontSize = z * k + 'px'; if (!over()) return; } tb.style.fontSize = z0; }   // 英単語の 表は 字を 少し 小さく
+      cs.forEach(c => set(c, 'anywhere')); cs.reverse().forEach(c => { set(c, 'break-word'); if (over()) set(c, 'anywhere'); }); });
+  }
+  function cells0(root) {
+    root.querySelectorAll('table:not(.azt)').forEach(tb => { const box = tb.parentElement, bs = getComputedStyle(box), w = Math.max(box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight), tb.offsetWidth);
       const len = c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return k.textContent.replace(/[\s\u2060\u200b]+/g, '').length; };
-      const cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('br,div,svg,img,input,button,table')).map(c => [c, len(c)]).filter(x => x[1] > 1 && x[1] <= 6); if (!cs.length) return;
+      const cs = [...tb.querySelectorAll('th,td')].filter(c => !c.querySelector('br,div,svg,img,input,button,table')).map(c => [c, len(c)]).filter(x => x[1] > 1 && x[1] <= 6);
       const z = parseFloat(getComputedStyle(tb).fontSize), z0 = tb.style.fontSize, set = (k, s) => { cs.forEach(([c, l]) => { if (l <= k) c.style.setProperty('white-space', 'nowrap', 'important'); else c.style.removeProperty('white-space'); }); tb.style.fontSize = s === 1 ? z0 : z * s + 'px'; return tb.offsetWidth <= w + 1; };
+      // 7〜9字の ひとつの ことば（ポーツマス条約）も、入る ときは 折らない（自動点検 2026-12-22・v=692）
+      const lg = [...tb.querySelectorAll('td')].filter(c => { const k = c.cloneNode(true); k.querySelectorAll('rt,rp').forEach(x => x.remove()); return /^[一-鿿々ァ-ヶー]{7,9}$/.test(k.textContent.replace(/[\s\u2060\u200b]+/g, '')) && !c.querySelector('br,div,svg,img,input,button,table'); });
+      const more = () => lg.forEach(c => { c.style.setProperty('white-space', 'nowrap', 'important'); if (tb.offsetWidth > w + 1) c.style.removeProperty('white-space'); });
       // 字を 少し 小さく しても（11px まで）入らなければ、みじかい マスから 守る
-      for (const s of [1, .92, .84, .76, .7]) if (s === 1 || z * s >= 11) if (set(6, s)) return; for (const k of [5, 4, 3, 2, 0]) if (set(k, 1)) return; });
+      for (const s of [1, .92, .84, .76, .7]) if (s === 1 || z * s >= 11) if (set(6, s)) return more(); for (const k of [5, 4, 3, 2, 0]) if (set(k, 1)) return; });
   }
   // 行の はじめに「？」「。」「）」だけが 落ちた ときは、その前の ことばの 切れ目で 折る
   function marksUp(root) {
@@ -98,7 +110,7 @@
     hits.reverse().forEach(st => { const ws = words(st), i = ws.length ? ws[ws.length - 1] : st.length - 2, x = st[i], ru = x.n.parentElement.closest('ruby'), w = document.createElement('wbr'); if (ru) ru.before(w); else if (x.k === 0) x.n.before(w); else x.n.splitText(x.k).before(w); });
   }
   function wrap(root) {
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,button,input,textarea,.nw,.cnt,.kbd,[style*="nowrap"]') ? 2 : 1 });
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { const x = n.parentElement.closest('svg,rt,rp,pre,button,input,textarea,.nw,.cnt,.kbd,[style*="nowrap"]'); return x && x !== root ? 2 : 1; } });
     const lim = root.classList.contains('short') ? 6 : 9; let run = [], prev = null, n; const marks = [];
     // ふりがなの ついた 字の となりは、keep-all でも 折れて しまう（読み｜方）。切れ目で ない ところは U+2060 で つなぐ
     const flush = () => { const long = run.length > lim, at0 = marks.length; for (let i = 1; i < run.length; i++) { const a = run[i - 1], b = run[i]; if (long && i > 1 && i < run.length - 2 && a.c !== '\u2060' && b.c !== '\u2060' && can(a.c, b.c)) marks.push({ ...b, t: 'w' }); else if (b.c === '（' && i > 1 && a.n.parentElement.closest('.kcard')) marks.push({ ...b, t: 'w' }); else if (OP.test(a.c) && /[0-9０-９A-Za-z]/.test(b.c)) marks.push({ ...b, t: 'j' }); else if (!/[（「『]/.test(b.c) && a.n !== b.n && (a.n.parentElement.closest('ruby') || b.n.parentElement.closest('ruby')) && a.n.parentElement.closest('ruby') !== b.n.parentElement.closest('ruby')) marks.push({ ...b, t: 'j' }); }
@@ -144,7 +156,9 @@
   function fit(p) { if (!p.classList.contains('short') || !p.clientWidth || !bad(p)) return; for (const s of [1.38, 1.3, 1.22, 1.15, 1.1]) { p.style.fontSize = s + 'em'; if (!bad(p)) return; } p.style.fontSize = ''; }
   const run = () => { if (!document.body || !document.body.classList.contains('kid')) return;
     document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { lines(p.firstElementChild); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); } catch (e) { console.warn('講義の 折り返し', e); } });
-    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); } catch (e) { console.warn('問題の 折り返し', e); } }); };
+    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); } catch (e) { console.warn('問題の 折り返し', e); } });
+    // えらぶ ボタンの 長い ことばも、文節で 折る（「帝国憲｜法」と 切れて いた）
+    document.querySelectorAll('.pickb:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { if (!p.querySelector('svg,img,table')) wrap(p); } catch (e) { console.warn('ボタンの 折り返し', e); } }); };
   if (typeof MutationObserver === 'function' && typeof document === 'object') new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
   window.LecLay = { fmt, run };
 })();

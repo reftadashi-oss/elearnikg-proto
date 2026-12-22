@@ -944,7 +944,7 @@ function startUnit(id, hi) {   // hi：日割りの メニューから（hiwari.
 const HOWTO = /テンキー|Enter|いれよう|おそう|ボタン|ドラッグ|マウスで|おしたまま|\{打\|う\}とう|スペースキー/;
 // 講義の 本文から「こたえを テンキーで いれよう」などの 操作案内を はずす（講義文の点検 2026年12月3日・ユーザー）。
 // 案内は 問題の 画面に 固定で 出す（qHow）。リズム・ドラッグ・タイピングなど、ほかの 操作の 説明は のこす
-const HOW_CUT = /(?:\s*<br>)*\s*(?:(?:こたえ|答\(こた\)え|\{答\|こた\}え)(?:の\s*(?:\{番号\|ばんごう\}|番号\(ばんごう\)|番号|ばんごう)を\s*テンキーで\s*(?:いれよう|入\(い\)れよう|\{入\|い\}れよう)|を\s*テンキーで\s*(?:いれて|入\(い\)れて)、\s*Enterを\s*(?:おそう|押\(お\)そう))|こたえだけ\s*テンキーで\s*いれよう|(?:(?:番号\(ばんごう\)|つづり)の\s*|(?:打\(う\)|\{打\|う\})つ\s*)(?:問題\(もんだい\)|\{問題\|もんだい\})は\s*アルファベットで\s*(?:打\(う\)|\{打\|う\})って、\s*Enterを\s*おそう|(?:番号\(ばんごう\)|\{番号\|ばんごう\}|番号|ばんごう)の\s*(?:問題\(もんだい\)|\{問題\|もんだい\}|問題|もんだい)は\s*(?=<br>|$|(?:こたえ|答\(こた\)え|\{答\|こた\}え)の\s*(?:番号\(ばんごう\)|\{番号\|ばんごう\}|番号|ばんごう)を\s*テンキーで))。?/g;
+const HOW_CUT = /(?:\s*<br>)*\s*(?:数で答える問題は\s*)?(?:(?:こたえ|答\(こた\)え|\{答\|こた\}え)(?:の\s*(?:\{番号\|ばんごう\}|番号\(ばんごう\)|番号|ばんごう)を\s*テンキーで\s*(?:いれよう|入\(い\)れよう|\{入\|い\}れよう)|を\s*テンキーで\s*(?:いれて|入\(い\)れて)、\s*Enterを\s*(?:おそう|押\(お\)そう))|こたえだけ\s*テンキーで\s*いれよう|(?:(?:番号\(ばんごう\)|つづり)の\s*|(?:打\(う\)|\{打\|う\})つ\s*)(?:問題\(もんだい\)|\{問題\|もんだい\})は\s*アルファベットで\s*(?:打\(う\)|\{打\|う\})って、\s*Enterを\s*おそう|(?:番号\(ばんごう\)|\{番号\|ばんごう\}|番号|ばんごう)の\s*(?:問題\(もんだい\)|\{問題\|もんだい\}|問題|もんだい)は\s*(?=<br>|$|(?:こたえ|答\(こた\)え|\{答\|こた\}え)の\s*(?:番号\(ばんごう\)|\{番号\|ばんごう\}|番号|ばんごう)を\s*テンキーで))。?/g;
 const cutHow = h => String(h).replace(HOW_CUT, '').replace(/(\s*<br>\s*)+$/, '');
 function qHow(q) {
   if (q.tap || q.sound || q.keys || q.arrows || q.term || q.judge) return '';
@@ -1756,8 +1756,8 @@ function reportHTML(childId, month) {
     <p class="legend">進み具合：<span class="sw p-done"></span>おわった（最初の答えで満点のあと、もう1回やった）　<span class="sw p-pass"></span>合格（合格点をこえたことがある）　<span class="sw p-try"></span>とりくみ中（まだ合格していない）　白＝まだ。
       正答率は最初の答えで数える。棒は 0〜100% の同じものさし。</p>
     ${REPORT_COLUMNS.map(g => !g.cols.some(colOn) ? '' : `<h3>${g.subject}${g.note ? `<small>（${g.note}）</small>` : ''}</h3>
-      <table class="list prog"><tr><th>種類</th><th>進み具合（${isNow ? '今日' : `${m}月の終わり`}まで）</th><th>正答率　今月</th><th>正答率　先月</th></tr>
-      ${g.cols.filter(colOn).map(col => `<tr><td>${col}</td><td>${progBar(allUnits.filter(u => u.col === col))}</td><td>${rate(qsOf(A, col))}</td><td class="prev">${rate(qsOf(P, col))}</td></tr>`).join('')}</table>`).join('')}
+      <div class="tscroll"><table class="list prog"><tr><th>種類</th><th>進み具合（${isNow ? '今日' : `${m}月の終わり`}まで）</th><th>正答率　今月</th><th>正答率　先月</th></tr>
+      ${g.cols.filter(colOn).map(col => `<tr><td>${col}</td><td>${progBar(allUnits.filter(u => u.col === col))}</td><td>${rate(qsOf(A, col))}</td><td class="prev">${rate(qsOf(P, col))}</td></tr>`).join('')}</table></div>`).join('')}
     ${allCols.some(c => !colOn(c)) ? `<p class="note">まだ とりくんでいない種類（${allCols.filter(c => !colOn(c)).length}）は、表に出していません。</p>` : ''}
     <h3>1回ごとの記録</h3>
     <table class="list"><tr><th>日時</th><th>勉強</th><th>点数</th><th></th></tr>
