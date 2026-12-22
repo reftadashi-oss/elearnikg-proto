@@ -149,7 +149,7 @@ function header(extra = '', ruto = false) {
   return `<header><span>${me.ruby ? R(me.ruby) : esc(me.name)}<span class="nw">（${me.label ? R(me.label) : Furigana.gradeLabel(me.grade, me.grade)}）</span></span>
     ${me.role === 'child' ? `<span class="clock" id="clock">${ICO.clock} 0:00</span><span class="swaptip" id="swaptip" hidden>${R('そろそろ {交代|こうたい}の {時間|じかん}。いまの {勉強|べんきょう}が おわったら {交代|こうたい}しよう')}</span>` : ''}
     ${ruto ? `<span class="ruto">${R('{普通預金|ふつうよきん}')}：<b>${Store.balance(me.id).toLocaleString()}</b> ルト</span>` : ''}<button class="hmenu" onclick="this.parentNode.classList.toggle('open')">≡ ${R('メニュー')}</button><span class="hbtns">${extra}
-    ${me.test ? `<button onclick="testToTeacher()">${R('{先生|せんせい}の {画面|がめん}へ')}</button>` : isGuest(me) ? `<button onclick="guestToTeacher()">${R('{先生|せんせい}の {画面|がめん}で {記録|きろく}を {見|み}る')}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>`;
+    ${PhoneView.btn()}${me.test ? `<button onclick="testToTeacher()">${R('{先生|せんせい}の {画面|がめん}へ')}</button>` : isGuest(me) ? `<button onclick="guestToTeacher()">${R('{先生|せんせい}の {画面|がめん}で {記録|きろく}を {見|み}る')}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>`;
 }
 function todayDots() {
   const n = Rules.rutoCountOn(Store.attemptsOf(me.id), Store.today()), cap = Rules.capFor(holiday());
@@ -1056,7 +1056,7 @@ function spread(qs, prevKey) {
 function unitHeader() {
   return `<header><span>${R(cur.unit.name)}</span>
     <span>${cur.unit.subject === 'x4' ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.st.retake ? R('もう{一度|いちど}') : ''}</span>
-    ${Shiori.unitBtn(cur.unit)}<button onclick="showTop()">${R('やめる')}</button></header>`;
+    ${PhoneView.btn()}${Shiori.unitBtn(cur.unit)}<button onclick="showTop()">${R('やめる')}</button></header>`;
 }
 
 // 講義（初めて・再受講のときは講義から。2回目からは「講義を見る」で見られる）
@@ -1902,5 +1902,5 @@ window.addEventListener('DOMContentLoaded', () => Store.init().then(() => {
   const id = sessionStorage.getItem('me');
   me = id ? Store.get().users.find(u => u.id === id) : null;
   if (me && Store.stopped(me)) { me = null; sessionStorage.removeItem('me'); }   // 退会・卒業で止まったアカウントは入れない
-  touch(); route();
+  touch(); route(); PhoneView.start();
 }));
