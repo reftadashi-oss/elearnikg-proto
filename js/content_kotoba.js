@@ -173,7 +173,7 @@
   const keiQ = [
     () => { const [v, s, k] = pick(KEI); return choice(`${big(`「${v}」`)}の ${SON}は？`, [s, k, ...others(KEI.map(x => x[1]).filter(x => x !== s), s, 1)], s, 'a' + v); },
     // 点検 第117回：「行く」の けんじょう語は うかがう・まいる の どちらも ある。もう 一つの 正しい ことばを まちがいの 選択肢に しない
-    () => { const [v, s, k] = pick(KEI), also = { '行(い)く': ['まいる'] }[v] || []; return choice(`${big(`「${v}」`)}の ${KEN}は？`, [k, s, ...others(KEI.map(x => x[2]).filter(x => x !== k && !also.includes(x)), k, 1)], k, 'b' + v); },
+    () => { const [v, s, k] = pick(KEI), also = { '行(い)く': ['まいる'], '来(く)る': ['うかがう'] }[v] || []; return choice(`${big(`「${v}」`)}の ${KEN}は？`, [k, s, ...others(KEI.map(x => x[2]).filter(x => x !== k && !also.includes(x)), k, 1)], k, 'b' + v); },
     // 2026年12月3日（Codexの 点検 第14回）：けんじょう語は、だれが だれに する ことかが わかる 場面で 聞く
     () => { const [s, a, w1, w2] = pick(KEN_SCENE); return choice(`${s}`, [a, w1, w2], a, 'e' + a); },
     () => { const r = pick([...KEI.map(x => [x[1], SON]), ...KEI.map(x => [x[2], KEN]), ['です', TEI], ['ます', TEI], ['ございます', TEI]]); return choice(`${big(`「${r[0]}」`)}は どの 敬語(けいご)？`, [SON, KEN, TEI], r[1], 'c' + r[0]); },

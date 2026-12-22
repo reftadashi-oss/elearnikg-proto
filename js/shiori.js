@@ -52,7 +52,7 @@ const Shiori = (() => {
       ${us.length ? `<h2>${R('{勉強|べんきょう}')}</h2><ul>${us.map((m, i) => { const ok = canOpen(m.unit, hist); return `<li><span class="shn">${nowrapParen(R(UNITS[m.unit].name))}</span><span class="shb">${ok ? `<button class="primary" onclick="startUnit('${m.unit}')">${R('ひらく')}</button>` : `<small>${ICO.lock} ${R('まだ')}</small>`}${off(i)}</span></li>`; }).join('')}</ul>` : ''}
       ${qs.length ? `<h2>${R('{問題|もんだい}')}</h2><p><button class="primary big" onclick="Shiori.play()">${R(`${qs.length}{問|もん}を もう{一度|いちど} とく`)}</button></p><p class="note">${R('{練習|れんしゅう}だよ。')}</p>
       <ul>${qs.map((m, i) => `<li><div class="shn"><small>${R(UNITS[m.unit].name)}</small><div class="shstem">${stemOf(m.q)}</div></div><span class="shb"><button class="primary" onclick="Shiori.play(${us.length + i})">${R('とく')}</button>${off(us.length + i)}</span></li>`).join('')}</ul>` : ''}</main>`;
-    scrollTo(0, 0);
+    ckFit(); scrollTo(0, 0);
   }
   function drop(i) { const m = shown[i]; if (m) set(m.key, false, m); show(); }
 
@@ -75,7 +75,7 @@ const Shiori = (() => {
     app().innerHTML = head('{復習|ふくしゅう}', 'Shiori.show()') + `<main class="center shright"><h2>${ICO.check} ${R('せいかい！')}</h2>
       <div class="shstem">${stemOf(m.q)}</div><p class="hint">${R('こたえ')}：<b>${run.ans}</b></p>
       <div class="ract"><button class="primary big" onclick="Shiori.next(true)">${R('できた！ {復習|ふくしゅう}から はずす')}</button>
-      <button class="big" onclick="Shiori.next(false)">${R(last ? 'のこして おわる' : 'のこして つぎへ')}</button></div></main>`;
+      <button class="big" onclick="Shiori.next(false)">${R(last ? 'のこして おわる' : 'のこして つぎへ')}</button></div></main>`; ckFit();
   }
   function next(off) { const m = run.l[run.i]; if (off) set(m.key, false, m); run.i++; run.tries = 0; ask(); }
 

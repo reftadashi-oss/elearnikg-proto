@@ -11,6 +11,7 @@
   const se = { id: 'x0f', name: F('フォルダの たんけん'), units: [], noSum: true };   // noSum：まとめテスト・苦手まとめを 作らない（1問が 画面の 操作のため）
   pc.series.push(se);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pth = s => esc(s).replace(/\\/g, '\\<wbr>');   // 長い パスは「\」の あとで 折る（v699：Doc｜uments と 切れて いた）
 
   // ---------- 名前 ----------
   const FOLD = ['えんそく', 'うんどうかい', 'しゅくだい', 'なつやすみ', 'おんがく', 'がっこう', 'かぞく', 'どうぶつ', 'あそび', 'じゆうけんきゅう', 'ふゆやすみ', 'クラブ'];
@@ -76,11 +77,11 @@
   .fxbar button{font-size:1em;padding:2px 9px;min-width:0;border-radius:5px;border:1px solid #b8c2cf;background:#fff;cursor:pointer}.fxbar button:disabled{opacity:.35;cursor:default}
   .fxaddr{flex:1;background:#fff;border:1px solid #b8c2cf;border-radius:4px;padding:3px 8px;font-family:"Yu Gothic UI",Meiryo,sans-serif;white-space:nowrap;overflow-x:auto}
   .fxbody{display:flex;flex-wrap:wrap;gap:4px;padding:10px;min-height:9.5em;align-content:flex-start;user-select:none}
-  .fxit{width:6.6em;padding:4px 2px;border-radius:5px;text-align:center;cursor:default;border:1px solid transparent;line-height:1.25;word-break:break-all}
+  .fxit{width:6.6em;padding:4px 2px;border-radius:5px;text-align:center;cursor:default;border:1px solid transparent;line-height:1.25;word-break:normal;overflow-wrap:anywhere}
   .fxit:hover{background:#e5f1fb}.fxit.sel{background:#cce8ff;border-color:#99d1ff}.fxit .ic{font-size:2.1em;display:block;line-height:1.2}.fxit small{color:#667;display:block;font-size:.8em}
   .fxstat{border-top:1px solid #e1e5ea;padding:3px 8px;color:#556;background:#fafbfc;min-height:1.6em}
   .fxgoal .fxins,.fxgoal.fxins{font-size:.72em;line-height:1.6}table .fxwin,table .fxview,table .fxins{display:none}table .fxpath{font-size:1em;margin:0}
-  .fxgoal{max-width:640px;margin:4px auto;text-align:left}.fxpath{font-family:"Yu Gothic UI",Meiryo,sans-serif;font-size:1.15em;background:#fff8e1;border:2px solid #ffca28;border-radius:6px;padding:4px 10px;margin:4px 0;display:inline-block;word-break:break-all}`;
+  .fxgoal{max-width:640px;margin:4px auto;text-align:left}.fxpath{font-family:"Yu Gothic UI",Meiryo,sans-serif;font-size:1.15em;background:#fff8e1;border:2px solid #ffca28;border-radius:6px;padding:4px 10px;margin:4px 0;display:inline-block;word-break:keep-all;overflow-wrap:anywhere}`;
   document.head.appendChild(css);
   const W = {}; let wid = 0;
   const kana = n => KANA[n] ? `<small>${KANA[n]}</small>` : '';
@@ -133,7 +134,7 @@
   const findQ = lv => () => { const w = levels[lv](); sortC(w.root); const id = 'w' + (++wid); W[id] = w;
     return { key: `fx${lv}-${pathStr(w.path)}`, tap: { code: 0 }, boxes: [''], answer: [pathStr(w.path)],
       exHint: F('フォルダを ダブルクリックで ひらいて すすみ、さいごに ファイルを ダブルクリックしよう。'),
-      text: `<div class="fxgoal"><span class="fxins">${GOAL}<br></span><span class="fxpath">${esc(pathStr(w.path))}</span></div><div class="fxwin" data-w="${id}"></div>` }; };
+      text: `<div class="fxgoal"><span class="fxins">${GOAL}<br></span><span class="fxpath">${pth(pathStr(w.path))}</span></div><div class="fxwin" data-w="${id}"></div>` }; };
   // ⑤ 反対：ファイルの 場所を 見て、パスを えらぶ
   const pathQ = () => { const w = levels[pick([2, 3, 3])](); sortC(w.root);
     const tr = trailTo(w.root, w.target), right = pathStr(w.path), ns = w.path.slice(1, -1), fn = w.path[w.path.length - 1];
@@ -145,14 +146,14 @@
     for (let t = 0; wrong.size < 4 && t < 30; t++) { const k = rand(0, Math.max(0, ns.length - 1)); const alt = [...ns]; if (alt.length) alt[k] = pick(k === 0 ? FOLD : SUB); else alt.push(pick(FOLD)); wrong.add(pathStr(['Desktop', ...alt, fn])); }
     wrong.delete(right);
     const ch = shuffle([right, ...shuffle([...wrong]).slice(0, 2)]);
-    return { key: `fxp-${right}`, boxes: [''], answer: [ch.indexOf(right) + 1], pick: ch.map(esc), pickHTML: true, exAns: esc(right),
+    return { key: `fxp-${right}`, boxes: [''], answer: [ch.indexOf(right) + 1], pick: ch.map(pth), pickHTML: true, exAns: pth(right),
       text: `${F('青(あお)く なって いる ファイルの パスは どれ？')}<div class="fxgoal fxins" style="font-size:.8em">ひらいた じゅん：${road}</div>${viewHTML(w, tr.length ? tr : [w.root])}` }; };
   const five = make => () => { const out = [], seen = new Set(); for (let t = 0; out.length < 5 && t < 60; t++) { const q = make(); if (!seen.has(q.key) || t > 40) { seen.add(q.key); out.push(q); } } return out; };   // 1回の 中で 同じ ファイルを 2回 出さない（Claude の 全問点検 3年・2026-12-10）
   const add = (n, name, make, lecture) => { const id = `x0f-${n}`; UNITS[id] = { id, subject: 'x0', series: se.id, name: F(name), col: 'フォルダ', pass: 0.8, grade: 3, make, lecture: lecture.map(F) }; se.units.push(id); };
 
   // ---------- 講義 ----------
   const fig = (a, items) => `<div class="fxview" style="pointer-events:none">${bar(a, false, false)}<div class="fxbody" style="min-height:0">${items.map(([n, d]) => itemHTML({ n, d }, 0, false)).join('')}</div></div>`;
-  const P = s => `<span class="fxpath">${esc(s)}</span>`;
+  const P = s => `<span class="fxpath">${pth(s)}</span>`;
   add(1, 'デスクトップの ファイル', five(findQ(1)), [
     `パソコンの ファイルは、<b>フォルダ</b>（📁 ファイルを 入(い)れる 箱(はこ)）の 中に しまって あるよ。いちばん よく 見(み)る 場所(ばしょ)は <b>デスクトップ</b>（英語(えいご)で <b>Desktop</b>）。${fig('Desktop', [['えんそく', true], ['ねこ.png', false], ['メモ.txt', false]])}`,
     `ファイルの 場所(ばしょ)は <b>パス</b> で あらわすよ。フォルダの 名前(なまえ)と ファイルの 名前(なまえ)を <b>\\</b> で つなぐ。<br>${P('Desktop\\ねこ.png')}<br>＝「デスクトップの 中(なか)の ねこ.png」。<br>\\ は パソコンに よっては <b>￥</b> に 見(み)える ことも あるよ。どちらも 同(おな)じ いみ。`,

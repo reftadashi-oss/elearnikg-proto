@@ -1018,14 +1018,16 @@ function exampleHTML(u, qs) {
   if (q.tap) return `<span class="lh ex">{例題|れいだい}</span>この {勉強|べんきょう}の {問題|もんだい}は、こんな {形|かたち}だよ。
     <div class="q ex lbox" style="pointer-events:none;margin:10px 0;font-size:1.05em;text-align:center">${q.text}</div>
     <p class="hint" style="font-size:1.15em;text-align:center;margin:4px 0">${q.exHint || (q.tap.p ? '「スタート」を おして、{音符|おんぷ}の リズムに {合|あ}わせて「タン」を おそう。' : '')}</p>`;
-  let a = q.exAns || ansText(u.id, q.answer.map(String), q.boxes);
-  if (/[一-鿿]/.test(a) && q.boxes[0] !== 'マス') a = `[[${a}]]`;                   // 県の名前など（ふりがなの しくみで 線つきに なる）
+  // えらぶ 問題は、例題も 本番と 同じ「ボタン」で 見せて、答えも えらんだ ことばで 出す（番号は 本番に 出ない。v699）
+  const ap = q.pick ? { stem: q.text, pick: q.pick } : autoPick(q);
+  let a = q.exAns || (ap ? ap.pick[Number(q.answer[0]) - 1] : ansQ(u.id, q.answer.map(String), q));
+  if (!ap && /[一-鿿]/.test(a) && q.boxes[0] !== 'マス') a = `[[${a}]]`;                   // 県の名前など（ふりがなの しくみで 線つきに なる）
   a = withAlt(q, a);
   const snd = q.sound ? `<p class="note">（{音|おと}が {出|で}る {問題|もんだい}だよ。{問題|もんだい}の ときに「きく」ボタンで {聞|き}けるよ）</p>` : '';
   return `<span class="lh ex">{例題|れいだい}</span>この {勉強|べんきょう}の {問題|もんだい}は、こんな {形|かたち}だよ。
-    <div class="q ex lbox" style="pointer-events:none;margin:10px 0;font-size:1.05em;text-align:center">${q.text}</div>${snd}
+    <div class="q ex lbox" style="pointer-events:none;margin:10px 0;font-size:1.05em;text-align:center">${ap ? ap.stem : q.text}</div>${ap ? `<div class="pickrow ex">${ap.pick.map(h => `<span class="pickb">${h}</span>`).join('')}</div>` : ''}${snd}
     ${typeof Steps === 'object' ? Steps.html(u.id, q) : ''}
-    <p class="hint" style="font-size:1.15em;text-align:center;margin:4px 0">こたえ：<b${a.length > 14 ? '' : ' class="big"'}>${a}</b></p>`;
+    <p class="hint" style="font-size:1.15em;text-align:center;margin:4px 0">こたえ：<b${memoPlain(a).length > (ap ? 7 : 14) ? '' : ' class="big"'}>${a}</b></p>`;
 }
 // 問題の見分け方：key（えらぶ問題は、答えの順番が変わっても同じ key）。古い記録は key がないので文で
 const qKey = q => q.key || q.text;
@@ -1127,7 +1129,7 @@ function showPhones(next) {
 }
 function startQuiz() { if (hasSound() && !cur.phonesOk) return showPhones(startQuiz); cur.i = 0; cur.answers = []; cur.shownAt = Date.now(); showQuestion(); }
 
-const LAB_AFTER = new Set(['市', '時', '分', '秒', '時間', '画', '月']);
+const LAB_AFTER = new Set(['市', '時', '分', '秒', '時間', '画', '月', '度', '°', '倍', '個', '人', '円', '%', 'm', 'cm', 'km', 'g', 'mL', 'cm³', 'g/cm³', 'cm/s', 'm/s', 'Hz', 'N', 'Pa', 'A', 'V', 'Ω', 'J', 'W', 'Wh']);
 // 画面の ボタンで 答えを 入れる（タブレット・スマホ用。2026年11月13日）。指で さわる 画面では はじめから on。「⌨」で 切りかえ（その ブラウザで おぼえる）
 const padOn = () => { try { const v = localStorage.getItem('root-pad'); if (v !== null) return v === '1'; } catch (e) { /* 使えないときは 下へ */ } return matchMedia('(pointer: coarse)').matches; };
 function padToggle() { try { localStorage.setItem('root-pad', padOn() ? '0' : '1'); } catch (e) { /* そのまま */ } if (cur && cur.redraw) cur.redraw(); }
@@ -1147,7 +1149,7 @@ function questionHTML(q) {
   // スマホの キーボードで 入れる ときだけ、箱を ふつうの 入力に する（readonly に しない）
   const native = q.kana && kanaNative();
   const boxes = q.boxes.map((lab, k) => { const l = lab ? `<span class="lab">${R(lab)}</span>` : '', after = lab && (q.labAfter || LAB_AFTER.has(lab.replace(/\{([^|}]+)\|[^}]*\}/g, '$1')));
-    return `<span class="ab">${after ? '' : l}<input class="ans ${q.kana || q.latin || q.keys || q.arrows ? 'kana' : 'num'}" data-k="${k}" autocomplete="off" ${native ? `lang="ja" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${k < q.boxes.length - 1 ? 'next' : 'done'}"` : 'readonly'}>${after ? l : ''}</span>`; }).join('');
+    return `<span class="ab${l && !after && memoPlain(lab).length > 6 ? ' lg' : ''}">${after ? '' : l}<input class="ans ${q.kana || q.latin || q.keys || q.arrows ? 'kana' : 'num'}" data-k="${k}" autocomplete="off" ${native ? `lang="ja" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${k < q.boxes.length - 1 ? 'next' : 'done'}"` : 'readonly'}>${after ? l : ''}</span>`; }).join('');
   // 音を聞く問題：出したときに1回鳴らし、「きく」ボタンで何回でも（content_more.js の Snd）
   if (q.tap && window.Snd) Snd.tapQ = q.tap;   // リズムを打つ問題
   if (q.sound && window.Snd) { Snd.cur = q.sound; Snd.metro = !!q.metro; setTimeout(() => Snd.play(q.sound, undefined, q.metro), 300); }
@@ -1273,7 +1275,7 @@ function showQuestion() {
   app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qBar()}${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
   cur.shownAt = Date.now();
   bindInput(q, ans => {
-    cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
+    cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), ...(q.pick && !q.autoPicked ? { pick: q.pickHTML ? q.pick : q.pick.map(R) } : {}), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
     cur.i++;
     if (cur.i < cur.qs.length) showQuestion(); else grade();
   });
@@ -1299,6 +1301,8 @@ const hituGuide = a => { const m = String(a.key || '').match(/^(.):(\d+)$/u);
 const kakiDone = a => { const k = String(a.key || ''), i = k.lastIndexOf('#');
   if (!/^w/.test(k) || i < 0 || !/\[\[[^\]]+\]\]/.test(k) || !/\{線\|せん\}の ところを \{漢字\|かんじ\}で/.test(a.text || '')) return '';
   return `<div class="kakidone">→ ${R(k.slice(1, i))}</div>`; };
+// こたえあわせの 中の 表（問題文の 表）が スマホの 幅に 入らない ときは、字を 小さく（v699）
+const ckFit = () => { if (window.LecLay) document.querySelectorAll('.ckbig .cq, .ckbig .ca, .ckbig .cr, .shstem').forEach(e => { try { LecLay.prefit(e); LecLay.wrap(e); LecLay.tabfit(e, e, e.matches('.shstem') ? 0 : 8); LecLay.wordfit(e); } catch (x) { console.warn('こたえあわせの 折り返し', x); } }); };
 // 答え合わせ（点数は直す前の最初の答えで数える）→ ルトを決めて記録する
 function grade() {
   document.onkeydown = null;
@@ -1308,7 +1312,7 @@ function grade() {
   cur.result = Store.addAttempt(me.id, r);
   // ボタンで えらんだ 問題は、ばんごうでは なく えらんだ もの（「laugh at 〜」など）を 出す（2026年11月17日）
   const fmt = (a, x) => { const ap = autoPick({ text: x.text, boxes: x.boxes, answer: x.correct }), i = Number(a[0]) - 1;
-    return ap && ap.pick[i] ? ap.pick[i] : ansText(cur.unit.id, a, x.boxes); };
+    return ap && ap.pick[i] ? ap.pick[i] : ansQ(cur.unit.id, a, x); };
   // 正しい 答え：このあと「なおす」が ない 回（合格に 届かなかった 回 など）は、表に 出す（2026年11月13日）。なおす 回は、自分で なおしてから（2回 まちがえると 出る）
   // 1回目の 不合格では 出さない（講義から もう一度）。同じ 単元で 2回 つづけて 不合格に なったら 出す（2026年11月13日 社長）
   const needFix = cur.unit.kind === 'fin' ? !r.passed && !r.perfect : r.passed && !r.perfect, showAns = !needFix && !r.passed && cur.st.failStreak >= 1;
@@ -1317,7 +1321,7 @@ function grade() {
     <table class="check ckbig"><tr><th></th><th>${R('{問題|もんだい}')}</th><th style="white-space:nowrap">${R('あなたの {答|こた}え')}</th><th style="white-space:nowrap">○・×</th><th class="cs">${R('{復習|ふくしゅう}')}</th>${showAns ? `<th style="white-space:nowrap">${R('{正|ただ}しい {答|こた}え')}</th>` : ''}</tr>
     ${cur.answers.map((a, k) => `<tr class="${a.ok ? '' : 'ngrow'}" style="--d:${k}"><td class="cn">${k + 1}</td><td class="cq">${(ap => ap ? ap.stem : R(noBtn(a.text)))(autoPick({ text: a.text, boxes: a.boxes, answer: a.correct }))}${a.ok || showAns ? kakiDone(a) + yomiWord(a) + kakuNum(a) : ''}${hituGuide(a)}</td><td class="ca"><small class="ckl">${R('あなたの {答|こた}え')}</small>${fmt(a.first, a)}</td><td class="${a.ok ? 'ok' : 'ng'}"><span class="ckm" role="img" aria-label="${a.ok ? 'まる' : 'ばつ'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${a.ok ? '<circle cx="12" cy="12" r="8.5"/>' : '<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'}</svg></span></td><td class="cs">${Shiori.qBtn(k)}</td>${showAns ? `<td class="hint cr">${a.ok ? '' : `<small class="ckl">${R('{正|ただ}しい {答|こた}え')}</small><b>${fmt(a.correct.map(String), a)}</b>`}</td>` : ''}</tr>`).join('')}</table>
     <div class="center ckgo">${cur.unit.kind === 'fin' ? (r.passed ? '' : `<p>${R('まちがえた {問題|もんだい}を なおそう')}</p>`) : ''}${needFix ? `<button class="primary big" onclick="startFix()">${R('まちがえた{問題|もんだい}を なおす')}</button>`
-      : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`;
+      : `<button class="primary big" onclick="showResult()">${R('つぎへ')}</button>`}</div></main>`; ckFit();
 }
 
 // 分数の 答えで、大きさは 同じだが 約分が たりない とき（点検 第53回：「もう 一度 約分できるよ」と 出す）
@@ -1535,7 +1539,7 @@ function attemptDetail(a, label) {
   const t = new Date(a.at), fast = q => q.ms < Rules.CONFIG.fastMs;
   return `<div class="att"><p><b>${label ? label + '：' : ''}${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}</b>　${a.score}/${a.total}点　${a.invalid ? `無効（${esc(a.invalid)}）` : a.passed ? '合格' : '合格ラインに届かない'}</p>
     <table class="check"><tr><th></th><th>問題</th><th>最初の答え</th><th>正しい答え</th><th></th><th>時間</th><th>直し</th></tr>
-    ${a.questions.map((q, k) => `<tr class="${fast(q) && !q.ok ? 'fastng' : ''}"><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>${ansText(a.unit, q.first, q.boxes)}</td><td>${ansText(a.unit, q.correct, q.boxes)}</td><td>${q.ok ? '○' : '×'}</td><td>${(q.ms / 1000).toFixed(1)}秒</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></div>`;
+    ${a.questions.map((q, k) => `<tr class="${fast(q) && !q.ok ? 'fastng' : ''}"><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>${ansQ(a.unit, q.first, q)}</td><td>${ansQ(a.unit, q.correct, q)}</td><td>${q.ok ? '○' : '×'}</td><td>${(q.ms / 1000).toFixed(1)}秒</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></div>`;
 }
 // 苦手の中身：その単元の最近20問（新しい順）。苦手の計算（rules.js の weakUnits）と同じ問題を出す。まちがえた問題は色をつける
 function weakDetail(childId, unit) {
@@ -1544,7 +1548,7 @@ function weakDetail(childId, unit) {
   const ng = qs.filter(q => !q.ok);
   return `<p class="att">まちがえた問題：${ng.length}問 / ${qs.length}問</p>
     <table class="check"><tr><th>日</th><th>問題</th><th>最初の答え</th><th>正しい答え</th><th></th><th>時間</th></tr>
-    ${qs.map(q => { const d = new Date(q.at); return `<tr class="${q.ok ? '' : 'ng'}"><td>${d.getMonth() + 1}/${d.getDate()}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>${ansText(unit, q.first, q.boxes)}</td><td>${ansText(unit, q.correct, q.boxes)}</td><td>${q.ok ? '○' : '×'}</td><td>${(q.ms / 1000).toFixed(1)}秒</td></tr>`; }).join('')}</table>`;
+    ${qs.map(q => { const d = new Date(q.at); return `<tr class="${q.ok ? '' : 'ng'}"><td>${d.getMonth() + 1}/${d.getDate()}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>${ansQ(unit, q.first, q)}</td><td>${ansQ(unit, q.correct, q)}</td><td>${q.ok ? '○' : '×'}</td><td>${(q.ms / 1000).toFixed(1)}秒</td></tr>`; }).join('')}</table>`;
 }
 // みんながまちがえる問題（仕様書9章の5番の目的：問題文がおかしくないかのチェック）。同じ問題文を、全員分の最初の答えで数える。
 // 数字を変えて作る算数は同じ問題がくり返し出にくいので、漢字などの決まった問題で役に立つ
@@ -1552,20 +1556,22 @@ const HARD = { minTries: 4, maxRate: 0.5 };   // 4回以上出て、正答率50%
 function hardQuestions(kids) {
   const by = {};
   kids.forEach(c => Store.attemptsOf(c.id).forEach(a => a.questions.forEach(q => {
-    const k = a.unit + '\u0000' + q.text, x = by[k] || (by[k] = { unit: a.unit, text: q.text, correct: q.correct, boxes: q.boxes, n: 0, ok: 0, wrong: {}, grades: new Set() });
+    const k = a.unit + '\u0000' + q.text, x = by[k] || (by[k] = { unit: a.unit, text: q.text, right: ansQ(a.unit, q.correct, q), n: 0, ok: 0, wrong: {}, grades: new Set() });
     x.n++; x.grades.add(c.grade);
-    if (q.ok) x.ok++; else { const w = q.first.join(' '); x.wrong[w] = (x.wrong[w] || 0) + 1; }
+    if (q.ok) x.ok++; else { const w = ansQ(a.unit, q.first, q); x.wrong[w] = (x.wrong[w] || 0) + 1; }
   })));
   const list = Object.values(by).filter(x => x.n >= HARD.minTries && x.ok / x.n < HARD.maxRate).sort((a, b) => a.ok / a.n - b.ok / b.n);
   return `<details class="detail hard"><summary>みんながまちがえる問題（${list.length}問）</summary>
     <p class="note">問題文や答えがおかしくないかのチェック用。${HARD.minTries}回以上出て、正答率${HARD.maxRate * 100}%未満の問題。</p>
     <table class="list"><tr><th>問題</th><th>正しい答え</th><th>正答率</th><th>多い まちがい</th></tr>
-    ${list.map(x => { const top = Object.entries(x.wrong).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${Furigana.render(noBtn(x.text), 'none')}<br><small class="note">${R(UNITS[x.unit].name)}</small></td><td>${ansText(x.unit, x.correct, x.boxes)}</td><td>${Math.round(x.ok / x.n * 100)}%</td><td>${top ? `${ansText(x.unit, top[0].split(' '), x.boxes)}（${top[1]}回）` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table></details>`;
+    ${list.map(x => { const top = Object.entries(x.wrong).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${Furigana.render(noBtn(x.text), 'none')}<br><small class="note">${R(UNITS[x.unit].name)}</small></td><td>${x.right}</td><td>${Math.round(x.ok / x.n * 100)}%</td><td>${top ? `${top[0]}（${top[1]}回）` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table></details>`;
 }
 // 答えの見せ方：あまりのあるわり算は「9 あまり 3」
 // 答えの見せ方：箱の名前（あまり・分子・分母など）に合わせる
 // 記録の 表では、問題の 中の ボタン（リズムの スタート・タン など）は 出さない
 const noBtn = t => String(t).replace(/<button[^>]*>[\s\S]*?<\/button>|<p class="tapmsg"><\/p>/g, '');
+// 絵や ボタンで えらぶ 問題は、番号では なく えらんだ ものを 出す（問題文に 番号の 列が ない もの。v699）
+const ansQ = (unit, arr, q) => { const v = q.pick && q.pick[Number(arr[0]) - 1]; return v || ansText(unit, arr, q.boxes); };
 function ansText(unit, arr, boxes) {
   if (unit === 'x2l-5') return String(arr[0]) === '0' ? 'ずれた' : 'ぴったり';   // リズムを打つ：中の 番号は 見せない（2026年11月15日）
   const L = (boxes || []).map(b => (b || '').replace(/\{([^|}]+)\|[^}]*\}/g, '$1'));
@@ -1739,7 +1745,7 @@ function reportHTML(childId, month) {
     return list.sort((a, b) => a[1] - b[1]).slice(0, HOME.max).map(([u, , why, qs]) => {
       const seen = new Set(), ng = qs.filter(q => !q.ok).reverse().filter(q => !seen.has(q.text) && seen.add(q.text)).slice(0, HOME.qs);
       return `<li><b>${Furigana.render(u.name, 'none')}</b>（${u.col}）　<small class="note">${why}</small>
-        ${ng.length ? `<details class="detail"><summary>最近まちがえた問題（${ng.length}問）</summary><table class="check">${ng.map(q => `<tr><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>正しい答え：${ansText(u.id, q.correct, q.boxes)}</td></tr>`).join('')}</table></details>` : ''}</li>`;
+        ${ng.length ? `<details class="detail"><summary>最近まちがえた問題（${ng.length}問）</summary><table class="check">${ng.map(q => `<tr><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>正しい答え：${ansQ(u.id, q.correct, q)}</td></tr>`).join('')}</table></details>` : ''}</li>`;
     });
   })();
   return `
@@ -1766,7 +1772,7 @@ function reportHTML(childId, month) {
     <h3>1回ごとの記録</h3>
     <table class="list"><tr><th>日時</th><th>勉強</th><th>点数</th><th></th></tr>
       ${A.slice().reverse().map(a => `<tr><td>${a.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${Furigana.render(UNITS[a.unit].name, 'none')}</td><td>${a.score}/${a.total}</td>
-      <td><details><summary>${a.questions.length}問を見る</summary><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansText(a.unit, q.first, q.boxes)}</td><td>正しい答え：${ansText(a.unit, q.correct, q.boxes)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></details></td></tr>`).join('') || '<tr><td colspan="4">この月の記録はありません</td></tr>'}
+      <td><details><summary>${a.questions.length}問を見る</summary><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansQ(a.unit, q.first, q)}</td><td>正しい答え：${ansQ(a.unit, q.correct, q)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></details></td></tr>`).join('') || '<tr><td colspan="4">この月の記録はありません</td></tr>'}
     </table>`;
 }
 function bindReport(childId) { const s = $('#mon'); if (s) s.onchange = () => { $('#rep').innerHTML = reportHTML(childId, s.value); bindReport(childId); }; }

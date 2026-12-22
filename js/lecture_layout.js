@@ -133,7 +133,7 @@
   // <br> で 分かれた 文を 1つずつの はこに する（行の 長さを 文ごとに そろえて、さいごの 行に 1〜3字だけ のこるのを へらす）
   function lines(box) {
     if (!box || box.querySelector(':scope > ol, :scope > ul, :scope > p') || ![...box.childNodes].some(n => n.nodeName === 'BR' || (n.nodeType === 3 && /。\s*\S/.test(n.data)))) return;
-    const INL = n => n.nodeType === 3 || (n.nodeType === 1 && /^(SPAN|B|I|U|RUBY|EM|STRONG|SMALL|WBR|SUP|SUB)$/.test(n.nodeName) && !n.classList.contains('lsec'));
+    const INL = n => n.nodeType === 3 || (n.nodeType === 1 && /^(SPAN|B|I|U|RUBY|EM|STRONG|SMALL|WBR|SUP|SUB|CODE|KBD)$/.test(n.nodeName) && !n.classList.contains('lsec'));
     let ln = null; const open = at => { ln = document.createElement('span'); ln.className = 'ln'; at.before(ln); };
     [...box.childNodes].forEach(n => { if (n.nodeName === 'BR') { if (ln && ln.textContent.trim()) n.remove(); ln = null; } else if (INL(n)) { if (!ln) { if (!n.textContent.trim()) return; open(n); } ln.append(n); } else ln = null; });
   }
@@ -166,6 +166,16 @@
   // 「→」だけ・「と」だけ・「1192年」だけの ものは、となりと 1つに する（点検 2026-12-22・v=696）
   const glue = gs => gs.reduce((o, g) => { const p = o[o.length - 1], t = p ? txt(p) : ''; if (p && (t === '→' || p.tie || txt(g) === 'と' || /^(紀元前|前)?\d{1,4}年(ごろ)?$/.test(t))) { p.push(document.createTextNode(' '), ...g); p.tie = txt(g) === 'と'; } else o.push(g); return o; }, []);
   const turned = el => { const g = document.createRange(), tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('rt,rp,svg') ? 2 : 1 }); let n, p = null; while ((n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { if (/[\s\u2060\u200b]/.test(n.data[k])) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5) return true; p = b; } return false; };
+  // 空らんの（　　）を 2つに 切らない（v699：「（」だけの 行が できて いた）
+  const blank = root => { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,input,textarea') ? 2 : 1 }); let n; while ((n = tw.nextNode())) if (/[（(][\s\u3000]+[）)]/.test(n.data)) n.data = n.data.replace(/([（(])[\s\u3000]+(?=[）)])/g, '$1' + '\u00a0'.repeat(6)); };
+  // 「A → B」の ならびの 大きい 字が 折れる ときは、ならび ごと 少し 小さく（v699）
+  const prsfit = root => root.querySelectorAll('.prsg').forEach(g => { if (!g.querySelector('.big')) return; for (const z of ['', '.9em', '.8em', '.72em']) { g.style.fontSize = z; if (![...g.querySelectorAll('.prsa,.prsb')].some(turned)) return; } g.style.fontSize = ''; });
+  // プログラムの 命令（<pre>）が スマホの 幅に 入らない ときは、字を 小さく。12px でも だめなら 折る（v699：右が 切れて 読めなかった）
+  const prefit = root => root.querySelectorAll('pre').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); if (!e.clientWidth) return; while (e.scrollWidth > e.clientWidth + 1 && z > 12) e.style.fontSize = (z = Math.max(12, z - 1)) + 'px'; if (e.scrollWidth > e.clientWidth + 1) e.style.whiteSpace = 'pre-wrap'; });
+  // 問題文の 表が スマホの 幅に 入らない ときは、余白と 字を 小さく（v699：「10」が「1」「0」の 2行に なって いた）。将棋の 盤と エクセルの 表は べつの しくみ
+  const tabfit = (root, box, pad) => root.querySelectorAll('table:not(.sg):not(.xl)').forEach(t => { if (t.parentElement.closest('table:not(.ckbig)')) return; const w = (box || t.parentElement).clientWidth - pad, over = () => t.offsetWidth > w || t.scrollWidth > w + 1; if (w <= 0 || !over()) return; const cs = [...t.querySelectorAll('td, th')].map(c => [c, parseFloat(getComputedStyle(c).fontSize)]); t.classList.add('tight'); for (const z of [.92, .84, .76, .7, .64, .58, .52, .46]) { if (!over() || Math.min(...cs.map(x => x[1])) * z < 10) return; cs.forEach(([c, f]) => { c.style.fontSize = f * z + 'px'; }); } });
+  // 大きな 英語の 長い 語（Congratulations! など）を 途中で 切らない（v699）
+  const wordfit = root => root.querySelectorAll('.big').forEach(b => { const g = document.createRange(), cutw = () => { const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) for (const m of n.data.matchAll(/[A-Za-z][A-Za-z'’]{5,}/g)) { g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const c = [...g.getClientRects()].filter(x => x.width > 1); if (c.length > 1 && c[c.length - 1].top - c[0].top > 5) return true; } return false; }; if (!cutw()) return; const z0 = parseFloat(getComputedStyle(b).fontSize); for (const z of [.92, .85, .78, .72, .65, .58]) { b.style.fontSize = z0 * z + 'px'; if (!cutw()) return; } });
   function segs(box) {
     if (!box || /^(OL|UL|TABLE)$/.test(box.nodeName)) return;
     // 「→」を 行の おわりに のこさない（つぎの ことばと 同じ 行に。点検 2026-12-22・v=696）
@@ -244,10 +254,10 @@ const NUM = /^[\d□○？.,]{1,6}$/, bigs = kids.map(g => g.findIndex(x => x.no
     }
   }
   const run = () => { if (!document.body || !document.body.classList.contains('kid')) return;
-    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { const bx = p.firstElementChild, tk = p.querySelector('.talk'); if (!tk) explode(bx); lines(bx); sents(bx); if (!tk) { segs(bx); tone(bx); } keep(p); heads(p); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); fit(p); unfm(p); marksUp(p); if (tk) talkfit(p); arrows(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
-    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); arrows(p); gaps(p); } catch (e) { console.warn('問題の 折り返し', e); } });
+    document.querySelectorAll('.lecture .pc:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { const bx = p.firstElementChild, tk = p.querySelector('.talk'); blank(p); if (!tk) explode(bx); lines(bx); sents(bx); if (!tk) { segs(bx); tone(bx); } keep(p); heads(p); if (p.firstElementChild && !p.querySelector('table,.kbd')) tail(p.firstElementChild); formula(p); wrap(p); cells(p); slim(p); prsfit(p); fit(p); unfm(p); marksUp(p); prefit(p); p.querySelectorAll('.q.ex').forEach(q => tabfit(q, q, 40)); wordfit(p); if (tk) talkfit(p); arrows(p); const de = document.documentElement; if (p.querySelector('.ln + .ln, table + .ln') && de.scrollHeight > innerHeight + 2) p.classList.add('sgap'); /* 1画面に 入らない ときは、文と 文の 間を 少し つめる */ } catch (e) { console.warn('講義の 折り返し', e); } });
+    document.querySelectorAll('main.center > .q:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { blank(p); formula(p); wrap(p); cells(p); slim(p); unfm(p); marksUp(p); arrows(p); gaps(p); prefit(p); tabfit(p, p, 20); wordfit(p); } catch (e) { console.warn('問題の 折り返し', e); } });
     // えらぶ ボタンの 長い ことばも、文節で 折る（「帝国憲｜法」と 切れて いた）
     document.querySelectorAll('.pickb:not([data-wb])').forEach(p => { p.dataset.wb = 1; try { if (!p.querySelector('svg,img,table')) wrap(p); } catch (e) { console.warn('ボタンの 折り返し', e); } }); };
   if (typeof MutationObserver === 'function' && typeof document === 'object') new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
-  window.LecLay = { fmt, run };
+  window.LecLay = { fmt, run, prefit, wrap, tabfit, wordfit };
 })();

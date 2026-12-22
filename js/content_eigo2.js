@@ -163,7 +163,7 @@
     ['hold', 'held', 'held'], ['use', 'used', 'used'], ['play', 'played', 'played'], ['love', 'loved', 'loved'], ['clean', 'cleaned', 'cleaned'], ['sell', 'sold', 'sold'], ['draw', 'drew', 'drawn'], ['grow', 'grew', 'grown']];
   const PP2 = PP.filter(p => p[1] !== p[2]);
   add(J2, '過去分詞(かこぶんし)の 形(かたち)', [
-    () => { const p = pick(PP); return typ(`${big(`${p[0]} － ${p[1]} － （　　）`)}<br>過去分詞(かこぶんし)を 打(う)とう。`, p[2], 't' + p[0]); },
+    () => { const p = pick(PP); return typ(`${big(`${p[0]} － ${p[1]} － <span class="nw">（　　）</span>`)}<br>過去分詞(かこぶんし)を 打(う)とう。`, p[2], 't' + p[0]); },
     () => { const p = pick(PP2); return ch(`${big(p[0])} の 過去分詞(かこぶんし)は？`, [p[2], p[1], p[0] + (p[0].endsWith('e') ? 'd' : 'ed')], p[2], 'c' + p[0]); },
     () => { const p = pick(PP2), ng = shuffle(PP2.filter(x => x[0] !== p[0]).map(x => x[0])).slice(0, 2); return ch(`${big(p[2])} の もとの 形(かたち)は？`, [p[0], ...ng], p[0], 'r' + p[0]); },
   ], `動詞(どうし)には、もとの 形(かたち)・過去形(かこけい)の ほかに ${big('過去分詞(かこぶんし)')} と いう 形(かたち)が あるよ。「〜される」（受(う)け身(み)）の 文(ぶん)で 使(つか)うよ。`,

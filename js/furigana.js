@@ -48,7 +48,8 @@ const Furigana = (() => {
       .replace(/なんほん/g, 'なんぼん').replace(/なんひき/g, 'なんびき')
     // 第485・523・527・531回：漢字の 数え方（3{本|ほん}・4{日|にち}）も 数と いっしょの 読みに する（日は「〜日間」の 日数の 読み）
       .replace(/(^|[^\d.,])(\d{1,2})(\s*)\{(本|匹)\|[^}]*\}/g, (_, pre, n, sp, k) => `${pre}{${n}${k}|${josu(+n, k === '本' ? 'ほん' : 'ひき')}}`)
-      .replace(/(^|[^\d.,])(\d{1,2})(\s*)\{日\|にち\}/g, (m, pre, n) => NICHI[+n] ? `${pre}{${n}日|${NICHI[+n]}}` : m);
+      .replace(/(^|[^\d.,])(\d{1,2})(\s*)\{日\|にち\}/g, (m, pre, n) => NICHI[+n] ? `${pre}{${n}日|${NICHI[+n]}}` : m)
+      .replace(/(^|[^\d.,])(\d{1,2})(\s*)\{日([後間前目])\|にち([ぁ-ん]+)\}/g, (m, pre, n, sp, k, y) => NICHI[+n] ? `${pre}{${n}日|${NICHI[+n]}}{${k}|${y}}` : m);   // 10日後＝とおかご（v699）
     // 第960回：数字の あとの「月」（5月）は がつ
     text = text.replace(/(^|[^\d.,])(\d{1,2})(\s*)\{月\|つき\}/g, (_, pre, n) => `${pre}{${n}月|${{ 4: 'し', 7: 'しち', 9: 'く' }[+n] || (+n >= 10 ? 'じゅう' + (['', 'いち', 'に'][+n - 10] || '') : NUMY[+n])}がつ}`);
     FIX.forEach(([re, to]) => { text = text.replace(re, to); });
@@ -61,9 +62,14 @@ const Furigana = (() => {
     let m;
     while ((m = re.exec(text))) {
       out += plain(text.slice(last, m.index), mode === 'none');
-      const [, kan, yomi] = m;
+      let [, kan, yomi] = m;
+      // 送りがなは ルビの 外に 出す（{上が|あが} → {上|あ}が、{お金|おかね} → お{金|かね}）。2026年12月22日・v699
+      const ok = kan.match(/^([ぁ-ん]*)([\s\S]*[一-鿿々])([ぁ-ん]*)$/);
+      let tail = '';
+      if (ok && (ok[1] || ok[3]) && yomi.length > ok[1].length + ok[3].length && yomi.startsWith(ok[1]) && yomi.endsWith(ok[3])) { out += ok[1]; tail = ok[3]; kan = ok[2]; yomi = yomi.slice(ok[1].length, yomi.length - tail.length); }
       const ruby = mode === 'all' || (typeof mode === 'number' && !learned(kan, mode));
       out += ruby ? `<ruby>${esc(kan)}<rt>${esc(yomi)}</rt></ruby>` : esc(kan);
+      out += tail;
       last = re.lastIndex;
     }
     return out + plain(text.slice(last), mode === 'none');

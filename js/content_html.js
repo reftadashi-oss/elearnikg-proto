@@ -206,8 +206,8 @@
           `  <h1>${k}の 人気</h1>\n  <table border="1">\n${L.map((x, i) => `    <tr><td>${x[0]}</td><td>${n[i]}</td></tr>`).join('\n')}\n  </table>\n`); },
       () => { const D5 = ['げつ', 'か', 'すい'], S = shuffle(['こくご', 'さんすう', 'りか', 'しゃかい', 'おんがく']).slice(0, 3);
         return one(`tb2-${S.join()}`, '  <h1>じかんわり</h1>\n', [
-          { t: `表(ひょう)の 1行目(ぎょう め)に 見出(みだ)し（<b>th</b>）で ${D5.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[0]; const th = tr ? [...tr.querySelectorAll('th')].map(txt) : []; return D5.every((d, i) => th[i] === d); }) },
-          { t: `2行目(ぎょう め)に（<b>td</b>）で ${S.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[1]; const td = tr ? [...tr.querySelectorAll('td')].map(txt) : []; return S.every((s, i) => td[i] === s); }) }],   /* Codex 2周目 第891〜896回：見出しは 別々、br は 1行 1語、li は ちょうど 3つ、alt は 同じ img、表は 1行目と 2行目 */
+          { t: `表(ひょう)の 1行目(ぎょうめ)に 見出(みだ)し（<b>th</b>）で ${D5.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[0]; const th = tr ? [...tr.querySelectorAll('th')].map(txt) : []; return D5.every((d, i) => th[i] === d); }) },
+          { t: `2行目(ぎょうめ)に（<b>td</b>）で ${S.join('・')} を 書(か)く`, ok: ({ D }) => [...D('index.html').querySelectorAll('table')].some(t => { const tr = t.querySelectorAll('tr')[1]; const td = tr ? [...tr.querySelectorAll('td')].map(txt) : []; return S.every((s, i) => td[i] === s); }) }],   /* Codex 2周目 第891〜896回：見出しは 別々、br は 1行 1語、li は ちょうど 3つ、alt は 同じ img、表は 1行目と 2行目 */
           `  <h1>じかんわり</h1>\n  <table border="1">\n    <tr><th>${D5.join('</th><th>')}</th></tr>\n    <tr><td>${S.join('</td><td>')}</td></tr>\n  </table>\n`); },
     ],
     7: [
