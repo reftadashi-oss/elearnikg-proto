@@ -1099,7 +1099,9 @@ function showLecture(must) {
 // 再受講のときの、講義の確認問題（正解すると10問に進める）
 function showCheck() {
   if (hasSound() && !cur.phonesOk) return showPhones(showCheck);
-  const q = cur.unit.make(new Set())[0];
+  const q = cur.nextCheck || cur.unit.make(new Set())[0]; cur.nextCheck = null;
+  // 確認問題だけに 音が ある とき（10問には ない）も、先に ヘッドホンの ページ。同じ 問題に もどる（点検 2026-12-22・v=696）
+  if (soundQ(q) && !cur.phonesOk) { cur.nextCheck = q; return showPhones(showCheck); }
   cur.checkQ = q; cur.redraw = showCheck;
   app().innerHTML = unitHeader() + `<main class="center"><p>${R('{確認|かくにん}の 1{問|もん}')}</p><p class="msg up" id="cmsg"></p>${questionHTML(q)}</main>`;
   bindInput(q, ans => {
@@ -1110,7 +1112,8 @@ function showCheck() {
 
 // 音が出る問題（音楽の「聞く」・リズムを打つ）の前に、ヘッドホンを つける ページを 出す（1回の 単元で 1回だけ）
 // q.tap は 地図の問題（答えの箱を かくす ため）にも ついているので、リズム（tap.p が ある）だけを 音の問題と する
-const hasSound = () => cur.qs.some(q => q.sound || (q.tap && q.tap.p) || /class="say"/.test(q.text || ''));
+const soundQ = q => q.sound || (q.tap && q.tap.p) || /class="say"/.test(q.text || '');
+const hasSound = () => cur.qs.some(soundQ);
 function showPhones(next) {
   cur.afterPhones = next;
   app().innerHTML = unitHeader() + `<main class="lecture"><div class="page"><div class="ptop"><span class="lh how">${R('{始|はじ}める {前|まえ}に')}</span></div>

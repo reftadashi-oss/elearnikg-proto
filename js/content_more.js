@@ -583,7 +583,7 @@
   enVoice();   // 声の 一覧は あとから 入るので、先に 1回 よんで おく
   Snd.say = b => {
     const c = typeof cur !== 'undefined' ? cur : null;
-    if (!(c && c.phonesOk)) { if (c && typeof showPhones === 'function') showPhones(b.closest('.page') ? () => showLecture(true) : showQuestion); return; }
+    if (!(c && c.phonesOk)) { if (c && typeof showPhones === 'function') showPhones(b.closest('.page') ? () => showLecture(true) : cur.redraw || showQuestion); return; }
     const v = enVoice(); if (!v) { b.textContent = '音が 出ないよ'; b.disabled = true; return; }
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(b.dataset.t); u.voice = v; u.lang = v.lang; u.rate = 0.8; speechSynthesis.speak(u); } catch (e) {}
   };

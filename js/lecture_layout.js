@@ -162,12 +162,23 @@
     if (!box) return; [...box.children].forEach(n => { if (!n.matches('span.big, b') || ![...n.children].some(x => x.nodeName === 'BR')) return; const gs = [[]]; [...n.childNodes].forEach(x => x.nodeName === 'BR' ? gs.push([]) : gs[gs.length - 1].push(x));
       const f = document.createDocumentFragment(); gs.forEach((g, i) => { if (i) f.append(document.createElement('br')); const k = n.cloneNode(false); k.append(...g); if (k.textContent.trim()) f.append(k); }); n.replaceWith(f); });
   }
+  // 「→」だけ・「と」だけ・「1192年」だけの ものは、となりと 1つに する（点検 2026-12-22・v=696）
+  const glue = gs => gs.reduce((o, g) => { const p = o[o.length - 1], t = p ? txt(p) : ''; if (p && (t === '→' || p.tie || txt(g) === 'と' || /^(紀元前|前)?\d{1,4}年(ごろ)?$/.test(t))) { p.push(document.createTextNode(' '), ...g); p.tie = txt(g) === 'と'; } else o.push(g); return o; }, []);
   const turned = el => { const g = document.createRange(), tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('rt,rp,svg') ? 2 : 1 }); let n, p = null; while ((n = tw.nextNode())) for (let k = 0; k < n.data.length; k++) { if (/[\s\u2060\u200b]/.test(n.data[k])) continue; g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getClientRects()[0]; if (!b || !b.width) continue; if (p && b.left < p.left - 2 && b.bottom > p.bottom + b.height * .5) return true; p = b; } return false; };
   function segs(box) {
-    if (!box || /^(OL|UL|TABLE)$/.test(box.nodeName)) return; const L = box.querySelector(':scope > .ln') ? [...box.querySelectorAll(':scope > .ln')] : box.querySelector('div,table,svg,ol,ul') ? [] : [box];
+    if (!box || /^(OL|UL|TABLE)$/.test(box.nodeName)) return;
+    // 「→」を 行の おわりに のこさない（つぎの ことばと 同じ 行に。点検 2026-12-22・v=696）
+    { const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,rt,rp,pre,button') ? 2 : 1 }); let n; while ((n = tw.nextNode())) if (/→ /.test(n.data)) n.data = n.data.replace(/→ +/g, '→\u00a0'); }
+    const L = box.querySelector(':scope > .ln') ? [...box.querySelectorAll(':scope > .ln')] : box.querySelector('div,table,svg,ol,ul') ? [] : [box];
     const item = (g, cls) => { const s = document.createElement('span'); s.className = cls; s.append(...g); const tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n, f = null, l = null; while ((n = tw.nextNode())) if (n.data.trim()) { f = f || n; l = n; } else if (!f) n.data = ''; if (f && cls !== 'prsm') { f.data = f.data.trimStart(); l.data = l.data.trimEnd(); } return s; };
     let grid = null; L.forEach(ln => { if (ln.querySelector('svg,button,input')) { grid = null; return; }
-      const has = plainOf(ln).length && /\S\u3000+\s*\S/.test(ln.textContent), kids = has ? cut([...ln.childNodes].map(n => n.cloneNode(true)), '\u3000').filter(g => txt(g)) : [[...ln.childNodes].map(n => n.cloneNode(true))].flat(1).length ? [[...ln.childNodes].map(n => n.cloneNode(true))] : [];
+      const has = plainOf(ln).length && /\S\u3000+\s*\S/.test(ln.textContent), kids = has ? glue(cut([...ln.childNodes].map(n => n.cloneNode(true)), '\u3000').filter(g => txt(g))) : [[...ln.childNodes].map(n => n.cloneNode(true))].flat(1).length ? [[...ln.childNodes].map(n => n.cloneNode(true))] : [];
+      // 数字だけの ならび（30　40　50　60）は、1行に 1つに しない（点検 2026-12-22・v=696）
+const NUM = /^[\d□○？.,]{1,6}$/, bigs = kids.map(g => g.findIndex(x => x.nodeType === 1 && NUM.test(txt([x]))));
+      if (kids.length > 2 && bigs.every((k, q) => k >= 0 && (!q || !txt(kids[q].slice(0, k))) && (q === kids.length - 1 || !txt(kids[q].slice(k + 1))))) {
+        grid = null; const L_ = kids.length - 1, head = kids[0].slice(0, bigs[0]), tail = kids[L_].slice(bigs[L_] + 1), row = document.createElement('span'); row.className = 'nums'; row.append(...kids.map((g, q) => g[bigs[q]]));
+        ln.replaceChildren(...[txt(head) && item(head, 'lsg'), row, txt(tail) && item(tail, 'lsg')].filter(Boolean)); ln.classList.add('lst'); return; }
+      if (kids.filter(g => /^([^：]{1,8}：)?[\d□○？.,]{1,6}$/.test(txt(g))).length > 2) { grid = null; return; }
       const ar = kids.map(g => cut(g.map(n => n.cloneNode(true)), '→').filter(x => txt(x))), pair = ar.length && ar.every((x, i) => x.length === 2 && (txt(kids[i]).match(/→/g) || []).length === 1 && !/[。、]/.test(txt(kids[i])) && txt(x[0]).length <= 18 && txt(x[1]).length <= 14);
       if (!((kids.length > 1 && (pair || turned(ln))) || (pair && grid))) { grid = null; return; }
       if (pair) { const old = grid; grid = grid || item([], 'prsg'); ar.forEach(([a, b]) => grid.append(item(a, 'prsa'), item([document.createTextNode('→')], 'prsm'), item(b, 'prsb'))); if (old) ln.remove(); else { ln.replaceChildren(grid); ln.classList.add('lst'); } }
