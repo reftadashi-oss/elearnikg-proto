@@ -9,21 +9,33 @@ const MoneyLab = (() => {
     etfDigits: 4, etfPrice0: 50, splitThreshold: 300,        // 口数は小数4けた、分割は300をこえたら（仮）
     reserveRate: 1.1,                                        // 買い注文の取り置き＝株数×今の値段×1.1
   };
-  // 10セクター（名前は仕様書4章）。最初の株価・配当率・値動きの大きさは仮
+  // 10セクター（名前は仕様書4章。2026年12月24日に 鉄道・お店 → 鉄・金属と 家・ビル）。最初の株価・配当率・値動きの大きさは仮
+  // 配当率の順番は、本物の業種別ETFの分配金の多い順（2026年12月24日。平均 0.63% は前と同じ）
   const SECTORS = [
-    ['food', '{食品|しょくひん}', 120, 0.005, 0.02], ['drug', '{薬|くすり}', 150, 0.005, 0.02],
-    ['auto', '{自動車|じどうしゃ}', 100, 0.009, 0.04], ['elec', '{電気製品|でんきせいひん}', 200, 0.002, 0.035],
-    ['play', '{遊|あそ}び・{通信|つうしん}', 180, 0.002, 0.035], ['power', '{電気|でんき}・ガス', 60, 0.01, 0.02],
-    ['rail', '{鉄道|てつどう}・{運送|うんそう}', 90, 0.005, 0.025], ['shop', 'お{店|みせ}', 80, 0.002, 0.03],
-    ['bank', '{銀行|ぎんこう}', 50, 0.01, 0.05], ['oil', '{石油|せきゆ}・エネルギー', 70, 0.01, 0.05],
+    ['food', '{食品|しょくひん}', 120, 0.009, 0.02], ['drug', '{薬|くすり}', 150, 0.008, 0.02],
+    ['auto', '{自動車|じどうしゃ}', 100, 0.006, 0.04], ['elec', '{電気製品|でんきせいひん}', 200, 0.002, 0.035],
+    ['play', '{遊|あそ}び・{通信|つうしん}', 180, 0.004, 0.035], ['power', '{電気|でんき}・ガス', 60, 0.005, 0.02],
+    ['metal', '{鉄|てつ}・{金属|きんぞく}', 90, 0.005, 0.05], ['estate', '{家|いえ}・ビル', 80, 0.006, 0.025],
+    ['bank', '{銀行|ぎんこう}', 50, 0.008, 0.05], ['oil', '{石油|せきゆ}・エネルギー', 70, 0.01, 0.05],
   ].map(([id, name, p0, div, vol]) => ({ id, name, p0, div, vol }));
   const SEC = Object.fromEntries(SECTORS.map(s => [s.id, s]));
   const ETF_NAME = 'ETF「ROOT10」';
 
   const floor4 = x => Math.floor(x * 1e4 + 1e-9) / 1e4;
+  // 前の 業種（鉄道・お店）で 保存した データを、新しい 業種に 読みかえる（試作品だけ。株数や 値段は そのまま）
+  const RENAMED = { rail: 'metal', shop: 'estate' };
+  function renameSectors(ml) {
+    const key = o => { if (o) for (const k in RENAMED) if (k in o) { o[RENAMED[k]] = o[k]; delete o[k]; } };
+    [ml.prices, ml.prev, ml.dps, ml.proposal && ml.proposal.rates].forEach(key);
+    (ml.history || []).forEach(h => key(h.prices));
+    Object.values(ml.hold || {}).forEach(h => { key(h.sec); key(h.divCarry); });
+    (ml.orders || []).forEach(o => { o.asset = RENAMED[o.asset] || o.asset; });
+    (ml.splits || []).forEach(x => { x.id = RENAMED[x.id] || x.id; });
+  }
   const S = () => {
     const st = Store.get();
     if (!st.ml) st.ml = { week: 0, month: 0, prices: Object.fromEntries(SECTORS.map(s => [s.id, s.p0])), prev: {}, etf: C.etfPrice0, etfPrev: C.etfPrice0, orders: [], hold: {}, time: [], log: [], seq: 1, cal: new Date().getMonth() };
+    if ('rail' in st.ml.prices) { renameSectors(st.ml); Store.save(); }
     if (!st.ml.dps) st.ml.dps = Object.fromEntries(SECTORS.map(s => [s.id, Math.round(Math.round(st.ml.prices[s.id]) * s.div * 100) / 100]));
     if (!st.ml.history) {
       if (st.ml.week === 0 && !st.ml.orders.length) { st.ml.history = []; longRun(st.ml); }   // 新しく作るとき：6年分を動かす

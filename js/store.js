@@ -132,7 +132,7 @@ const Store = (() => {
 
   // ---- ログイン（5回まちがえたらロック） ----
   async function login(username, pw) {
-    const u = S.users.find(x => x.username === username.trim());
+    const u = S.users.find(x => x.username.toLowerCase() === username.trim().toLowerCase());   // 大文字で 入れても 入れる（v=700）
     if (!u) return { ok: false, msg: 'ユーザー名かパスワードがちがいます' };
     if (stopped(u)) return { ok: false, msg: 'このアカウントは もう つかえません（退会・卒業・スポット会員）' };
     if (u.locked) return { ok: false, locked: true };
@@ -189,7 +189,7 @@ const Store = (() => {
     S.users = S.users.filter(u => !gone.includes(u.id) && !(u.role === 'parent' && !u.kids.length));
     S.attempts = S.attempts.filter(a => !gone.includes(a.child)); S.ledger = S.ledger.filter(l => !gone.includes(l.child));
     for (const k of ['typing', 'html']) if (S[k]) S[k] = S[k].filter(r => !gone.includes(r.child));   // タイピングの 記録・HTMLの 作品も 消す
-    gone.forEach(id => { delete S.attendance[id]; if (S.road) delete S.road[id]; if (S.marks) delete S.marks[id]; if (S.hiwari) delete S.hiwari[id]; });
+    gone.forEach(id => { try { localStorage.removeItem('root-el-pause-' + id); } catch (e) {} delete S.attendance[id]; if (S.road) delete S.road[id]; if (S.marks) delete S.marks[id]; if (S.hiwari) delete S.hiwari[id]; });
     const ml = S.ml; if (ml) {
       gone.forEach(id => { if (ml.hold) delete ml.hold[id]; if (ml.snap) delete ml.snap[id]; });
       ['orders', 'time', 'ex'].forEach(k => { if (ml[k]) ml[k] = ml[k].filter(x => !gone.includes(x.child)); });
@@ -215,8 +215,8 @@ const Store = (() => {
     return added;
   }
   // 遠くに 住む 親戚の 子に 使って もらう アカウント（2026年11月17日 社長）。どの 端末でも 同じ アカウントで 入れるよう、ここに 書く。
-  // 本名を 出す ことは 社長が 了承した（2026年11月17日）。年長・年少の 子なので、画面の 上には 学年の かわりに label を 出す。内容は ふつうの 1年生として 進む。自動ログアウト しない（app.js の noIdle）
-  const GUESTS = [{ id: 'g1', username: 'miyu', name: '村上 望悠', ruby: '{村上|むらかみ} {望悠|みゆ}', label: '{年長|ねんちょう}' }, { id: 'g2', username: 'sawa', name: '村上 沙環', ruby: '{村上|むらかみ} {沙環|さわ}', label: '{年少|ねんしょう}' }];
+  // 画面の 名前は 仮の 名前に する（v=700）。年長・年少の 子なので、画面の 上には 学年の かわりに label を 出す。内容は ふつうの 1年生として 進む。自動ログアウト しない（app.js の noIdle）
+  const GUESTS = [{ id: 'g1', username: 'miyu', name: 'ゲスト1', label: '{年長|ねんちょう}' }, { id: 'g2', username: 'sawa', name: 'ゲスト2', label: '{年少|ねんしょう}' }];
   async function addGuests() {
     let added = false;
     for (const t of GUESTS) {
@@ -229,7 +229,7 @@ const Store = (() => {
   }
   async function init() { S = load(); if (!S) await seed(); else { const a = await addTester(), b = await addGuests(); if (a || b) save(); } purge(); }
   // 架空のデータを 作りなおす。先生が 変えた ロードマップ（plan・startDef・planLog）は のこす（2026年11月15日）
-  async function reset() { const keep = S ? { plan: S.plan, startDef: S.startDef, planLog: S.planLog } : {}; localStorage.removeItem(KEY); await seed(); Object.entries(keep).forEach(([k, v]) => { if (v) S[k] = v; }); save(); }
+  async function reset() { const keep = S ? { plan: S.plan, startDef: S.startDef, planLog: S.planLog } : {}; S && S.users.forEach(u => localStorage.removeItem('root-el-pause-' + u.id)); localStorage.removeItem(KEY); await seed(); Object.entries(keep).forEach(([k, v]) => { if (v) S[k] = v; }); save(); }
 
   return { init, reset, save, get: () => S, today, dayOf, attemptsOf, balance, addAttempt, login, resetPassword,
     openAccount, closeAccount, reopen, stopped, purgeDay, purge, openTeacher, kidsOf, setGrade, rename, promoteAll, changePassword,

@@ -138,7 +138,7 @@ function mlHandHTML() {
     <table class="list"><tr><th>日にち</th><th>子ども</th><th>物品</th><th>状態</th><th></th></tr>
     ${open.map(e => `<tr><td>${exDate(e.at)}</td><td>${esc(kids[e.child] ? kids[e.child].name : e.child)}</td><td>${plain(ML.GOOD[e.goods].name)}${e.size ? `（${e.size}）` : ''}</td><td>${e.status}</td>
       <td><button class="primary" onclick="ML.advanceEx('${e.id}');showTeacher('ml')">${BTN[e.status]}</button>
-      <button onclick="if(confirm('キャンセルして ${e.price}ルトを もどします'))ML.cancelEx('${e.id}',true),showTeacher('ml')">キャンセル</button></td></tr>`).join('') || '<tr><td colspan="5">ありません</td></tr>'}</table>`;
+      <button onclick="if(confirm('キャンセルして${e.price}ルトをもどします'))ML.cancelEx('${e.id}',true),showTeacher('ml')">キャンセル</button></td></tr>`).join('') || '<tr><td colspan="5">ありません</td></tr>'}</table>`;
 }
 // ふりかえり（仕様書 8-1）：売った株ごとに、買ったときの目的と理由、売った結果（損益）を出す
 function mlReview(low) {
@@ -585,18 +585,18 @@ function mlProposalHTML() {
   const sn = s => Furigana.render(s.name, 'none');
   let body;
   if (!p || p.status === '期限切れ') {
-    body = `<p>${p ? '<span class="warn">前の案は、承認されないまま月曜をすぎました（株価は据え置き）。</span> ' : ''}いま、案は ありません。${ml.missed ? `<b>反映されていない週が ${ml.missed}週</b> あります（次の案で まとめて反映）。` : ''}</p>
+    body = `<p>${p ? '<span class="warn">前の案は、承認されないまま月曜をすぎました（株価は据え置き）。</span> ' : ''}いま、案はありません。${ml.missed ? `<b>反映されていない週が${ml.missed}週</b>あります（次の案でまとめて反映）。` : ''}</p>
       <p><button class="primary" onclick="ML.propose();showTeacher('ml')">金曜の「株価の案」を作る</button>
-      <button onclick="if(confirm('承認された案が ないまま、月曜の処理を します（株価は 据え置き。注文の約定は します）'))ML.monday(false),showTeacher('ml')">案なしで 月曜にする（据え置きのテスト）</button></p>`;
+      <button onclick="if(confirm('承認された案がないまま、月曜の処理をします（株価は据え置き。注文の約定はします）'))ML.monday(false),showTeacher('ml')">案なしで月曜にする（据え置きのテスト）</button></p>`;
   } else {
     const re = ML.etfRate(p.rates), rows = ML.SECTORS.map(s => { const now = ml.prices[s.id], nx = now * (1 + p.rates[s.id]); return { s, r: p.rates[s.id], now: Math.round(now), nx: Math.round(nx) }; });
     const big = rows.filter(x => Math.abs(x.r) >= BIG), split = rows.filter(x => x.nx > ML.C.splitThreshold), same = rows.filter(x => x.nx === x.now);
-    const comment = [`上がった ${rows.filter(x => x.r > 0).length}セクター・下がった ${rows.filter(x => x.r < 0).length}セクター。`,
-      big.length ? `大きく動いた（±${BIG * 100}%以上）：${big.map(x => `${sn(x.s)}（${(x.r > 0 ? '＋' : '−') + Math.abs(x.r * 100).toFixed(1)}%）`).join('、')}。数字が おかしくないか 見てください。` : `大きく動いた（±${BIG * 100}%以上）セクターは ありません。`,
-      split.length ? `株式分割の見込み（${ML.C.splitThreshold}ルトを こえる）：${split.map(x => sn(x.s)).join('、')}。` : '',
-      same.length ? `先週と 同じ値段：${same.map(x => sn(x.s)).join('、')}（取りこぼしでないか 確かめる）。` : '',
-      p.weeks > 1 ? `<b>${p.weeks}週分を まとめた案です</b>（前の週が 承認されなかったため）。` : ''].filter(Boolean);
-    const st = p.status === '提案中' ? '<span class="warn">まだ 承認していません</span>' : p.status === '承認' ? `<b class="st-done">承認ずみ</b>（${esc(p.byName)}・${dt(p.byAt)}）。月曜の朝に 反映されます` : `<span class="warn">差し戻し</span>（${esc(p.byName)}・${dt(p.byAt)}）理由：${esc(p.reason || '')}`;
+    const comment = [`上がった${rows.filter(x => x.r > 0).length}セクター・下がった${rows.filter(x => x.r < 0).length}セクター。`,
+      big.length ? `大きく動いた（±${BIG * 100}%以上）：${big.map(x => `${sn(x.s)}（${(x.r > 0 ? '＋' : '−') + Math.abs(x.r * 100).toFixed(1)}%）`).join('、')}。数字がおかしくないか見てください。` : `大きく動いた（±${BIG * 100}%以上）セクターはありません。`,
+      split.length ? `株式分割の見込み（${ML.C.splitThreshold}ルトをこえる）：${split.map(x => sn(x.s)).join('、')}。` : '',
+      same.length ? `先週と同じ値段：${same.map(x => sn(x.s)).join('、')}（取りこぼしでないか確かめる）。` : '',
+      p.weeks > 1 ? `<b>${p.weeks}週分をまとめた案です</b>（前の週が承認されなかったため）。` : ''].filter(Boolean);
+    const st = p.status === '提案中' ? '<span class="warn">まだ承認していません</span>' : p.status === '承認' ? `<b class="st-done">承認ずみ</b>（${esc(p.byName)}・${dt(p.byAt)}）。月曜の朝に反映されます` : `<span class="warn">差し戻し</span>（${esc(p.byName)}・${dt(p.byAt)}）理由：${esc(p.reason || '')}`;
     body = `<p>${ml.week + 1}週目の案（作った日時：${dt(p.at)}）　${st}</p>
       <table class="list" style="max-width:720px"><tr><th>セクター</th><th>先週（今の値段）</th><th>今週の案</th><th>変化率</th></tr>
         ${rows.map(x => `<tr><td>${sn(x.s)}</td><td>${x.now}</td><td><b>${x.nx}</b></td><td>${pc(x.r)}</td></tr>`).join('')}
@@ -604,13 +604,13 @@ function mlProposalHTML() {
       <p><b>コメント（決まった形の文）</b><br>${comment.join('<br>')}</p>
       <p>${p.status === '提案中' ? `<button class="primary" onclick="ML.approve(me.id,me.name);showTeacher('ml')">承認する</button>
           <button onclick="mlReject()">差し戻す（理由を書く）</button>` : ''}
-        ${p.status === '差し戻し' ? `<button class="primary" onclick="ML.propose();showTeacher('ml')">データを取り直して、もう一度 案を作る</button>` : ''}
+        ${p.status === '差し戻し' ? `<button class="primary" onclick="ML.propose();showTeacher('ml')">データを取り直して、もう一度案を作る</button>` : ''}
         ${p.status === '承認' ? `<button class="primary" onclick="ML.monday(false);showTeacher('ml')">月曜の処理をする（案を反映・注文の約定）</button>`
-          : `<button onclick="if(confirm('承認していない まま、月曜の処理を します（株価は 据え置き。注文の約定は します）'))ML.monday(false),showTeacher('ml')">承認しないで 月曜にする（据え置きのテスト）</button>`}</p>`;
+          : `<button onclick="if(confirm('承認していないまま、月曜の処理をします（株価は据え置き。注文の約定はします）'))ML.monday(false),showTeacher('ml')">承認しないで月曜にする（据え置きのテスト）</button>`}</p>`;
   }
   const past = (ml.pastProposals || []).slice(-5).reverse();
   return `<div class="summary"><h3>株価の承認（金曜の案 → 先生が承認 → 月曜に反映）</h3>${body}
-    <p class="note">できるのは「承認」か「差し戻し」だけ（数字は 書きかえられない）。承認した人と時刻は 記録に のこる。試作品では、案は 乱数で作る（本番は 実際の業種別ETFの 金曜の終値。コメントは Claude が セクターの変化率だけを見て作る）。</p>
+    <p class="note">できるのは「承認」か「差し戻し」だけ（数字は書きかえられない）。承認した人と時刻は記録にのこる。試作品では、案は乱数で作る（本番は実際の業種別ETFの金曜の終値。コメントは Claude がセクターの変化率だけを見て作る）。</p>
     ${past.length ? `<details class="detail"><summary>これまでの案（新しい順・5件）</summary><table class="list" style="max-width:720px"><tr><th>週</th><th>結果</th><th>承認・差し戻しした人</th><th>時刻</th></tr>
       ${past.map(x => `<tr><td>${x.week}週目${x.weeks > 1 ? `（${x.weeks}週分）` : ''}</td><td>${x.status === '期限切れ' ? '承認なし（据え置き）' : x.status}</td><td>${esc(x.byName)}</td><td>${x.byAt ? dt(x.byAt) : ''}</td></tr>`).join('')}</table></details>` : ''}</div>`;
 }
@@ -626,12 +626,12 @@ function mlTeacherHTML() {
   const chg = (now, prev) => { if (!prev) return '-'; const d = now - prev; return `<span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '▲＋' : d < 0 ? '▼−' : '±'}${Math.abs(d / prev * 100).toFixed(1)}%</span>`; };
   // 記録：「-293週目」は日付（yyyy/mm/dd）に、「drug」などは名前に直して出す
   const logText = x => x.replace(/^(-?\d+)週目：/, (m, w) => `${weekDate(Number(w)).replace(/-/g, '/')}：`)
-    .replace(/^(.*?：)(\w+) を分割/, (m, p, id) => `${p}${ML.SEC[id] ? Furigana.render(ML.SEC[id].name, 'none') : id} を分割`);
+    .replace(/^(.*?：)(\w+) を分割/, (m, p, id) => `${p}${ML.SEC[id] ? Furigana.render(ML.SEC[id].name, 'none') : id}を分割`);
   return `${mlProposalHTML()}
-    <div class="summary" style="border-left-color:#b9770e"><b>🧪 試作品だけ：時間を進めるボタン</b>（本番には ありません。本番は カレンダーどおりに 進みます）
-    <p class="note">架空のデータを 作ってから、ボタンで <b>${ml.week}週・${ml.month}か月</b> 進めました。</p>
+    <div class="summary" style="border-left-color:#b9770e"><b>🧪 試作品だけ：時間を進めるボタン</b>（本番にはありません。本番はカレンダーどおりに進みます）
+    <p class="note">架空のデータを作ってから、ボタンで<b>${ml.week}週・${ml.month}か月</b>進めました。</p>
     <div class="btns">
-      <button title="案 → 承認 → 月曜の処理（株価・分割・約定）を 自動で" onclick="ML.monday(true);showTeacher('ml')">1週間進める（自動で承認）</button>
+      <button title="案 → 承認 → 月曜の処理（株価・分割・約定）を自動で" onclick="ML.monday(true);showTeacher('ml')">1週間進める（自動で承認）</button>
       <button title="4週＋月末の処理" onclick="for(let i=0;i<4;i++)ML.monday(true);ML.monthEnd();showTeacher('ml')">1か月進める（自動で承認）</button>
       <button title="利息・定期・配当・ETFの再投資と信託報酬" onclick="ML.monthEnd();showTeacher('ml')">月末の処理だけ</button>
       <button onclick="Store.children().forEach(c=>Store.get().ledger.push({child:c.id,at:new Date().toISOString(),amount:500,memo:'テスト用の入金'}));Store.save();showTeacher('ml')">全員に＋500ルト</button>

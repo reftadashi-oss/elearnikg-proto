@@ -118,7 +118,7 @@ const Hiwari = (() => {
     const line = (r, tag, k) => `<button class="unit s-${UNITS[r.unit].subject}" onclick="Hiwari.go(${k})">${SUBJ_ICO[UNITS[r.unit].subject] || ''}<span class="nm">${nm(r.unit)}</span><span class="tag">${tag}</span></button>`;
     let h = `<h2 class="hiday">${R('きょうの {勉強|べんきょう}')}${rest || !rs.length ? '' : `<small>${setName(s)}</small>`}</h2>`;
     if (nx) h += `<div class="rec-main">${mission(nx.unit, '', `Hiwari.go(${rs.indexOf(nx)})`)}</div>
-      <div class="units rec-sub hirow">${rs.map((r, i) => r === nx ? '' : r.a ? `<div class="unit hidone s-${UNITS[r.unit].subject}">${SUBJ_ICO[UNITS[r.unit].subject] || ''}<span class="nm">${nm(r.unit)}</span><span class="tag">${ICO.check}${R('おわり')}</span></div>`
+      <div class="units rec-sub hirow">${rs.map((r, i) => r === nx ? '' : r.a ? `<div class="unit hidone ${s.pend.some(x => x.unit === r.unit) ? 'again' : ''} s-${UNITS[r.unit].subject}">${SUBJ_ICO[UNITS[r.unit].subject] || ''}<span class="nm">${nm(r.unit)}</span><span class="tag">${good(r.a) || !s.pend.some(x => x.unit === r.unit) && !s.alert.some(x => x.unit === r.unit) ? ICO.check + R('おわり') : R('あとで もう{一度|いちど}')}</span></div>`
         : r.skip ? `<div class="unit hidone s-${UNITS[r.unit].subject}">${SUBJ_ICO[UNITS[r.unit].subject] || ''}<span class="nm">${nm(r.unit)}</span><span class="tag">${R('パソコンで')}</span></div>` : line(r, '', i)).join('')}</div>`;
     else if (rest) h += `<div class="hiend">${ICO.check}<b>${R('きょうの {分|ぶん}は おしまい')}</b>${s.wait || s.end ? '' : `<button onclick="Hiwari.more()">${R('もう 1セット')}</button>`}</div>`;
     else h += `<div class="hiend">${ICO.check}<b>${s.wait ? R(`${s.g}{年|ねん}の セットは ぜんぶ おわり`) : R('ぜんぶ おわり')}</b></div>`;
@@ -139,30 +139,31 @@ const Hiwari = (() => {
     const line = r.hi.re && !r.ruto ? '' : r.kind === 'practice' ? R('ルトなしで {進|すす}んだよ') : r.invalid ? R('ルトは 0です') : R(`<b class="big">${r.ruto}</b> ルト もらえたよ`) + (up ? `<br><small>${R(r.notes.some(x => /まんてん/.test(x)) ? '3{回|かい}とも まんてん' : '3{回|かい}とも {合格|ごうかく}')}</small>` : '');
     const re = nx ? null : retry(s);   // 3回 おわって、やり直しが ある ときは、結果の 画面から すぐ できる（2026-12-22）
     list = nx ? [nx] : re ? [re] : [];
-    return { line, end: fin, btn: nx ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx.unit].name)}</small></button>` : re ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('やりなおし')}<br><small>${R(UNITS[re.unit].name)}</small></button>` : '' };
+    const left = !r.hi.re && !r.hi.late && !fin && !resting(s) ? rows(s).filter(x => !x.a && !x.skip).length : 0;   // きょうは あと 何回（v=700）
+    return { line, end: fin, left, btn: nx ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx.unit].name)}</small></button>` : re ? `<button class="primary big rnext" onclick="Hiwari.go(0)">${R('やりなおし')}<br><small>${R(UNITS[re.unit].name)}</small></button>` : '' };
   };
   const has = u => active() && (list.some(r => r.unit === u) || rows(state(me.id)).some(r => r.unit === u));
 
   // ---- 先生の 画面 ----
-  const nowText = kid => { if (!active(kidOf(kid))) return '－'; const s = state(kid); return s.end ? 'ぜんぶ おわり' : s.wait ? `${s.g}年 おわり（仕上げ まち）` : `${s.g <= 6 ? `${s.g}年` : `中${s.g - 6}`} ${s.n + 1}セット目`; };
+  const nowText = kid => { if (!active(kidOf(kid))) return '－'; const s = state(kid); return s.end ? 'ぜんぶおわり' : s.wait ? `${s.g}年おわり（仕上げまち）` : `${s.g <= 6 ? `${s.g}年` : `中${s.g - 6}`} ${s.n + 1}セット目`; };
   const todayText = kid => active(kidOf(kid)) ? `${state(kid).td.filter(a => !a.hi.re).length} / ${3 * quota()}` : '－';
   function alertBlock(kids) {
     const l = kids.filter(active).flatMap(c => state(c.id).alert.map(x => ({ c, ...x }))); if (!l.length) return '';
-    return `<div class="summary hialert"><h3>教えて ほしい 勉強（2日 続けて 不合格）</h3>${l.map(x => `<p><b>${esc(x.c.name)}</b>　${R(UNITS[x.unit].name)}　${x.ng.map(a => `${+a.day.slice(5, 7)}/${+a.day.slice(8)} ${a.score}点`).join('、')} <button class="primary" onclick="Hiwari.taught('${x.c.id}','${x.unit}')">教えた</button></p>
-      <details class="detail"><summary>まちがえた 問題を 見る</summary>${x.ng.map(a => attemptDetail(a, `${+a.day.slice(5, 7)}/${+a.day.slice(8)}`)).join('')}</details>`).join('')}
-      <p class="note">「教えた」を 押すと 消えて、子どもの やり直しに もどります。子どもの 画面には 出ません。</p></div>`;
+    return `<div class="summary hialert"><h3>教えてほしい勉強（2日続けて不合格）</h3>${l.map(x => `<p><b>${esc(x.c.name)}</b>　${R(UNITS[x.unit].name)}　${x.ng.map(a => `${+a.day.slice(5, 7)}/${+a.day.slice(8)} ${a.score}点`).join('、')} <button class="primary" onclick="Hiwari.taught('${x.c.id}','${x.unit}')">教えた</button></p>
+      <details class="detail"><summary>まちがえた問題を見る</summary>${x.ng.map(a => attemptDetail(a, `${+a.day.slice(5, 7)}/${+a.day.slice(8)}`)).join('')}</details>`).join('')}
+      <p class="note">「教えた」を押すと消えて、子どものやり直しにもどります。子どもの画面には出ません。</p></div>`;
   }
   const taught = (kid, u) => { box(kid).taught[u] = new Date().toISOString(); Store.save(); showTeacher('today'); };
   function adminHTML(kid) {
     const c = kidOf(kid); if (!active(c)) return '';
     const s = state(kid), gs = Object.keys(HIWARI).map(Number);
-    return `<div class="summary"><h3>日割り（1日 3回の メニュー）</h3><p>いま：<b>${nowText(kid)}</b>${s.pend.length ? `　やり直し ${s.pend.length}こ` : ''}</p>
+    return `<div class="summary"><h3>日割り（1日3回のメニュー）</h3><p>いま：<b>${nowText(kid)}</b>${s.pend.length ? `　やり直し${s.pend.length}こ` : ''}</p>
       ${s.wait || s.end ? '' : `<ol>${rows(s).map(r => `<li>${R(UNITS[r.unit].name)}${r.a ? `（おわり・${r.a.score}点）` : ''}</li>`).join('')}</ol>`}
-      <p><select id="hig">${gs.map(g => `<option value="${g}" ${g === s.g ? 'selected' : ''}>${g <= 6 ? `${g}年` : `中${g - 6}`}（${setsOf(g).length}セット）</option>`).join('')}</select> の <input id="hin" type="number" min="1" value="${Math.min(s.n + 1, setsOf(s.g).length)}" style="width:5em"> セット目から <button onclick="Hiwari.move('${kid}')">ここから 始める</button></p></div>`;
+      <p><select id="hig">${gs.map(g => `<option value="${g}" ${g === s.g ? 'selected' : ''}>${g <= 6 ? `${g}年` : `中${g - 6}`}（${setsOf(g).length}セット）</option>`).join('')}</select> の <input id="hin" type="number" min="1" value="${Math.min(s.n + 1, setsOf(s.g).length)}" style="width:5em"> セット目から <button onclick="Hiwari.move('${kid}')">ここから始める</button></p></div>`;
   }
   function move(kid) {
     const g = +$('#hig').value, n = Math.round(+$('#hin').value);
-    if (!(n >= 1 && n <= setsOf(g).length)) return alert(`1から ${setsOf(g).length}までの 数を 入れてください`);
+    if (!(n >= 1 && n <= setsOf(g).length)) return alert(`1から${setsOf(g).length}までの数を入れてください`);
     box(kid).start = { g, n: n - 1, at: new Date().toISOString() }; Store.save(); tKid = kid; showTeacher('child');
   }
   return { active, state, rows, next, judge, home, side, after, go, more, has, special, nowText, todayText, alertBlock, taught, adminHTML, move, paidOut: () => { const s = state(me.id); return s.paid >= 3 * quota(); } };

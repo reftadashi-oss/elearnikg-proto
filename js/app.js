@@ -42,14 +42,14 @@ let idleTimer = null;
 const ML_IDLE_SEC = 30;
 const idleMs = () => me && me.role === 'child' && document.querySelector('main.ml') ? ML_IDLE_SEC * 1000 : IDLE_MIN * 60000;
 // 先生のアカウントは 自動ログアウトしない（2026年11月12日）。テスト用の アカウント（admin・admin1234）も しない（11月15日 社長）
-function touch() { clearTimeout(idleTimer); if (me && me.role !== 'teacher' && !me.test && !me.noIdle) idleTimer = setTimeout(() => { if (typeof glossClose === 'function') glossClose(); logout(); alert('しばらく つかわなかったので、ログアウトしました'); }, idleMs()); }
+function touch() { clearTimeout(idleTimer); if (me && me.role !== 'teacher' && !me.test && !me.noIdle) idleTimer = setTimeout(() => { if (typeof glossClose === 'function') glossClose(); const mid = inQuiz() && cur.kept; logout(); alert('しばらく つかわなかったので、ログアウトしました' + (mid ? '。こたえた ところは のこって いるよ' : '')); }, idleMs()); }
 ['click', 'keydown', 'wheel', 'touchstart'].forEach(e => document.addEventListener(e, touch, { passive: true }));
 
 function logout() { sessionStorage.removeItem('loginAt'); me = null; testBack = null; sessionStorage.removeItem('me'); bodyClass(); showLogin(); }
 // テスト用の アカウント（me.test）：子どもの 画面と 先生の 画面を、ログインし直さずに 行き来できる（2026年11月15日 社長。試作品だけ）
 let testBack = null;
 function testToTeacher() { testBack = me.id; me = Store.get().users.find(u => u.role === 'teacher'); route(); }
-// 親戚の 子（みゆ・さわ）：その端末に 残っている 記録を、先生の画面の「子どもごと」で 見られるように する（2026年11月17日 社長。試作品だけ）
+// 親戚の 子（ゲスト1・2）：その端末に 残っている 記録を、先生の画面の「子どもごと」で 見られるように する（2026年11月17日 社長。試作品だけ）
 const isGuest = u => !!u && (u.id === 'g1' || u.id === 'g2');
 function guestToTeacher() { const kid = me.id; testBack = kid; tKid = kid; tTab = 'child'; me = Store.get().users.find(u => u.role === 'teacher'); route(); }
 function testReturn() { me = Store.get().users.find(u => u.id === testBack) || null; testBack = null; route(); }
@@ -68,12 +68,12 @@ function halfOnly(el, onBad) {
   el.addEventListener('compositionend', () => setTimeout(fix, 0));
   el.addEventListener('blur', fix);
 }
-function showLogin(msg = '') {
+function showLogin(msg = '', keep = '') {   // keep：まちがえた ときも ユーザー名は のこす（v=700）
   viewMode = 'all';
   app().innerHTML = `
   <div class="loginwrap"><div class="card login">
     <h1 class="logo"><b>ROOT</b><span>Eラーニング</span></h1>
-    <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
+    <label><span>${R('ユーザー{名|めい}')}</span><input id="u" autocomplete="off" value="${esc(keep)}"${msg ? ' aria-invalid="true"' : ''} aria-describedby="ue"><small class="ferr" id="ue"></small></label>
     <label>パスワード<span class="pwrow"><input id="p" type="password"${msg ? ' aria-invalid="true"' : ''} aria-describedby="pe"><button type="button" id="eye" aria-pressed="false" aria-label="パスワードを 見せる" title="パスワードを 見せる">${ICO.eye}</button></span><small class="ferr" id="pe"></small></label>
     <button id="go" class="primary">ログイン</button>
     <p class="msg" role="alert">${msg ? `<span>${msg}</span>` : ''}</p>
@@ -82,7 +82,7 @@ function showLogin(msg = '') {
     <p class="note">${R('{試作品|しさくひん}です。{画面|がめん}に {出|で}る {名前|なまえ}は すべて {架空|かくう}です。')}</p>
     <button id="demo">${R('{見本|みほん}の 1{年生|ねんせい}で ためす')}</button>
   </div></div>`;
-  $('#u').focus();
+  $(keep ? '#p' : '#u').focus();
   const ferr = (id, t) => { $('#' + id + 'e').innerHTML = t; $('#' + id).setAttribute('aria-invalid', t ? 'true' : 'false'); };
   const go = async (u = $('#u').value.trim(), pw = $('#p').value) => {
     if ($('#go').disabled) return;
@@ -92,8 +92,8 @@ function showLogin(msg = '') {
     $('#go').disabled = true;   // 二度 おし しない（入る まで 押せない 色）
     const r = await Store.login(u, pw);
     if (r.ok) { me = r.user; sessionStorage.setItem('me', me.id); sessionStorage.setItem('loginAt', Date.now()); touch(); route(); }
-    else if (r.locked) showLogin(R('ロックされました。{先生|せんせい}に {言|い}ってね。'));
-    else showLogin(R('ユーザー{名|めい}か パスワードが ちがいます') + (r.left ? R(`（あと${r.left}{回|かい}）`) : ''));
+    else if (r.locked) showLogin(R('ロックされました。{先生|せんせい}に {言|い}ってね。'), u);
+    else showLogin(R('ユーザー{名|めい}か パスワードが <span class="nw">ちがいます</span>') + (r.left ? R(`（あと${r.left}{回|かい}）`) : ''), u);
   };
   $('#go').onclick = () => go();
   $('#demo').onclick = () => go('r101', '1234');   // 試作品だけ（本番には 作らない）。README の 見本の 子
@@ -455,13 +455,13 @@ function testGrade(g) { const u = Store.get().users.find(x => x.id === me.id); i
 const nowrapParen = h => h.replace(/[（(【][^（()）【】]{1,60}[）)】]/g, m => `<span class="nw">${m}</span>`);
 function showTop() {
   delete document.body.dataset.subj;   // 講義・問題の 画面の 教科の 色を もどす
-  const hist = Store.attemptsOf(me.id);
+  const hist = Store.attemptsOf(me.id), pz = new Map(Pause.list().map(x => [x.unit, x]));   // pz：とちゅうで やめた 勉強（v=700）
   const unitBtn = (u, why, go, hw, ico) => {   // ico：教科の 印を 前に 出す（教科が まざる ならび だけ。v=687）
       // hw：宿題の カード（前に おしまいに した 単元でも「おしまい」と 出さない）
     const st = Rules.unitState(hist, u), U = UNITS[u];
-    const tag = hw ? '' : st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
+    const tag = pz.has(u) ? R(`とちゅう ${pz.get(u).i}／${pz.get(u).qs.length}`) : hw ? '' : st.finished ? ICO.check + R('おしまい') : st.reviewNext ? R('あと1{回|かい}') : st.retake ? R('もう{一度|いちど}') : st.tries ? R(`さいこう ${st.best}{点|てん}`) : '';
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1').replace(/\(([ぁ-ん]+)\)/g, ''), dup = why && plain(U.name).startsWith(plain(why));   // 「苦手」と「苦手まとめ」の ように、名前と 同じ ことばの ラベルは 出さない（2026年12月9日）
-    return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${ico ? SUBJ_ICO[U.subject] || '' : ''}${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
+    return `<button class="unit s-${U.subject} ${hw ? 'hwcard' : st.finished ? 'done' : ''} ${why === 'いま' ? 'now' : ''}" onclick="startUnit('${u}')">${ico ? SUBJ_ICO[U.subject] || '' : ''}${why && !dup ? `<small>${R(why)}</small>` : ''}<span class="nm">${nowrapParen(R(U.name))}</span><span class="tag">${tag}</span>${go ? `<span class="go">${R(pz.has(u) ? 'つづきから' : st.tries && !st.finished ? 'つづける' : 'はじめる')}</span>` : ''}</button>`;
   };
   // きょうの ミッション（スマイルゼミを 参考に 2026年12月10日）：おすすめの 1つめを 大きな カードに。教科の 色と、めあて（合格まで あと 何点か）を 大きく 出す
   const mission = (u, why, go) => {   // go：日割りの カード
@@ -470,22 +470,25 @@ function showTop() {
     let tot = st.last && st.last.total, nq = 0; if (!tot) { try { const z = U.make(new Set()); nq = z.length; tot = z.reduce((t, q) => t + (q.pts || 1), 0); } catch (e) { tot = 10; } }
     const plain = t => String(t).replace(/\{([^|}]*)\|[^}]*\}/g, '$1'); if (why && plain(U.name).startsWith(plain(why))) why = '';   // 「苦手」と「苦手まとめ」が ならばない ように
     const need = Math.ceil((U.pass || 0.8) * tot - 1e-9);
-    const best = `さいこう ${st.best}{点|てん}。`, goal = (!go && st.reviewNext ? ['あと 1{回|かい}で おしまい。'] : !go && st.tries && st.best < need ? [best, `{合格|ごうかく}まで あと ${need - st.best}{点|てん}。`] : !go && st.tries ? [best, `つぎは ${tot}{点|てん}を めざそう。`]
+    const best = `さいこう ${st.best}{点|てん}。`, goal = (pz.has(u) ? [`${pz.get(u).qs.length}{問|もん}の うち、${pz.get(u).i}{問|もん} こたえたよ。`] : !go && st.reviewNext ? ['あと 1{回|かい}で おしまい。'] : !go && st.tries && st.best < need ? [best, `{合格|ごうかく}まで あと ${need - st.best}{点|てん}。`] : !go && st.tries ? [best, `つぎは ${tot}{点|てん}を めざそう。`]
       : [`ぜんぶで ${nq && nq !== tot ? `${nq}{問|もん}（${tot}{点|てん}まんてん）` : `${tot}{問|もん}`}。`, `${need}{点|てん}で {合格|ごうかく}。`]).map(x => `<span class="sen">${R(x)}</span>`).join('');   /* 文ごとに 折り返す（2026年12月16日 UI 1B） */
     return `<button class="mission s-${U.subject}" onclick="${go || `startUnit('${u}')`}"><span class="mtop">${sj ? `<span class="mchip">${SUBJ_ICO[sj.id] || ''}<span>${R(sj.name)}</span></span>` : ''}${why ? `<span class="mwhy">${R(why)}</span>` : ''}</span>
-      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(st.tries && !go ? 'つづける' : 'はじめる')}</span></button>`;
+      <span class="mname">${nowrapParen(R(U.name))}</span><span class="mgoal">${goal}</span><span class="go">${R(pz.has(u) ? 'つづきから' : st.tries && !go ? 'つづける' : 'はじめる')}</span></button>`;
   };
   const hwA = assignPending(me.id, hist).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9'))), hw = [...new Set(hwA.map(a => a.unit))].filter(u => !hideUnit(u));
   const hi = Hiwari.active(), rec = recommendations(hist).filter(r => !hw.includes(r.unit) && (!hi || Hiwari.special(UNITS[r.unit])));   // 日割りの 子には、メニューの ほかは 仕上げ・まとめだけ
+  const menu = hi ? Hiwari.home(mission) : '', half = [...pz.keys()].filter(u => !hw.includes(u) && !hideUnit(u) && canOpen(u, hist) && !(hi ? Hiwari.has(u) : rec.some(r => r.unit === u)));   // half：とちゅうの 勉強で、上の ならびに ない もの
+  const month = roadMonth(hist, unitBtn), subjs = SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)), low = s => s.id === 'x7' && !me.label && me.grade >= 3;   // 年長むけの ひらがな・かずは、3年から 上では いちばん 下（v=700）
   app().innerHTML = header(`${isPhone() ? '' : `<button onclick="Typing.menu()">${R('タイピング')}</button>`}<button onclick="showAccount()">${R('{口座|こうざ}')}</button>`) + `
   <main>
     ${testGradeBox()}
     <div class="home2"><div class="hmain">
     ${hw.length ? `<h2>${R('{宿題|しゅくだい}')}</h2><p class="note">${R('{合格|ごうかく}すると おわり。')}</p><div class="units rec-sub">${hw.map(u => unitBtn(u, hwLabel(hwA.find(a => a.unit === u).due), false, true, true)).join('')}</div>` : ''}
-    ${hi ? Hiwari.home(mission) + (rec.length ? `<p class="subhead">${R('テスト')}</p><div class="units rec-sub">${rec.map(r => unitBtn(r.unit, r.why, false, false, true)).join('')}</div>` : '') : `<h2>${R('きょうの {勉強|べんきょう}')}</h2>
+    ${hi ? menu + (rec.length ? `<p class="subhead">${R('テスト')}</p><div class="units rec-sub">${rec.map(r => unitBtn(r.unit, r.why, false, false, true)).join('')}</div>` : '') : `<h2>${R('きょうの {勉強|べんきょう}')}</h2>
     ${rec.length ? `<div class="rec-main">${mission(rec[0].unit, rec[0].why === 'つぎの{勉強|べんきょう}' ? 'まずは これ' : rec[0].why)}</div>
     ${rec.length > 1 ? `<p class="subhead">${R('ほかに できる {勉強|べんきょう}')}</p>
     <div class="units rec-sub">${rec.slice(1).map(r => unitBtn(r.unit, r.why === 'つぎの{勉強|べんきょう}' ? '' : r.why, false, false, true)).join('')}</div>` : ''}` : R('ぜんぶ おしまい！')}`}
+    ${half.length ? `<p class="subhead">${R('とちゅうの {勉強|べんきょう}')}</p><div class="units rec-sub">${half.map(u => unitBtn(u, '', false, false, true)).join('')}</div>` : ''}
     </div><aside class="hside">
     <h2>${R('すすみぐあい')}</h2>
     ${hi ? Hiwari.side() : todayDots()}
@@ -494,15 +497,15 @@ function showTop() {
     ${hw.length ? '' : `<p class="note hwnone">${R('{宿題|しゅくだい}は ないよ。')}</p>`}
     ${Shiori.home()}
     </aside></div>
-    <h2>${R('{月|つき}ごとの {勉強|べんきょう}')}</h2>
+    ${hi ? `<details class="kdetail mfold"${monthShow ? ' open' : ''} ontoggle="monthShow=this.open"><summary><span>${R('{月|つき}ごとの {勉強|べんきょう}を {見|み}る')}</span></summary>${month}</details>` : `<h2>${R('{月|つき}ごとの {勉強|べんきょう}')}</h2>
     <p class="note">${R('{合格|ごうかく}すると、つぎの {勉強|べんきょう}が ひらくよ。')}</p>
-    ${roadMonth(hist, unitBtn)}
+    ${month}`}
     ${finBox(hist, unitBtn)}
-    ${kinderNow(hist) ? '' : `<details class="kdetail"><summary>${R('{学年|がくねん}の {仕上|しあ}げ')}</summary>
+    ${kinderNow(hist) ? '' : `<details class="kdetail"><summary><span>${R('{学年|がくねん}の {仕上|しあ}げ')}</span></summary>
       <p class="note">${R('{国語|こくご}と {算数|さんすう}が ぜんぶ {合格|ごうかく}に なると ひらくよ。')}</p>
       ${finBox(hist, unitBtn, true)}</details>`}
     <h2>${R('{教科|きょうか}から えらぶ')}</h2>
-    <div class="subjs">${SUBJECTS.filter(s => !OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
+    <div class="subjs">${[...subjs.filter(s => !low(s)), ...subjs.filter(low)].map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
     <h2>${R('すきな ときに')}</h2>
     <div class="subjs">${SUBJECTS.filter(s => OPTIONAL.has(s.id) && !hideSubj(s)).map(s => roadSubject(s, hist, unitBtn)).join('')}</div>
     <p class="xfer">${R('{先生|せんせい}と つかう')}：<button class="mini" onclick="Transfer.showCopy(me.id)">${R('{記録|きろく}を コピー')}</button> <button class="mini" onclick="Transfer.showLoad(() => showTop())">${R('{記録|きろく}を {読|よ}みこむ')}</button></p>
@@ -515,15 +518,15 @@ function roadAdminHTML(kid) {
   const hist = Store.attemptsOf(kid), adj = roadAdj(kid), users = Store.get().users;
   const posOf = se => { const us = realUnits(se), i = us.findIndex(u => !cleared(hist, u, kid)); return i < 0 ? us.length : i; };
   return `<details class="roadadm"><summary>すすみぐあいの調整（差し戻し・先に進める）</summary>
-    <p class="note">「いまの勉強」を前にもどすと、そこから後ろは もう一度合格するまで「まだ」になります（差し戻し）。後ろにすると、そこより前は合格あつかいになります。ルトの記録は消えません。</p>
-    <p><b>学年のスタートにする</b>（途中から入った子など）：<select id="rs_g">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === (users.find(u => u.id === kid) || {}).grade ? 'selected' : ''}>${g}年の スタート</option>`).join('')}</select>
-      <button onclick="roadStart('${kid}')">この スタートに する</button> <span class="note">ぜんぶの シリーズを まとめて 変えます。スタートの 場所は「ロードマップ」タブで 決めます。</span></p>
+    <p class="note">「いまの勉強」を前にもどすと、そこから後ろはもう一度合格するまで「まだ」になります（差し戻し）。後ろにすると、そこより前は合格あつかいになります。ルトの記録は消えません。</p>
+    <p><b>学年のスタートにする</b>（途中から入った子など）：<select id="rs_g">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === (users.find(u => u.id === kid) || {}).grade ? 'selected' : ''}>${g}年のスタート</option>`).join('')}</select>
+      <button onclick="roadStart('${kid}')">このスタートにする</button> <span class="note">ぜんぶのシリーズをまとめて変えます。スタートの場所は「ロードマップ」タブで決めます。</span></p>
     ${SUBJECTS.filter(s => s.series.some(se => se.units.length)).map(s => `<h3>${R(s.name)}</h3><table class="list"><tr><th>シリーズ</th><th>いまの勉強</th><th>調整</th></tr>
       ${s.series.filter(se => se.units.length).map(se => { const us = realUnits(se), p = posOf(se), o = adj[se.id], by = o && users.find(u => u.id === o.by);
         return `<tr><td>${R(se.name)}</td><td><select onchange="roadSet('${kid}','${se.id}',+this.value,${p})">
           ${us.map((u, i) => `<option value="${i}" ${i === p ? 'selected' : ''}>${i + 1}. ${esc(UNITS[u].name.replace(/\{([^|}]+)\|[^}]*\}/g, '$1'))}</option>`).join('')}
           <option value="${us.length}" ${p === us.length ? 'selected' : ''}>（ぜんぶ合格）</option></select></td>
-          <td>${o ? `<small>${o.start ? `${o.start}年の スタート` : `${o.at.slice(5, 10).replace('-', '/')} ${esc(by ? by.name : '')}が調整`}</small> <button onclick="roadClear('${kid}','${se.id}')">調整を消す</button>` : ''}</td></tr>`; }).join('')}</table>`).join('')}
+          <td>${o ? `<small>${o.start ? `${o.start}年のスタート` : `${o.at.slice(5, 10).replace('-', '/')} ${esc(by ? by.name : '')}が調整`}</small> <button onclick="roadClear('${kid}','${se.id}')">調整を消す</button>` : ''}</td></tr>`; }).join('')}</table>`).join('')}
     ${finAdminHTML(kid, hist)}
   </details>`;
 }
@@ -534,15 +537,15 @@ function finAdminHTML(kid, hist) {
   const rows = [];
   for (let g = c.grade; g <= 6; g++) {
     const t = hist.find(a => a.unit === finId(g) && a.kind === 'teacher'), by = t && users.find(u => u.id === t.by);
-    const st = t ? `先生が合格にした（${t.day.slice(5).replace('-', '/')} ${esc(by ? by.name : '')}）` : finPassed(hist, g) ? 'テストで合格' : finReady(hist, g) ? 'テストを うけられる' : 'まだ ひらいていない';
-    rows.push(`<tr><td>${g}年の 仕上げ</td><td>${st}</td><td>${t ? `<button onclick="finTeacher('${kid}',${g},false)">取り消す</button>` : finPassed(hist, g) ? '' : `<button onclick="finTeacher('${kid}',${g},true)">合格にする</button>`}</td></tr>`);
+    const st = t ? `先生が合格にした（${t.day.slice(5).replace('-', '/')} ${esc(by ? by.name : '')}）` : finPassed(hist, g) ? 'テストで合格' : finReady(hist, g) ? 'テストをうけられる' : 'まだひらいていない';
+    rows.push(`<tr><td>${g}年の仕上げ</td><td>${st}</td><td>${t ? `<button onclick="finTeacher('${kid}',${g},false)">取り消す</button>` : finPassed(hist, g) ? '' : `<button onclick="finTeacher('${kid}',${g},true)">合格にする</button>`}</td></tr>`);
   }
-  return `<h3>学年の仕上げ</h3><p class="note">「合格にする」と、仕上げの テストを 合格あつかいに します。その学年までの 国語・算数の 勉強が ぜんぶ 合格なら、次の学年が ひらきます（勉強を 先に 進めるときは、上の「調整」を 使う）。ルトは 出ません（仮）。</p>
+  return `<h3>学年の仕上げ</h3><p class="note">「合格にする」と、仕上げのテストを合格あつかいにします。その学年までの国語・算数の勉強がぜんぶ合格なら、次の学年がひらきます（勉強を先に進めるときは、上の「調整」を使う）。ルトは出ません（仮）。</p>
     <table class="list"><tr><th>仕上げ</th><th>いま</th><th></th></tr>${rows.join('')}</table>`;
 }
 function finTeacher(kid, g, on) {
   const c = Store.get().users.find(u => u.id === kid);
-  if (!confirm(on ? `${c.name} の ${g}年の 仕上げを 合格あつかいに します。` : `${g}年の 仕上げの「先生が合格にした」を 取り消します。`)) return;
+  if (!confirm(on ? `${c.name}の${g}年の仕上げを合格あつかいにします。` : `${g}年の仕上げの「先生が合格にした」を取り消します。`)) return;
   const S = Store.get();
   if (on) Store.addAttempt(kid, { unit: finId(g), day: Store.today(), at: new Date().toISOString(), kind: 'teacher', passed: true, perfect: false, score: 0, total: 0, ruto: 0, bonus: 0, invalid: null, notes: ['先生が合格にした'], questions: [], by: me.id });
   else { S.attempts = S.attempts.filter(a => !(a.child === kid && a.unit === finId(g) && a.kind === 'teacher')); Store.save(); }
@@ -557,7 +560,7 @@ function roadSet(kid, sid, pos, old) {
   tKid = kid; showTeacher('child'); $('.roadadm').open = true;
 }
 function roadClear(kid, sid) {
-  if (!confirm('調整を消して、子どもの合格の記録どおりに もどします。')) return;
+  if (!confirm('調整を消して、子どもの合格の記録どおりにもどします。')) return;
   const S = Store.get(); delete S.road[kid][sid]; Store.save();
   tKid = kid; showTeacher('child'); $('.roadadm').open = true;
 }
@@ -570,7 +573,7 @@ let planPick = null, planSubj = 'math', planStartG = 0, planView = 'table', plan
 function planSetStart(g, sid, u) {
   const S = Store.get(); S.startDef = S.startDef || {}; S.startDef[g] = S.startDef[g] || {};
   if (u === undefined) delete S.startDef[g][sid]; else S.startDef[g][sid] = u;
-  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${g}年の スタート（${plainName(seriesById(sid).name)}）：${u === undefined ? 'はじめに もどした' : u === null ? 'ぜんぶ 合格あつかい' : plainName(UNITS[u].name)}` });
+  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${g}年のスタート（${plainName(seriesById(sid).name)}）：${u === undefined ? 'はじめにもどした' : u === null ? 'ぜんぶ合格あつかい' : plainName(UNITS[u].name)}` });
   Store.save(); showTeacher('plan');
 }
 const plainName = s => String(s).replace(/\{([^|}]+)\|[^}]*\}/g, '$1').replace(/\[\[([^|\]]+)(\|[^\]]*)?\]\]/g, '$1');
@@ -578,11 +581,11 @@ const plainName = s => String(s).replace(/\{([^|}]+)\|[^}]*\}/g, '$1').replace(/
 function planTotals(subs) {
   const rows = subs.map(x => [plainName(x.name), PLAN_COLS.map(g => x.series.reduce((n, se) => n + planOf(se).filter(p => p.g === g).length, 0))]);
   const tot = PLAN_COLS.map((_, i) => rows.reduce((n, r) => n + r[1][i], 0));
-  return `<details class="summary"><summary><b>学年ごとの 勉強の 数（ぜんぶの 科目）</b>　${PLAN_COLS.map((g, i) => `${gName(g)} ${tot[i]}`).join('・')}</summary>
+  return `<details class="summary"><summary><b>学年ごとの勉強の数（ぜんぶの科目）</b>　${PLAN_COLS.map((g, i) => `${gName(g)} ${tot[i]}`).join('・')}</summary>
     <table class="list"><tr><th>科目</th>${PLAN_COLS.map(g => `<th>${gName(g)}</th>`).join('')}<th>計</th></tr>
     ${rows.map(([n, c]) => `<tr><td>${n}</td>${c.map(v => `<td>${v || ''}</td>`).join('')}<td>${c.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}
     <tr><th>計</th>${tot.map(v => `<th>${v}</th>`).join('')}<th>${tot.reduce((a, b) => a + b, 0)}</th></tr></table>
-    <p class="note">変えた ロードマップを Claude に 見せる とき：<button class="mini" onclick="planExport()">ロードマップを ファイルに 書き出す</button>（roadmap.json が ダウンロードの フォルダに できます。名前や 記録は 入りません）</p></details>`;
+    <p class="note">変えたロードマップを Claude に見せるとき：<button class="mini" onclick="planExport()">ロードマップをファイルに書き出す</button>（roadmap.json がダウンロードのフォルダにできます。名前や記録は入りません）</p></details>`;
 }
 function planExport() {
   const S = Store.get(), d = { at: new Date().toISOString(), plan: S.plan || {}, startDef: S.startDef || {}, month: S.month || {} };
@@ -592,29 +595,29 @@ function planHTML() {
   const subs = SUBJECTS.filter(s => s.series.some(se => realUnits(se).length));
   const s = subs.find(x => x.id === planSubj) || subs[0], log = (Store.get().planLog || []).slice(-5).reverse(), users = Store.get().users;
   const colName = g => g === 7 ? (s.id === 'kanken' ? '前の級のあと' : '中1（6年で）') : g === 8 ? '中2（中1のあと）' : g === 9 ? '中3（中2のあと）' : `${g}年`;
-  // 2026年11月14日 見直し：①やる ことを 2つに 分けた（単元を 動かす／学年の スタートを 決める）②シリーズは たたんで、学年ごとの 数だけ 見せる（おすと ひらく）
-  // ③えらんだ 単元を ボタンで 動かせる（前の学年・後の学年・先に・後に）④学年の 見出しと シリーズの 名前は、スクロールしても 動かない ⑤単元を さがす ⑥学年ごとの 単元の 数
+  // 2026年11月14日見直し：①やることを2つに分けた（単元を動かす／学年のスタートを決める）②シリーズはたたんで、学年ごとの数だけ見せる（おすとひらく）
+  // ③えらんだ単元をボタンで動かせる（前の学年・後の学年・先に・後に）④学年の見出しとシリーズの名前は、スクロールしても動かない ⑤単元をさがす ⑥学年ごとの単元の数
   const sers = s.series.filter(se => realUnits(se).length), q = planQ.trim();
   const nm = u => plainName(UNITS[u].base || UNITS[u].name), hit = u => q && nm(u).includes(q);
   const cntAll = PLAN_COLS.map(g => sers.reduce((n, se) => n + planOf(se).filter(x => x.g === g).length, 0));
   const pk = planPick && UNITS[planPick] && sers.some(se => se.id === UNITS[planPick].series) ? planPick : null;
-  return `<div class="summary planmode"><b>なにを しますか</b>
-      <button class="${planStartG ? '' : 'primary'}" onclick="planStartG=0;planPick=null;showTeacher('plan')">① 勉強の 学年・順番を 変える</button>
-      <span class="pgrp">② 学年の スタートを 決める：${[1, 2, 3, 4, 5, 6].map(g => `<button class="${planStartG === g ? 'primary' : ''}" onclick="planStartG=${g};planPick=null;showTeacher('plan')">${g}年</button>`).join('')}</span>
-      ${planStartG ? `<p class="note">${ICO.flag}＝${planStartG}年の スタート（途中から 入った子が はじめる 場所）。<b>カードを おすと、その シリーズの スタートが 変わります。</b>うすい カード＝スタートより 前（合格あつかい。子どもは「前の 勉強」から えらべる）。はじめは 国語（漢検）と 算数が「その 学年の さいしょの 勉強」、ほかの 科目は はじめから。</p>`
-        : `<p class="note"><b>カードを おして えらぶ → 下に 出る ボタンで 動かす</b>（ドラッグでも 動かせます）。同じ シリーズの 中だけ 動かせます。左から 右の じゅんに ひらきます。学年の 目安は Claude の案（仮）。</p>`}</div>
+  return `<div class="summary planmode"><b>なにをしますか</b>
+      <button class="${planStartG ? '' : 'primary'}" onclick="planStartG=0;planPick=null;showTeacher('plan')">① 勉強の学年・順番を変える</button>
+      <span class="pgrp">② 学年のスタートを決める：${[1, 2, 3, 4, 5, 6].map(g => `<button class="${planStartG === g ? 'primary' : ''}" onclick="planStartG=${g};planPick=null;showTeacher('plan')">${g}年</button>`).join('')}</span>
+      ${planStartG ? `<p class="note">${ICO.flag}＝${planStartG}年のスタート（途中から入った子がはじめる場所）。<b>カードをおすと、そのシリーズのスタートが変わります。</b>うすいカード＝スタートより前（合格あつかい。子どもは「前の勉強」からえらべる）。はじめは国語（漢検）と算数が「その学年のさいしょの勉強」、ほかの科目ははじめから。</p>`
+        : `<p class="note"><b>カードをおしてえらぶ → 下に出るボタンで動かす</b>（ドラッグでも動かせます）。同じシリーズの中だけ動かせます。左から右のじゅんにひらきます。学年の目安は Claude の案（仮）。</p>`}</div>
     ${planTotals(subs)}
     <nav class="sub">${subs.map(x => `<button class="${x === s ? 'on' : ''}" onclick="planSubj='${x.id}';planPick=null;showTeacher('plan')">${R(x.name)}</button>`).join('')}</nav>
-    <p class="plantools">さがす <input id="planq" value="${esc(planQ)}" placeholder="勉強の 名前（Enter）" style="width:12em" onchange="planQ=this.value;showTeacher('plan')">${q ? ` <button class="mini" onclick="planQ='';showTeacher('plan')">けす</button>` : ''}
-      <button class="mini" onclick="planOpen=new Set(${JSON.stringify(sers.map(se => se.id)).replace(/"/g, "'")});showTeacher('plan')">ぜんぶ ひらく</button> <button class="mini" onclick="planOpen=new Set();showTeacher('plan')">ぜんぶ とじる</button>
-      <span class="note">シリーズの 名前を おすと、ひらく／とじる</span></p>
+    <p class="plantools">さがす <input id="planq" value="${esc(planQ)}" placeholder="勉強の名前（Enter）" style="width:12em" onchange="planQ=this.value;showTeacher('plan')">${q ? ` <button class="mini" onclick="planQ='';showTeacher('plan')">けす</button>` : ''}
+      <button class="mini" onclick="planOpen=new Set(${JSON.stringify(sers.map(se => se.id)).replace(/"/g, "'")});showTeacher('plan')">ぜんぶひらく</button> <button class="mini" onclick="planOpen=new Set();showTeacher('plan')">ぜんぶとじる</button>
+      <span class="note">シリーズの名前をおすと、ひらく／とじる</span></p>
     <p class="plantools">見せ方：<button class="mini ${planView === 'table' ? 'primary' : ''}" onclick="planView='table';showTeacher('plan')">表</button><button class="mini ${planView === 'flow' ? 'primary' : ''}" onclick="planView='flow';showTeacher('plan')">フローチャート</button></p>
     ${planView === 'flow' ? planFlowHTML(sers, colName, pk, nm, hit) : `<div class="planwrap"><table class="plan"><thead><tr><th>シリーズ</th>${PLAN_COLS.map((g, i) => `<th>${colName(g)}<br><small>${cntAll[i]}こ</small></th>`).join('')}</tr></thead>
     ${sers.map(se => { const P = planOf(se), changed = !!(Store.get().plan || {})[se.id];
       const sp = planStartG ? startOf(planStartG, se) : -1, sSet = planStartG && se.id in ((Store.get().startDef || {})[planStartG] || {});
       const open = planOpen.has(se.id) || P.some(x => hit(x.u)) || (pk && UNITS[pk].series === se.id);
-      return `<tr class="${open ? 'open' : 'shut'}"><th><button class="pser" onclick="planOpen.has('${se.id}')?planOpen.delete('${se.id}'):planOpen.add('${se.id}');showTeacher('plan')">${open ? '▼' : '▶'} ${R(se.name)}</button> <small>${P.length}</small>${changed ? `<br><button class="mini" onclick="planReset('${se.id}')">はじめに もどす</button>` : ''}
-        ${planStartG ? `<br><small>${sp >= P.length ? ICO.flag + ' ぜんぶ 合格あつかい' : sp === 0 ? ICO.flag + ' はじめから' : `${ICO.flag} ${sp + 1}番目から`}</small>${open && sp < P.length ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}',null)">ぜんぶ 合格あつかいに</button>` : ''}${sSet ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}')">スタートを はじめに もどす</button>` : ''}` : ''}</th>
+      return `<tr class="${open ? 'open' : 'shut'}"><th><button class="pser" onclick="planOpen.has('${se.id}')?planOpen.delete('${se.id}'):planOpen.add('${se.id}');showTeacher('plan')">${open ? '▼' : '▶'} ${R(se.name)}</button> <small>${P.length}</small>${changed ? `<br><button class="mini" onclick="planReset('${se.id}')">はじめにもどす</button>` : ''}
+        ${planStartG ? `<br><small>${sp >= P.length ? ICO.flag + ' ぜんぶ合格あつかい' : sp === 0 ? ICO.flag + ' はじめから' : `${ICO.flag} ${sp + 1}番目から`}</small>${open && sp < P.length ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}',null)">ぜんぶ合格あつかいに</button>` : ''}${sSet ? `<br><button class="mini" onclick="planSetStart(${planStartG},'${se.id}')">スタートをはじめにもどす</button>` : ''}` : ''}</th>
       ${PLAN_COLS.map(g => { const L = P.filter(x => x.g === g);
         if (!open) return `<td class="pcell pc0" onclick="planOpen.add('${se.id}');showTeacher('plan')">${L.length ? `<span class="pcnt ${L.some(x => x.g !== unitGradeDefault(x.u)) ? 'moved' : ''}">${L.some(x => P.indexOf(x) === sp) ? ICO.flag + ' ' : ''}${L.length}</span>` : ''}</td>`;
         return `<td class="pcell" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
@@ -622,15 +625,15 @@ function planHTML() {
           ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${g},'${x.u}')">${P.indexOf(x) === sp ? ICO.flag + ' ' : ''}${P.indexOf(x) + 1}. ${esc(nm(x.u))}${monthTag(x.u)}</div>`).join('')}</td>`; }).join('')}</tr>`; }).join('')}
     </table></div>`}
     ${pk && !planStartG ? (() => { const P = planOf(seriesById(UNITS[pk].series)), x = P.find(y => y.u === pk), i = P.indexOf(x);
-      return `<div class="planbar"><b>${i + 1}. ${esc(nm(pk))}</b>（いま ${gName(x.g)}）
-        <button ${x.g <= 1 ? 'disabled' : ''} onclick="planNudge('g',-1)">◀ 前の 学年へ</button><button ${x.g >= 9 ? 'disabled' : ''} onclick="planNudge('g',1)">後の 学年へ ▶</button>
+      return `<div class="planbar"><b>${i + 1}. ${esc(nm(pk))}</b>（いま${gName(x.g)}）
+        <button ${x.g <= 1 ? 'disabled' : ''} onclick="planNudge('g',-1)">◀ 前の学年へ</button><button ${x.g >= 9 ? 'disabled' : ''} onclick="planNudge('g',1)">後の学年へ ▶</button>
         <button ${i <= 0 || P[i - 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',-1)">▲ 先に</button><button ${i >= P.length - 1 || P[i + 1].g !== x.g ? 'disabled' : ''} onclick="planNudge('o',1)">▼ 後に</button>
-        ${monthable(pk) ? `<span class="pgrp">月：<select onchange="planSetMonth('${pk}',+this.value)">${[...MONTHS, 0].map(m => `<option value="${m}" ${unitMonth(pk) === m ? 'selected' : ''}>${m ? m + '月' : '月なし（もっと）'}</option>`).join('')}</select>${unitMonth(pk) !== unitMonthDefault(pk) ? `<button class="mini" onclick="planSetMonth('${pk}',null)">教科書の 月（${unitMonthDefault(pk) || 'なし'}）に もどす</button>` : ''}</span>` : ''}
-        <button onclick="planPeek=planPeek===planPick?null:planPick;showTeacher('plan')">問題の 例を 見る</button>
-        <button onclick="planPick=null;showTeacher('plan')">えらぶのを やめる</button>${planPeek === pk ? planPeekHTML(pk) : ''}</div>`; })() : ''}
-    ${FIN.subj.includes(s.id) ? `<p class="note">算数・国語の カードの「○月」＝月ごとの ロードマップの 月（算数は 教科書、国語・漢字は 月に 同じくらいずつ。仮）。カードを えらぶと 下で 月を 変えられます。${Object.keys(Store.get().month || {}).length ? ` <button class="mini" onclick="planMonthReset()">月を ぜんぶ 教科書の 割り当てに もどす</button>` : ''}</p>` : ''}
-    <p class="note">色が ついた カード・数＝はじめの 学年から 動かした 勉強。動かしても、子どもの 合格の 記録は 消えません（もう 合格した 勉強は「おわった」の まま）。</p>
-    ${log.length ? `<h3>さいきんの 変更</h3><table class="list">${log.map(l => { const b = users.find(u => u.id === l.by); return `<tr><td>${l.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(b ? b.name : '')}</td><td>${esc(l.what)}</td></tr>`; }).join('')}</table>` : ''}`;
+        ${monthable(pk) ? `<span class="pgrp">月：<select onchange="planSetMonth('${pk}',+this.value)">${[...MONTHS, 0].map(m => `<option value="${m}" ${unitMonth(pk) === m ? 'selected' : ''}>${m ? m + '月' : '月なし（もっと）'}</option>`).join('')}</select>${unitMonth(pk) !== unitMonthDefault(pk) ? `<button class="mini" onclick="planSetMonth('${pk}',null)">教科書の月（${unitMonthDefault(pk) || 'なし'}）にもどす</button>` : ''}</span>` : ''}
+        <button onclick="planPeek=planPeek===planPick?null:planPick;showTeacher('plan')">問題の例を見る</button>
+        <button onclick="planPick=null;showTeacher('plan')">えらぶのをやめる</button>${planPeek === pk ? planPeekHTML(pk) : ''}</div>`; })() : ''}
+    ${FIN.subj.includes(s.id) ? `<p class="note">算数・国語のカードの「○月」＝月ごとのロードマップの月（算数は教科書、国語・漢字は月に同じくらいずつ。仮）。カードをえらぶと下で月を変えられます。${Object.keys(Store.get().month || {}).length ? ` <button class="mini" onclick="planMonthReset()">月をぜんぶ教科書の割り当てにもどす</button>` : ''}</p>` : ''}
+    <p class="note">色がついたカード・数＝はじめの学年から動かした勉強。動かしても、子どもの合格の記録は消えません（もう合格した勉強は「おわった」のまま）。</p>
+    ${log.length ? `<h3>さいきんの変更</h3><table class="list">${log.map(l => { const b = users.find(u => u.id === l.by); return `<tr><td>${l.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${esc(b ? b.name : '')}</td><td>${esc(l.what)}</td></tr>`; }).join('')}</table>` : ''}`;
 }
 let planQ = '', planOpen = new Set();   // さがす ことば・ひらいて いる シリーズ
 // フローチャート（2026年12月3日 ユーザー「A＋B」）：1つの シリーズを、学年の 帯ごとに 箱と 矢印で 見せる。
@@ -641,14 +644,14 @@ function planFlowHTML(sers, colName, pk, nm, hit) {
   const node = x => { const i = P.indexOf(x); return `<div class="fnode pcard ${pk === x.u ? 'pick' : ''} ${x.g !== unitGradeDefault(x.u) ? 'moved' : ''} ${i === sp ? 'startc' : ''} ${sp >= 0 && i < sp ? 'skipc' : ''} ${hit(x.u) ? 'hit' : ''}" draggable="true" data-u="${x.u}"
     ondragstart="event.dataTransfer.setData('text/plain','${x.u}');planPick='${x.u}'" onclick="planTap(event,'${se.id}',${x.g},'${x.u}')"><span class="fno">${i + 1}</span>${i === sp ? ICO.flag + ' ' : ''}${esc(nm(x.u))}${monthTag(x.u)}</div>`; };
   return `<p class="plantools">シリーズ：<select onchange="planFlowSer=this.value;planPick=null;showTeacher('plan')">${sers.map(x => `<option value="${x.id}" ${x === se ? 'selected' : ''}>${esc(plainName(x.name))}（${planOf(x).length}）</option>`).join('')}</select>
-    <span class="note">矢印の じゅんに ひらきます。箱を ほかの 箱の 上に ドラッグすると その 前へ、学年の 帯に ドラッグすると その 学年の おわりへ 動きます。</span></p>
+    <span class="note">矢印のじゅんにひらきます。箱をほかの箱の上にドラッグするとその前へ、学年の帯にドラッグするとその学年のおわりへ動きます。</span></p>
     <div class="flow">${gs.map((g, k) => { const L = P.filter(x => x.g === g);
       return `${k ? `<div class="fdown ${L.length ? '' : 'dim'}">↓</div>` : ''}<div class="flane ${L.length ? '' : 'empty'}" data-s="${se.id}" data-g="${g}" ondragover="planOver(event)" ondragleave="this.classList.remove('over')" ondrop="planDrop(event,'${se.id}',${g})" onclick="planTap(event,'${se.id}',${g})">
-        <div class="flg">${colName(g)}<small>${L.length}</small></div><div class="fnodes">${L.length ? L.map(node).join('<span class="farr">→</span>') : '<span class="note">（ここに おくと この 学年へ）</span>'}</div></div>`; }).join('')}</div>`;
+        <div class="flg">${colName(g)}<small>${L.length}</small></div><div class="fnodes">${L.length ? L.map(node).join('<span class="farr">→</span>') : '<span class="note">（ここにおくとこの学年へ）</span>'}</div></div>`; }).join('')}</div>`;
 }
 // えらんだ 単元の 問題の 例（3問）。先生が 中身を たしかめる ため。記録は のこさない
 function planPeekHTML(u) {
-  let qs = []; try { qs = UNITS[u].make().slice(0, 3); } catch (e) { return '<p class="note">この 勉強は 例を 出せません。</p>'; }
+  let qs = []; try { qs = UNITS[u].make().slice(0, 3); } catch (e) { return '<p class="note">この勉強は例を出せません。</p>'; }
   return `<ol class="peek">${qs.map(q => `<li>${Furigana.render(String(q.text || ''), 'none')}</li>`).join('')}</ol>`;
 }
 // えらんだ 単元を ボタンで 動かす：'g'＝学年（前・後）、'o'＝同じ 学年の 中の 順番（先・後）。動かした あとも えらんだ まま
@@ -676,7 +679,7 @@ function planTap(e, sid, g, onU) {
 function planMove(u, sid, g, before) {
   planPick = null;
   if (!u || !UNITS[u]) return showTeacher('plan');
-  if (UNITS[u].series !== sid) { alert('ちがう シリーズには 動かせません（保護者のページの らんが 変わるため）。'); return showTeacher('plan'); }
+  if (UNITS[u].series !== sid) { alert('ちがうシリーズには動かせません（保護者のページのらんが変わるため）。'); return showTeacher('plan'); }
   const se = seriesById(sid), P = planOf(se), from = P.find(x => x.u === u), oldI = P.indexOf(from), oldG = from.g;
   if (before === u) return showTeacher('plan');
   P.splice(oldI, 1); from.g = g;
@@ -697,19 +700,19 @@ function planSetMonth(u, m) {
   const S = Store.get(), old = unitMonth(u); S.month = S.month || {};
   if (m === null || m === unitMonthDefault(u)) delete S.month[u]; else S.month[u] = m;
   const nw = unitMonth(u), mn = x => x ? x + '月' : 'もっと';
-  if (old !== nw) { S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(UNITS[u].name)}：${mn(old)} → ${mn(nw)}${m === null ? '（教科書に もどした）' : ''}` }); }
+  if (old !== nw) { S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(UNITS[u].name)}：${mn(old)} → ${mn(nw)}${m === null ? '（教科書にもどした）' : ''}` }); }
   planPick = u; Store.save(); showTeacher('plan');
 }
 function planMonthReset() {
-  if (!confirm('算数・国語の 月を ぜんぶ、はじめの 割り当て（教科書）に もどします。')) return;
+  if (!confirm('算数・国語の月をぜんぶ、はじめの割り当て（教科書）にもどします。')) return;
   const S = Store.get(); S.month = {};
-  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: '月を ぜんぶ 教科書の 割り当てに もどした' });
+  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: '月をぜんぶ教科書の割り当てにもどした' });
   Store.save(); showTeacher('plan');
 }
 function planReset(sid) {
-  if (!confirm('この シリーズの ならびを、はじめ（Claude の案）に もどします。')) return;
+  if (!confirm('このシリーズのならびを、はじめ（Claude の案）にもどします。')) return;
   const S = Store.get(); delete S.plan[sid];
-  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(seriesById(sid).name)}：はじめに もどした` });
+  S.planLog = S.planLog || []; S.planLog.push({ at: new Date().toISOString(), by: me.id, what: `${plainName(seriesById(sid).name)}：はじめにもどした` });
   Store.save(); showTeacher('plan');
 }
 
@@ -743,42 +746,43 @@ function catchUp(kid, p) {
   const visits = span < CATCH.min ? 0 : new Set((Store.get().attendance[kid] || []).filter(inSpan)).size / (span / 7);   // 1週間に 来た 日数
   const need = (n, days) => { const w = Math.ceil(n / (days / 7)); return { week: w, day: visits ? Math.ceil(n / (days / 7) / visits) : null }; };
   const rest = p.end - p.now;   // あしたから 3月31日までの 日数
-  const opts = p.left && p.diff < 0 ? CATCH.weeks.filter(w => w * 7 < rest).map(w => ({ label: `${w}週間で <span class="nw">追いつく</span>`, w, ...need(p.expectAt(p.now + w * 7) - p.done, w * 7) })) : [];
-  const goal = p.left && rest > 0 ? { label: '3月31日までに <span class="nw">おわる</span>', ...(rest < 7 ? { week: p.left, day: null } : need(p.left, rest)) } : null;
+  const opts = p.left && p.diff < 0 ? CATCH.weeks.filter(w => w * 7 < rest).map(w => ({ label: `${w}週間で<span class="nw">追いつく</span>`, w, ...need(p.expectAt(p.now + w * 7) - p.done, w * 7) })) : [];
+  const goal = p.left && rest > 0 ? { label: '3月31日までに<span class="nw">おわる</span>', ...(rest < 7 ? { week: p.left, day: null } : need(p.left, rest)) } : null;
   const finish = p.left && rate ? p.now + Math.ceil(p.left / rate * 7) : null;
   return { rate, visits, opts, goal, rest, finish, finishDay: finish && day(finish), remain: rate === null ? null : Math.max(0, Math.ceil(p.left - rate * rest / 7)) };
 }
-const rateText = c => c.rate === null ? 'まだ 出ません' : `週${Math.round(c.rate * 10) / 10}回 合格`;
+const rateText = c => c.rate === null ? 'まだ出ません' : `週${Math.round(c.rate * 10) / 10}回合格`;
 function catchBlock(kid, p) {
-  if (!p.left) return '<p>この 学年の 算数・国語は ぜんぶ おわりました。</p>';
+  if (!p.left) return '<p>この学年の算数・国語はぜんぶおわりました。</p>';
   const c = catchUp(kid, p), rows = [...c.opts, ...(c.goal ? [c.goal] : [])];
-  const fin = c.rate === null ? 'はじめて 2週間 たつと 出ます。' : !c.rate ? '最近 4週間は、新しい 合格が ありません。'
-    : c.finish <= p.end ? `この ままなら、${+c.finishDay.slice(5, 7)}月${+c.finishDay.slice(8)}日ごろに ぜんぶ おわります。` : `この ままだと、3月31日に あと ${c.remain}回分 のこります${aboutSet(c.remain)}。`;
-  return `<p>今の ペース：<b>${rateText(c)}</b>　${fin}</p>
+  const fin = c.rate === null ? 'はじめて2週間たつと出ます。' : !c.rate ? '最近4週間は、新しい合格がありません。'
+    : c.finish <= p.end ? `このままなら、${+c.finishDay.slice(5, 7)}月${+c.finishDay.slice(8)}日ごろにぜんぶおわります。` : `このままだと、3月31日にあと${c.remain}回分のこります${aboutSet(c.remain)}。`;
+  return `<p>今のペース：<b>${rateText(c)}</b>　${fin}</p>
     ${rows.length ? `<div class="tscroll"><table class="list catch goal"><tr><th>めざす</th><th>1週間</th>${c.visits ? '<th>1日</th>' : ''}</tr>
     ${rows.map(o => `<tr><td>${o.label}</td><td><b>${o.week}回</b>${o.week < 3 ? '' : `<br><small>${setText(o.week).replace(/^.*（|）$/g, '')}</small>`}</td>${c.visits ? `<td>${o.day ? `${o.day}回` : '－'}</td>` : ''}</tr>`).join('')}</table></div>` : ''}`;
 }
 // 先生・保護者の 画面の 数は「回」と「セット」（3回）で 出す（2026年12月17日 ユーザー：「単元」は 単位として 分かりにくい）。1単元は 1回 合格で おわるので、単元の 数 ＝ 合格する 回の 数
-const setText = n => n < 3 ? `${n}回` : `${n}回（${Math.floor(n / 3)}セット${n % 3 ? `と ${n % 3}回` : ''}）`;
+const setText = n => n < 3 ? `${n}回` : `${n}回（${Math.floor(n / 3)}セット${n % 3 ? `と${n % 3}回` : ''}）`;
 const aboutSet = n => n < 3 ? '' : `（${n % 3 ? '約' : ''}${Math.round(n / 3)}セット）`;
-const paceText = p => p.diff === 0 ? '予定どおり' : `予定より ${Math.abs(p.diff)}回分 ${p.diff > 0 ? '先' : 'おくれ'}${aboutSet(Math.abs(p.diff))}`;
+const paceText = p => p.diff === 0 ? '予定どおり' : `予定より${Math.abs(p.diff)}回分${p.diff > 0 ? '先' : 'おくれ'}${aboutSet(Math.abs(p.diff))}`;
 // 先生・保護者の 画面（月の 記録の 上）
 function paceBlock(kid) {
   const p = paceOf(kid); if (!p) return '';
-  return `<div class="summary pace"><h3>${p.g}年の 算数・国語の すすみぐあい（3月までに ぜんぶ）</h3>
+  return `<div class="summary pace"><h3>${p.g}年の算数・国語のすすみぐあい（3月までにぜんぶ）</h3>
     <div class="pbar"><span class="p-done" style="width:${p.done / p.total * 100}%"></span></div>
-    <p><b>${p.total}回分の うち ${p.done}回分 合格</b>　今日までの 目安：${p.expect}回分　→ <b class="${p.diff < 0 ? 'late' : ''}">${paceText(p)}</b></p>
+    <p><b>${p.total}回分のうち${p.done}回分合格</b>　今日までの目安：${p.expect}回分　→ <b class="${p.diff < 0 && !(me && me.role === 'parent') ? 'late' : ''}">${paceText(p)}</b></p>
     ${catchBlock(kid, p)}
-    <p class="note">目安は 4月1日（とちゅうで 入った ときは 入った日）から 3月31日までを 日数で 分けた 数です。週1・週3の コースは、ROOTの 中だけでは 終わらないので、家でも すすめてください（家で 解いた 分は ルトなし）。3回で 1セットです。回の 数は、どれも 1回で 合格した ときの 数です（不合格が あると ふえます）。今の ペースは、最近 4週間の 新しい 合格で 数えます。「1日」は、最近 4週間と 同じ 日数 来る ときの、1日の 数です。</p></div>`;
+    <p class="note">週1・週3のコースは、ROOTの中だけでは終わりません。家でも進めてください（家で解いた分はルトなし）。</p>
+    <details class="detail"><summary>数え方</summary><p class="note">3回で1セットです。目安は、4月1日（とちゅうで入ったときは入った日）から3月31日までを日数で分けた数です。回の数は、どれも1回で合格したときの数です（不合格があるとふえます）。今のペースは、最近4週間の新しい合格で数えます。「1日」は、最近4週間と同じ日数来るときの、1日の数です。</p></details></div>`;
 }
 // 先生の 画面「注意・苦手」：みんなの すすみぐあい（おくれの 大きい 順）
 function paceTable(kids) {
-  const rows = kids.map(c => [c, paceOf(c.id)]).filter(x => x[1]).sort((a, b) => a[1].diff - b[1].diff);
+  const rows = kids.map(c => [c, paceOf(c.id)]).filter(x => x[1]).sort((a, b) => a[1].diff - b[1].diff), big = p => p.diff <= -Math.max(3, p.total / 12);   // 「！」は 1か月分 以上の おくれだけ（仮。v=700）
   if (!rows.length) return '';
-  return `<h3>学年の すすみぐあい（算数・国語・3月までに ぜんぶ）</h3>
-    <p class="note">おくれて いる 子は、家で やる 勉強を 保護者に 伝える・あいた 時間に やる（ルトなし）など。子どもの 画面には おくれの 数は 出して いません。3回で 1セット。回の 数は、どれも 1回で 合格した ときの 数です。</p>
-    <div class="tscroll"><table class="list catch"><tr><th>子ども</th><th>予定と くらべて</th><th>今の ペース</th><th>4週間で 追いつく</th><th>3月までに おわる</th><th>学年</th><th>合格</th><th>今日までの 目安</th></tr>
-    ${rows.map(([c, p]) => { const k = catchUp(c.id, p), o = k.opts.find(x => x.w === 4); return `<tr><td>${esc(c.name)}</td><td>${p.diff < 0 ? '<span class="flag">！</span> ' : ''}${paceText(p).replace('予定より ', '')}</td><td>${rateText(k)}</td><td>${o ? `週${setText(o.week)}` : '－'}</td><td>${k.goal ? `週${setText(k.goal.week)}` : '－'}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td></tr>`; }).join('')}</table></div>`;
+  return `<h3>学年のすすみぐあい（算数・国語・3月までにぜんぶ）</h3>
+    <p class="note">おくれの大きい順。<span class="flag">！</span> は1か月分以上のおくれです。子どもの画面には、おくれの数は出ません。3回で1セットです。</p>
+    <div class="tscroll"><table class="list catch"><tr><th>子ども</th><th>予定とくらべて</th><th>今のペース</th><th>4週間で追いつく</th><th>3月までにおわる</th><th>学年</th><th>合格</th><th>今日までの目安</th></tr>
+    ${rows.map(([c, p]) => { const k = catchUp(c.id, p), o = k.opts.find(x => x.w === 4); return `<tr><td>${esc(c.name)}</td><td>${big(p) ? '<span class="flag">！</span> ' : ''}${paceText(p).replace('予定より ', '')}</td><td>${rateText(k)}</td><td>${o ? `週${setText(o.week)}` : '－'}</td><td>${k.goal ? `週${setText(k.goal.week)}` : '－'}</td><td>${p.g}年</td><td>${p.done} / ${p.total}</td><td>${p.expect}</td></tr>`; }).join('')}</table></div>`;
 }
 // 子どもの 画面の すすみぐあいの バー（2026年11月26日 ユーザー）。おわった 分だけ。おくれ（目安）は 子どもには 出さない
 const kidBar = (done, total, cls = '') => total ? `<div class="kbar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="width:${Math.min(100, done / total * 100)}%"></span></div>` : '';
@@ -800,10 +804,10 @@ function weekOf(kid) {
 // 先生・保護者の 画面
 function weekBlock(kid) {
   const w = weekOf(kid); if (!w) return '';
-  return `<div class="summary pace"><h3>今週の 目標：${w.goal}回 合格（${w.from.slice(5).replace('-', '/')}〜）</h3>
+  return `<div class="summary pace"><h3>今週の目標：${w.goal}回合格（${w.from.slice(5).replace('-', '/')}〜）</h3>
     <div class="pbar"><span class="p-done" style="width:${Math.min(100, w.done / w.goal * 100)}%"></span></div>
-    <p><b>${w.goal}回の うち ${w.done}回 合格</b>　${w.done >= w.goal ? '今週の 目標は 達成' : `のこり ${w.goal - w.done}回（教室で できなかった 分は、家で やる 量の 目安です）`}</p>
-    <p class="note">数えるのは 国語・算数・英語${w.mid ? '・理科・社会' : ''}で、その週の 新しい 合格です（同じ 内容に 2回 合格しても 1回）。週は 月曜日に はじまり、日曜日の 夜に リセットされます。</p></div>`;
+    <p><b>${w.goal}回のうち${w.done}回合格</b>　${w.done >= w.goal ? '今週の目標は達成' : `のこり${w.goal - w.done}回。教室でできなかった分は、家でやってください。`}</p>
+    <details class="detail"><summary>数え方</summary><p class="note">国語・算数・英語${w.mid ? '・理科・社会' : ''}の、その週の新しい合格を数えます（同じ勉強に2回合格しても1回）。月曜日にはじまり、日曜日の夜に0にもどります。</p></details></div>`;
 }
 // 子どもの 画面
 const unitsText = (done, total) => `${total}{回|かい}の うち、${done}{回|かい} {合格|ごうかく}。`;   // 数え方は 1とおりだけ（2026年12月16日）
@@ -871,7 +875,7 @@ function roadKinder(hist, unitBtn) {
 // 月ごとの ロードマップ（2026年12月4日 ユーザー。設計：docs/superpowers/specs/2026-12-04-month-roadmap-design.md）
 // その学年の 算数・国語を 4月 → 3月の 箱で 見せる。箱を おすと その月の 単元。月は 見せるだけで、ひらく しくみ・合格は かわらない。
 // 「教科から えらぶ」は のこす（学年より 先の 単元や 前の 級も えらべる ように）
-let monthOpen = null;
+let monthOpen = null, monthShow = false;   // monthShow：日割りの 子には たたんで 出す（きょうの 勉強と 役目が 重なる ため。v=700）
 function roadMonth(hist, unitBtn) {
   if (kinderNow(hist)) return roadKinder(hist, unitBtn);
   const g = me.grade; if (!(g >= 1 && g <= 6)) return '';
@@ -935,8 +939,33 @@ function startUnit(id, hi) {   // hi：日割りの メニューから（hiwari.
   // 仕上げは 1日の ルトの回数に 数えない（1日1回だけ。合格したら もう ひらかない）
   const willPractice = UNITS[id].kind === 'fin' ? false : hi ? !hi.re && Hiwari.paidOut() : Hiwari.active() && !Hiwari.special(UNITS[id]) ? true : UNITS[id].subject === 'x4' || st.finished || Rules.rutoCountOn(hist, Store.today()) >= Rules.capFor(holiday());
   cur = { hi, unit: UNITS[id], st, qs, i: 0, page: 0, practice: willPractice, input: [], checked: UNITS[id].kind === 'fin' || !!UNITS[id].exam };   // 仕上げは 確認の 1問なし
-  cur.lec = lecturePages(UNITS[id], qs);
-  showLecture(st.tries === 0 || st.retake);
+  cur.lec = lecturePages(UNITS[id], qs); cur.must = st.tries === 0 || st.retake;
+  cur.ps = Pause.get(id); if (cur.ps) return showResume();
+  showLecture(cur.must);
+}
+// とちゅうで やめた 勉強（2026年12月23日・v=700）：答えるたびに この 端末に おぼえて おき、つづきから できる。「やめる」・10分の ログアウト・画面を とじた ときも 答えた 分が 消えない。
+// 1人 3つまで・7日。採点が おわったら 消す。プログラムを 動かして 確かめる 問題（ロボット など）は おぼえられないので、「やめる」の ときに 聞く
+const Pause = (() => {
+  const KEY = 'root-el-pause-', MAX = 3, DAYS = 7;
+  const live = v => typeof v === 'function' || v instanceof RegExp || (!!v && typeof v === 'object' && Object.values(v).some(live));   // 文字に して しまえない もの
+  const list = () => { if (!me || me.role !== 'child') return []; try { return JSON.parse(localStorage.getItem(KEY + me.id) || '[]').filter(x => UNITS[x.unit] && Date.now() - x.at < DAYS * 864e5 && x.i > 0 && x.i < x.qs.length && x.answers.length === x.i); } catch (e) { return []; } };
+  const write = l => { try { if (l.length) localStorage.setItem(KEY + me.id, JSON.stringify(l)); else localStorage.removeItem(KEY + me.id); return true; } catch (e) { return false; } };
+  const get = id => list().find(x => x.unit === id) || null, drop = id => write(list().filter(x => x.unit !== id));
+  const save = () => { const id = cur.unit.id; cur.kept = me.role === 'child' && !cur.qs.some(live) && write([{ unit: id, at: Date.now(), i: cur.i, qs: cur.qs, answers: cur.answers }, ...list().filter(x => x.unit !== id)].slice(0, MAX)); };
+  return { list, get, drop, save };
+})();
+const inQuiz = () => !!cur && !!cur.answers && cur.i > 0 && cur.i < cur.qs.length && !!document.querySelector('main.quiz');
+function quitUnit() { if (inQuiz() && !cur.kept && !confirm('やめる？ こたえた ところは きえるよ')) return; showTop(); }
+function showResume() {
+  const s = cur.ps;
+  app().innerHTML = unitHeader() + `<main class="center result start"><div class="rcard"><h2>${nowrapParen(R(cur.unit.name))}</h2>
+    <p>${R(`${s.qs.length}{問|もん}の うち、${s.i}{問|もん} こたえたよ。`)}</p></div>
+    <div class="ract"><button class="big primary" onclick="resumeQuiz()">${R('つづきから')}</button>
+    <button onclick="cur.ps=null;showLecture(cur.must)">${R('はじめから')}</button></div></main>`;
+}
+function resumeQuiz() {
+  const s = cur.ps; cur.qs = s.qs; if (hasSound() && !cur.phonesOk) return showPhones(resumeQuiz);
+  cur.i = s.i; cur.answers = s.answers; cur.kept = true; showQuestion();
 }
 // 講義のページ：単元の講義 ＋ その単元の問題を つかった「例題」（答えつき）。
 // 答え方の説明（さいごの ページ）が あれば、例題は その前に 入れる
@@ -1058,9 +1087,10 @@ function spread(qs, prevKey) {
 function unitHeader() {
   return `<header><span>${R(cur.unit.name)}</span>
     <span>${cur.unit.subject === 'x4' ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.practice ? R('<b class="practice">{練習|れんしゅう}</b>') : cur.st.retake ? R('もう{一度|いちど}') : ''}</span>
-    ${PhoneView.btn()}${Shiori.unitBtn(cur.unit)}<button onclick="showTop()">${R('やめる')}</button></header>`;
+    ${PhoneView.btn()}${Shiori.unitBtn(cur.unit)}<button onclick="quitUnit()">${R('やめる')}</button></header>`;
 }
 
+const LONG_LEC = 20;   // これより 長い 講義（漢検の 前に 習った 字の まぜこぜ など 6つ）は、はじめてでも 問題へ すすめる（v=700）
 // 講義（初めて・再受講のときは講義から。2回目からは「講義を見る」で見られる）
 function showLecture(must) {
   const L = cur.lec || cur.unit.lecture;
@@ -1074,6 +1104,7 @@ function showLecture(must) {
   }
   const p = cur.page;
   if (p >= L.length) {
+    if (cur.review) { cur.review = false; return showResult(); }   // 結果の 画面から 見なおした とき（v=700）
     if (cur.st.retake && !cur.checked) return showCheck();
     return startQuiz();
   }
@@ -1095,7 +1126,8 @@ function showLecture(must) {
     <div class="page"><div class="ptop">${R(tag)}</div><div class="pc${short ? ' short' : ''}"><div>${R(body)}</div></div></div>
     <div class="nav">${p > 0 ? `<button onclick="cur.page--;showLecture(true)">${R('まえ')}</button>` : '<span></span>'}
     ${brief ? `<span class="pnum">${p + 1} / ${L.length}</span>` : `<span class="pdots">${L.map((_, i) => `<i class="${i === p ? 'on' : ''}"></i>`).join('')}</span>`}
-    <button class="primary" onclick="cur.page++;showLecture(true)">${last ? R(cur.st.retake && !cur.checked ? '{確認|かくにん}の 1{問|もん}へ' : `${cur.qs.length}{問|もん} はじめる`) : R('つぎ')}</button></div></main>`;
+    <button class="primary" onclick="cur.page++;showLecture(true)">${last ? R(cur.review ? 'もどる' : cur.st.retake && !cur.checked ? '{確認|かくにん}の 1{問|もん}へ' : `${cur.qs.length}{問|もん} はじめる`) : R('つぎ')}</button></div>
+    ${L.length >= LONG_LEC && !last && !cur.review ? `<p class="lskip"><button onclick="cur.page=cur.lec.length;showLecture(true)">${R('もう わかる ときは {問題|もんだい}へ')}</button></p>` : ''}</main>`;
 }
 
 // 再受講のときの、講義の確認問題（正解すると10問に進める）
@@ -1134,7 +1166,7 @@ const LAB_AFTER = new Set(['市', '時', '分', '秒', '時間', '画', '月', '
 const padOn = () => { try { const v = localStorage.getItem('root-pad'); if (v !== null) return v === '1'; } catch (e) { /* 使えないときは 下へ */ } return matchMedia('(pointer: coarse)').matches; };
 function padToggle() { try { localStorage.setItem('root-pad', padOn() ? '0' : '1'); } catch (e) { /* そのまま */ } if (cur && cur.redraw) cur.redraw(); }
 const padKeys = (rows, cls) => `<div class="pad ${cls}">${rows.map(r => `<div>${r.map(c => `<button tabindex="-1" data-k="${c}"${c.length > 1 || c === ' ' ? ' class="wide"' : ''}>${{ '-': '−', ' ': 'あける', BS: 'けす', EN: 'つぎ' }[c] || c}</button>`).join('')}</div>`).join('')}</div>`;
-const numPad = () => padKeys([[...'789'], [...'456'], [...'123'], [...'0.-'], ['BS', 'EN']], 'npad');
+const numPad = n => padKeys([[...'789'], [...'456'], [...'123'], [...'0.-'], ['BS', 'EN']], 'npad').replace(/つぎ(?=<\/button><\/div><\/div>$)/, n > 1 ? 'つぎ' : 'OK');   // 箱が 1つなら「OK」（v=700）
 const abcPad = cs => padKeys([[...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm'], cs ? ['⇧', ' ', '.', '?', "'", 'BS'] : [' ', '-', '.', 'BS']], 'abc');   // cs：大文字・「?」も 打つ 問題（2026-12-12 点検 第220回）
 // ひらがなの 問題を スマホ・タブレットの キーボード（フリック・テンキー）で 入れる（2026年11月15日）。
 // 指で さわる 画面だけ。3年生から はじめは この 形（1〜2年は 画面の あいうえお ボタン：仮）。「⌨」で 切りかえ（その ブラウザで おぼえる）
@@ -1165,11 +1197,13 @@ function questionHTML(q) {
   if (q.pick) return `${play}<div class="q">${ap ? ap.stem : R(q.text)} <span style="display:none">${boxes}</span></div>
     <div class="pickrow">${q.pick.map((h, i) => `<button class="pickb" onclick="pickAns(${i + 1})">${q.pickHTML ? h : R(h)}</button>`).join('')}</div>
     <button class="primary" id="ok" style="display:none"></button><p class="msg" id="qmsg"></p>`;
-  return `${play}<div class="q">${R(q.text)} ${boxes}</div><p class="msg up" id="qmsg"></p>
+  // 漢字の 読み：文と 箱だけでは 何を 書くか わからないので、1行 そえる（v=700）
+  const ask = q.kana && /\[\[/.test(q.text) && !/読み|よみ|\{読\|/.test(q.text) ? `<p class="qask">${R('{線|せん}の {字|じ}の {読|よ}みは？')}</p>` : '';
+  return `${play}${ask}<div class="q">${R(q.text)} ${boxes}</div><p class="msg up" id="qmsg"></p>
     ${native ? `<p class="note">${R('{箱|はこ}を さわって、ひらがなで {入|い}れてね（{漢字|かんじ}に しない）')}</p>` : ''}
     ${q.kana && !native && !useKanaButtons() ? `<p class="note">${R('ローマ{字|じ}で {打|う}つと ひらがなに なるよ')}</p>` : ''}
     ${q.kana && useKanaButtons() ? kanaPad() : ''}
-    ${padOn() && !q.kana ? (q.keys ? `<p class="note">${R('この {問題|もんだい}は キーボードで {打|う}つ {練習|れんしゅう}だよ（{画面|がめん}の ボタンは ないよ）')}</p>` : q.arrows ? '' : q.latin ? abcPad(q.cs) : numPad()) : ''}
+    ${padOn() && !q.kana ? (q.keys ? `<p class="note">${R('この {問題|もんだい}は キーボードで {打|う}つ {練習|れんしゅう}だよ（{画面|がめん}の ボタンは ないよ）')}</p>` : q.arrows ? '' : q.latin ? abcPad(q.cs) : numPad(q.boxes.length)) : ''}
     <button class="primary" id="ok">${R('こたえる')}${padOn() ? '' : '（Enter）'}</button>
     <p>${q.kana && isTouch() ? `<button class="mini padtg" tabindex="-1" onclick="kanaToggle()">⌨ ${R(native ? '{画面|がめん}の あいうえお ボタンで {入|い}れる' : 'スマホの キーボードで {入|い}れる')}</button>`
       : `<button class="mini padtg" tabindex="-1" onclick="padToggle()">⌨ ${R(padOn() ? '{画面|がめん}の ボタンを かくす' : '{画面|がめん}の ボタンで {入|い}れる')}</button>`}</p>`;
@@ -1270,14 +1304,17 @@ function bindInput(q, done) {
 
 // いま 何問目かの 目もり（こたえた ところまで 色を つける。○×は 出さない。v=687）
 const qBar = () => `<div class="qbar" aria-hidden="true">${cur.qs.map((_, i) => `<i class="${i < cur.i ? 'on' : i === cur.i ? 'cur' : ''}"></i>`).join('')}</div>`;
+// 1つ まえの 問題に もどって 答えなおす（おしまちがい。○×は まだ 見せて いないので、点の 数え方は かわらない。v=700）。その場で 正解が わかる もの（リズム・ロボット・命令の 画面 など）には 出さない
+const canBack = q => !(q.judge || q.arrows || q.term || (q.tap && q.tap.p) || /class="(?:xl|wb|cmterm|lxterm)/.test(q.text || ''));
+function backQ() { if (!cur || !(cur.i > 0)) return; const a = cur.answers.pop(); cur.i--; cur.addMs = a.ms; Pause.save(); showQuestion(); }
 function showQuestion() {
   const q = cur.qs[cur.i]; cur.redraw = showQuestion;
-  app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qBar()}${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}</main>`;
+  app().innerHTML = unitHeader() + `<main class="center quiz"><p class="count">${q.sec ? R(`【${q.sec}】 `) : ''}${cur.i + 1} / ${cur.qs.length}</p>${qBar()}${qHow(q) ? `<p class="qhow">${R(qHow(q))}</p>` : ''}${questionHTML(q)}${cur.i > 0 && canBack(cur.qs[cur.i - 1]) ? `<p class="qback"><button class="mini" tabindex="-1" onclick="backQ()">${R('1つ もどる')}</button></p>` : ''}</main>`;
   cur.shownAt = Date.now();
   bindInput(q, ans => {
-    cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), ...(q.pick && !q.autoPicked ? { pick: q.pickHTML ? q.pick : q.pick.map(R) } : {}), fixed: false, ms: Date.now() - cur.shownAt, ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
-    cur.i++;
-    if (cur.i < cur.qs.length) showQuestion(); else grade();
+    cur.answers.push({ key: q.key, text: q.text, boxes: q.boxes, first: ans, correct: q.answer, ok: isRight(q, ans), ...(q.pick && !q.autoPicked ? { pick: q.pickHTML ? q.pick : q.pick.map(R) } : {}), fixed: false, ms: Date.now() - cur.shownAt + (cur.addMs || 0), ...(q.pts ? { pts: q.pts, sec: q.sec } : {}), ...(q.src ? { src: q.src } : {}) });
+    cur.i++; cur.addMs = 0;
+    if (cur.i < cur.qs.length) { Pause.save(); showQuestion(); } else grade();
   });
 }
 
@@ -1305,7 +1342,7 @@ const kakiDone = a => { const k = String(a.key || ''), i = k.lastIndexOf('#');
 const ckFit = () => { if (window.LecLay) document.querySelectorAll('.ckbig .cq, .ckbig .ca, .ckbig .cr, .shstem').forEach(e => { try { LecLay.prefit(e); LecLay.wrap(e); LecLay.tabfit(e, e, e.matches('.shstem') ? 0 : 8); LecLay.wordfit(e); } catch (x) { console.warn('こたえあわせの 折り返し', x); } }); };
 // 答え合わせ（点数は直す前の最初の答えで数える）→ ルトを決めて記録する
 function grade() {
-  document.onkeydown = null;
+  document.onkeydown = null; Pause.drop(cur.unit.id);
   const hist = Store.attemptsOf(me.id);
   let r = Hiwari.judge({ history: hist, unit: cur.unit, qs: cur.answers, day: Store.today(), holiday: holiday() }, cur.hi);
   r = Object.assign(r, { at: new Date().toISOString(), questions: cur.answers });
@@ -1362,11 +1399,12 @@ function showResult() {
       <h2>${r.perfect ? R('まんてん！') : r.passed ? R('{合格|ごうかく}！') : (r.total === cur.qs.length ? [`${r.total}{問|もん}の うち、`, `${r.score}{問|もん} せいかい`] : [`${r.total}{点|てん}の うち、`, `${r.score}{点|てん}`]).map(x => `<span class="sen">${R(x)}</span>`).join('')}</h2>
       ${kind === 'fail' ? '' : `<div class="rscore"><b>${r.score}</b> / ${r.total}</div>`}
       <p class="rpraise">${R(hi && kind === 'fail' ? 'あとで もう{一度|いちど} やろう' : praise)}</p>
-      ${line ? `<p class="rruto">${line}</p>` : ''}${hi && hi.end ? `<p class="hidoneall">${R('きょうの 3{回|かい} おわり！')}</p>` : ''}
+      ${line ? `<p class="rruto">${line}</p>` : ''}${hi && hi.end ? `<p class="hidoneall">${R('きょうの 3{回|かい} おわり！')}</p>` : hi && hi.left ? `<p class="hileft">${R(`きょうは あと ${hi.left}{回|かい}`)}</p>` : ''}
       ${!r.passed && cur.unit.kind === 'fin' ? `<p>${R('{仕上|しあ}げは 1{日|にち} 1{回|かい}。あした また チャレンジしよう')}</p>` : ''}
     </div>
     <div class="ract">
     ${hi ? hi.btn : ''}${!hi && !r.passed && cur.unit.kind !== 'fin' ? `<button class="primary big" onclick="startUnit('${r.unit}')">${R('{講義|こうぎ}から もう{一度|いちど}')}</button>` : ''}
+    ${hi && !r.passed && !cur.unit.kind ? `<button onclick="cur.review=true;cur.page=0;showLecture(true)">${R('{講義|こうぎ}を {見|み}なおす')}</button>` : ''}
     ${nx ? `<button class="primary big rnext" onclick="startUnit('${nx}')">${R('つぎの {勉強|べんきょう}へ')}<br><small>${R(UNITS[nx].name)}</small></button>` : ''}
     <button onclick="showTop()">${R('ホームへ')}</button></div></main>`;
 }
@@ -1400,17 +1438,17 @@ function assignUnit(childId, unit, due) { const h = Store.attemptsOf(childId); i
 function unassignUnit(childId, unit) { const h = Store.attemptsOf(childId), S = Store.get(); S.assigned = assignList().filter(a => a.child !== childId || a.unit !== unit || assignDone(a, h)); Store.save(); showTeacher(); }
 function assignTable(kids) {
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const rows = kids.flatMap(c => { const h = Store.attemptsOf(c.id); return assignList().filter(a => a.child === c.id && (a.at >= since || !assignDone(a, h))).sort((a, b) => (!!assignDone(a, h) - !!assignDone(b, h)) || String(a.due || '9').localeCompare(String(b.due || '9'))).map(a => { const d = assignDone(a, h), rs = assignRuns(a, h), late = a.due && (d ? d.day : Store.today()) > a.due; return `<tr><td>${esc(c.name)}</td><td>${R(UNITS[a.unit].name)}</td><td>${Store.dayOf(new Date(a.at)).replace(/-/g, '/')}</td><td>${d ? (a.due ? a.due.replace(/-/g, '/') : 'なし') : `<input type="date" aria-label="期限" value="${a.due || ''}" min="${Store.today()}" onchange="assignDue('${c.id}','${a.unit}',this.value)">`}</td><td>${d ? `合格（${d.day.replace(/-/g, '/')}${late ? '・期限の あと' : ''}・最初の答えで ${pct(d.questions.filter(q => q.ok).length, d.questions.length)}）` : `<span class="warn">${late ? '期限すぎ' : 'まだ'}</span>${rs.length ? `（${rs.length}回 やった・さいこう ${Math.max(...rs.map(x => x.score))}/${rs[0].total}点）` : ''} <button onclick="unassignUnit('${c.id}','${a.unit}')">取り消す</button>`}</td></tr>`; }); });
-  return `<h3>出した宿題（最近14日と、まだの分）</h3><div class="hwtbl"><table class="list"><tr><th>子ども</th><th>勉強</th><th>出した日</th><th>期限</th><th>ようす</th></tr>${rows.join('') || '<tr><td colspan="5">ありません</td></tr>'}</table></div>`;
+  const rows = kids.flatMap(c => { const h = Store.attemptsOf(c.id); return assignList().filter(a => a.child === c.id && (a.at >= since || !assignDone(a, h))).sort((a, b) => (!!assignDone(a, h) - !!assignDone(b, h)) || String(a.due || '9').localeCompare(String(b.due || '9'))).map(a => { const d = assignDone(a, h), rs = assignRuns(a, h), late = a.due && (d ? d.day : Store.today()) > a.due; return `<tr><td>${esc(c.name)}</td><td>${R(UNITS[a.unit].name)}</td><td>${Store.dayOf(new Date(a.at)).replace(/-/g, '/')}</td><td>${d ? (a.due ? a.due.replace(/-/g, '/') : 'なし') : `<input type="date" aria-label="期限" value="${a.due || ''}" min="${Store.today()}" onchange="assignDue('${c.id}','${a.unit}',this.value)">`}</td><td>${d ? `合格（${d.day.replace(/-/g, '/')}${late ? '・期限のあと' : ''}・最初の答えで${pct(d.questions.filter(q => q.ok).length, d.questions.length)}）` : `<span class="warn">${late ? '期限すぎ' : 'まだ'}</span>${rs.length ? `（${rs.length}回やった・さいこう${Math.max(...rs.map(x => x.score))}/${rs[0].total}点）` : ''} <button onclick="unassignUnit('${c.id}','${a.unit}')">取り消す</button>`}</td></tr>`; }); });
+  return `<h3>出した宿題（最近14日と、まだの分）</h3><div class="hwtbl"><table class="list kidc"><tr><th>子ども</th><th>勉強</th><th>出した日</th><th>期限</th><th>ようす</th></tr>${rows.join('') || '<tr><td colspan="5">ありません</td></tr>'}</table></div>`;
 }
 // 先生が 見て いて「実力が 足りない」と 思う 単元を、どれでも 宿題に できる（子どもごとの タブ。2026年12月17日 ユーザー）。まだ ひらいて いない 単元も、宿題なら ひらく（canOpen）
 let hwSer = null;
 function hwAdminHTML(kid) {
   const h = Store.attemptsOf(kid), plain = t => String(t).replace(/\{([^|}]+)\|[^}]*\}/g, '$1'), p = new Set(assignPending(kid, h).map(a => a.unit));
   const sers = SUBJECTS.flatMap(s => s.series.filter(se => realUnits(se).length).map(se => ({ s, se }))), on = sers.find(x => x.se.id === hwSer) || sers.find(x => x.s.id === 'math') || sers[0];
-  const st = u => p.has(u) ? '宿題にした' : h.some(a => a.unit === u && a.passed) ? '合格' : h.some(a => a.unit === u) ? 'まだ 合格していない' : 'やっていない';
-  return `<div class="hwadm"><h3>宿題を わたす</h3><p class="note">実力が 足りないと 思う 勉強を えらびます。その子の ホームの いちばん上に「宿題」として 出ます。合格するまで のこります（期限を すぎても のこります）。パソコン・音楽の 勉強は、スマホ・タブレットには 出ません。</p>
-    <p><select id="hwser" aria-label="科目と まとまり" onchange="hwSer=this.value;showTeacher()">${SUBJECTS.map(s => { const l = sers.filter(x => x.s === s); return l.length ? `<optgroup label="${esc(plain(s.name))}">${l.map(x => `<option value="${x.se.id}" ${x === on ? 'selected' : ''}>${esc(plain(x.se.name))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
+  const st = u => p.has(u) ? '宿題にした' : h.some(a => a.unit === u && a.passed) ? '合格' : h.some(a => a.unit === u) ? 'まだ合格していない' : 'やっていない';
+  return `<div class="hwadm"><h3>宿題をわたす</h3><p class="note">実力が足りないと思う勉強をえらびます。その子のホームのいちばん上に「宿題」として出ます。合格するまでのこります（期限をすぎてものこります）。パソコン・音楽の勉強は、スマホ・タブレットには出ません。</p>
+    <p><select id="hwser" aria-label="科目とまとまり" onchange="hwSer=this.value;showTeacher()">${SUBJECTS.map(s => { const l = sers.filter(x => x.s === s); return l.length ? `<optgroup label="${esc(plain(s.name))}">${l.map(x => `<option value="${x.se.id}" ${x === on ? 'selected' : ''}>${esc(plain(x.se.name))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
     <select id="hwunit" aria-label="勉強">${realUnits(on.se).map(u => `<option value="${u}">${esc(plain(UNITS[u].name))}（${st(u)}）</option>`).join('')}</select>
     <label>期限 <input type="date" id="hwdue" value="${hwDay0()}" min="${Store.today()}"></label>
     <button class="primary" onclick="assignUnit('${kid}', $('#hwunit').value, $('#hwdue').value)">宿題にする</button></p>
@@ -1457,9 +1495,9 @@ function kankenBlock(kids, today) {
       <tr><td><b>合格点をこえた割合</b><br><small class="note">10〜8級は8割、7〜3級は7割</small></td>${cols.map(([, x]) => `<td><b>${p(x.ok, x.n)}</b><br><small class="note">${x.ok}/${x.n}回</small></td>`).join('')}</tr></table>
     <details class="detail"><summary>子どもごと（今月）${rows.some(([, x]) => flag(x)) ? '　<span class="flag">！</span> あり' : ''}</summary>
       <p class="note"><span class="flag">！</span> は、実施率${KK.lowDo * 100}%未満か、合格点をこえた割合が${KK.lowPass * 100}%未満の子（目安は仮）。無効の回は数えない。</p>
-      <table class="list"><tr><th>子ども</th><th>実施率</th><th>漢検の回数</th><th>合格点をこえた</th><th>最近の回</th></tr>
+      <table class="list kidc"><tr><th>子ども</th><th>実施率</th><th>漢検の回数</th><th>合格点をこえた</th><th>最近の回</th></tr>
       ${rows.map(([c, x]) => `<tr><td>${flag(x) ? '<span class="flag">！</span> ' : ''}${esc(c.name)}（${c.grade}年）</td><td>${p(x.did, x.days)}（${x.did}/${x.days}日）</td><td>${x.n}回</td><td>${p(x.ok, x.n)}（${x.ok}/${x.n}回）</td>
-        <td>${x.last ? `${R(UNITS[x.last.unit].name)} ${x.last.score}/${x.last.total}点 ${x.last.passed ? '○' : '×'}` : '-'}</td></tr>`).join('') || '<tr><td colspan="5">ありません</td></tr>'}</table></details></div>`;
+        <td>${x.last ? `${R(UNITS[x.last.unit].name)} ${x.last.score}/${x.last.total}点${x.last.passed ? '○' : '×'}` : '-'}</td></tr>`).join('') || '<tr><td colspan="5">ありません</td></tr>'}</table></details></div>`;
 }
 function todaySummary(kids, today) {
   const names = cs => cs.map(c => esc(c.name)).join('、');
@@ -1496,17 +1534,17 @@ function todaySummary(kids, today) {
   const sect = (title, items) => { items = items.filter(Boolean); return items.length ? `<div class="sect"><h4>${title}</h4><ul>${items.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''; };
   return `<div class="summary"><h3>今日のまとめ（${today.slice(5).replace('-', '/')}）</h3>
     <div class="tiles">
-      ${tile('来た子', `${here.length}<small>/${kids.length}人</small>`, avgHere ? `最近7日の平均 ${avgHere}人` : '')}
-      ${tile('ルトの回', `${ruto.length + invalid.filter(a => a.kind === 'ruto').length}<small>回</small>`, `練習 ${prac.length}回`)}
-      ${tile('正答率（最初の答え）', rToday === null ? '-' : `${rToday}<small>%</small>`, rWeek === null ? '' : `最近7日 ${rWeek}%${rToday !== null ? `（${rToday - rWeek >= 0 ? '＋' : '−'}${Math.abs(rToday - rWeek)}）` : ''}`)}
+      ${tile('来た子', `${here.length}<small>/${kids.length}人</small>`, avgHere ? `最近7日の平均${avgHere}人` : '')}
+      ${tile('ルトの回', `${ruto.length + invalid.filter(a => a.kind === 'ruto').length}<small>回</small>`, `練習${prac.length}回`)}
+      ${tile('正答率（最初の答え）', rToday === null ? '-' : `${rToday}<small>%</small>`, rWeek === null ? '' : `最近7日${rWeek}%${rToday !== null ? `（${rToday - rWeek >= 0 ? '＋' : '−'}${Math.abs(rToday - rWeek)}）` : ''}`)}
       ${tile('今日発行したルト', `${iss.total.toLocaleString()}<small>ルト</small>`, iss.by.filter(([, v]) => v).map(([n, v]) => `${n.replace('（テスト用の入金など）', '')} ${v.toLocaleString()}`).join('・'))}
     </div>
     <div class="sects">
     ${sect('学習', [
-      `ルトの回：合格 ${ruto.filter(a => a.passed).length}回・満点 ${perfect.length}回・届かない ${ruto.filter(a => !a.passed).length}回${invalid.length ? `・無効 ${invalid.length}回` : ''}`,
+      `ルトの回：合格${ruto.filter(a => a.passed).length}回・満点${perfect.length}回・届かない${ruto.filter(a => !a.passed).length}回${invalid.length ? `・無効${invalid.length}回` : ''}`,
       topUnits ? `よくやった勉強：${topUnits}` : '',
-      sec ? `1問にかかった時間：平均 ${sec}秒` : '',
-      `宿題チェック：${hw.done ? `確定ずみ（OK ${here.length - hwNg.length}人）` : '<span class="warn">まだ確定していません</span>（下の表）'}`,
+      sec ? `1問にかかった時間：平均${sec}秒` : '',
+      `宿題チェック：${hw.done ? `確定ずみ（OK ${here.length - hwNg.length}人）` : '<span class="warn">まだ確定していません</span>（上の表）'}`,
     ])}
     ${sect('ほめるチャンス', [
       perfect.length ? `満点：${names([...new Set(perfect.map(a => a.c))])}` : '',
@@ -1521,19 +1559,19 @@ function todaySummary(kids, today) {
       hwNg.length ? `<span class="warn">宿題ができていない</span>：${names(hwNg)}` : '',
       zero.length ? `まだEラーニングを1回もやっていない（声かけは強制しない）：${names(zero)}` : '',
     ])}
-    ${sect('物品の交換（わたす もの）', [
-      exToday.length ? `<span class="warn">今日の交換 ${exToday.length}件</span>：${exToday.map(exLine).join('、')}` : '今日の交換：0件',
+    ${sect('物品の交換（わたすもの）', [
+      exToday.length ? `<span class="warn">今日の交換${exToday.length}件</span>：${exToday.map(exLine).join('、')}` : '今日の交換：0件',
       exWait.length ? `<span class="warn">まだ渡していない</span>（受け取り待ち）${exWait.length}件：${exWait.map(exLine).join('、')}` : '',
       exOrder.length ? `<span class="warn">発注がまだ</span>（注文受付）${exOrder.length}件：${exOrder.map(exLine).join('、')}` : '',
-      exToday.length || exWait.length || exOrder.length ? '「渡した」「発注した」は、「マネーラボ」タブの「交換の受け渡し」で おす' : '',
+      exToday.length || exWait.length || exOrder.length ? '「渡した」「発注した」は、「マネーラボ」タブの「交換の受け渡し」でおす' : '',
     ])}
     ${sect('マネーラボ', [
-      typeof ML !== 'undefined' && ML.proposal() && ML.proposal().status === '提案中' ? '<span class="warn">株価の案が まだ承認されていません</span>（「マネーラボ」タブの「株価の承認」）' : '',
-      `今日の注文：${orders.length}件${orders.length ? `（買い ${orders.filter(o => o.side === 'buy').length}・売り ${orders.filter(o => o.side === 'sell').length}）` : ''}`,
-      idx ? `ROOT平均：${Math.round(idx[0]).toLocaleString()}（先週から ${idx[0] >= idx[1] ? '▲＋' : '▼−'}${Math.abs((idx[0] / idx[1] - 1) * 100).toFixed(1)}%）` : '',
+      typeof ML !== 'undefined' && ML.proposal() && ML.proposal().status === '提案中' ? '<span class="warn">株価の案がまだ承認されていません</span>（「マネーラボ」タブの「株価の承認」）' : '',
+      `今日の注文：${orders.length}件${orders.length ? `（買い${orders.filter(o => o.side === 'buy').length}・売り${orders.filter(o => o.side === 'sell').length}）` : ''}`,
+      idx ? `ROOT平均：${Math.round(idx[0]).toLocaleString()}（先週から${idx[0] >= idx[1] ? '▲＋' : '▼−'}${Math.abs((idx[0] / idx[1] - 1) * 100).toFixed(1)}%）` : '',
     ])}
     </div>
-    <p class="note">AIは使わず、記録から決まった形で作っています。くわしくは下の表と、それぞれのタブで見られます。</p></div>`;
+    </div>`;
 }// 1回分の中身（先生だけが見る）：10問の問題・最初の答え・正しい答え・○×・かかった時間。早押しの目安（2秒未満）の行は色をつける
 function attemptDetail(a, label) {
   const t = new Date(a.at), fast = q => q.ms < Rules.CONFIG.fastMs;
@@ -1563,7 +1601,7 @@ function hardQuestions(kids) {
   const list = Object.values(by).filter(x => x.n >= HARD.minTries && x.ok / x.n < HARD.maxRate).sort((a, b) => a.ok / a.n - b.ok / b.n);
   return `<details class="detail hard"><summary>みんながまちがえる問題（${list.length}問）</summary>
     <p class="note">問題文や答えがおかしくないかのチェック用。${HARD.minTries}回以上出て、正答率${HARD.maxRate * 100}%未満の問題。</p>
-    <table class="list"><tr><th>問題</th><th>正しい答え</th><th>正答率</th><th>多い まちがい</th></tr>
+    <table class="list"><tr><th>問題</th><th>正しい答え</th><th>正答率</th><th>多いまちがい</th></tr>
     ${list.map(x => { const top = Object.entries(x.wrong).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${Furigana.render(noBtn(x.text), 'none')}<br><small class="note">${R(UNITS[x.unit].name)}</small></td><td>${x.right}</td><td>${Math.round(x.ok / x.n * 100)}%</td><td>${top ? `${top[0]}（${top[1]}回）` : ''}</td></tr>`; }).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table></details>`;
 }
 // 答えの見せ方：あまりのあるわり算は「9 あまり 3」
@@ -1601,14 +1639,13 @@ function showTeacher(tab) {
   if (tTab === 'today') {
     const here = kids.filter(c => Store.get().attendance[c.id].includes(today));
     const hw = hwState(today);
-    body = Hiwari.alertBlock(kids) + todaySummary(kids, today) + kankenBlock(kids, today) + `<table class="list"><tr><th>子ども</th><th>学年</th><th>日割り</th><th>宿題OK</th><th>今日のメニュー</th><th>練習</th><th>今日入ったルト</th></tr>
+    body = Hiwari.alertBlock(kids) + `<h3>今日来た子（${here.length}人）</h3><div class="tscroll"><table class="list today"><tr><th>子ども</th><th>学年</th><th>日割り</th><th>宿題<wbr>OK</th><th>今日の<wbr>メニュー</th><th>練習</th><th>今日の<wbr>ルト</th></tr>
       ${here.map(c => { const h = Store.attemptsOf(c.id).filter(a => a.day === today); return `<tr><td>${esc(c.name)}</td><td>${c.grade}年</td><td>${Hiwari.nowText(c.id)}</td>
         <td><label class="hw"><input type="checkbox" ${hwOn(c.id, today) ? 'checked' : ''} onchange="hwToggle('${c.id}', this.checked)"> ${hwOn(c.id, today) ? 'OK' : 'まだ'}</label></td>
-        <td>${Hiwari.active(c) ? Hiwari.todayText(c.id) : `${h.filter(a => a.kind === 'ruto').length} / ${cap}`}</td><td>${h.filter(a => a.kind === 'practice').length}</td><td>${issuedToday(today, c.id).total}</td></tr>`; }).join('')}</table>
+        <td>${Hiwari.active(c) ? Hiwari.todayText(c.id) : `${h.filter(a => a.kind === 'ruto').length} / ${cap}`}</td><td>${h.filter(a => a.kind === 'practice').length}</td><td>${issuedToday(today, c.id).total}</td></tr>`; }).join('') || '<tr><td colspan="7">まだいません</td></tr>'}</table></div>
       ${hw.done ? `<p class="note">宿題チェックは確定ずみ（OKの子に1ルト）。あとから来た子やまちがいは、チェックを変えるとすぐ反映されます（1ルトを入れる／取り消す）。</p>`
         : `<p><button class="primary" onclick="hwConfirm()">宿題チェックを確定する（OKの子に1ルト）</button> <span class="note">最初は全員OK。宿題ができていない子だけチェックを外してから押す。1日1回。</span></p>`}
-      <p class="note">「今日は0回」の子に色や注意はつけない。順位は出さない。「いまといている子」は本番でサーバーから出す（試作品では出していない）。</p>
-      <label class="inline"><input type="checkbox" id="hol" ${holiday() ? 'checked' : ''}> 今日は学校の長い休みの日（1日2セット）</label>`;
+      <label class="inline"><input type="checkbox" id="hol" ${holiday() ? 'checked' : ''}> 今日は学校の長い休みの日（1日2セット）</label>` + todaySummary(kids, today) + kankenBlock(kids, today);
   } else if (tTab === 'warn') {
     const since = Store.dayOf(new Date(Date.now() - 14 * 864e5));
     const rows = [];
@@ -1618,20 +1655,21 @@ function showTeacher(tab) {
       Object.keys(UNITS).forEach(u => { const st = Rules.unitState(h, u); if (st.failStreak >= 2) rows.push([c, st.last.day, UNITS[u].name, `同じ勉強で${st.failStreak}回続けて合格ラインに届かない（つまずき）`, h.filter(a => a.unit === u && !a.invalid).slice(-st.failStreak)]); });
     });
     body = `<h3>注意（最近14日）</h3>
-      <p class="note">罰ではなく、声をかけるために使う。子どもの画面には出さない。「中身を見る」で、その回の問題（最初の答え・正しい答え・かかった時間）が見られます。</p>
-      <table class="list"><tr><th>子ども</th><th>日</th><th>勉強</th><th>内容</th></tr>${rows.map(([c, d, u, t, as]) => `<tr><td>${esc(c.name)}</td><td>${d.replace(/-/g, '/')}</td><td>${R(u)}</td>
+      <p class="note">声をかけるための一覧です。子どもの画面には出ません。</p>
+      <table class="list kidc"><tr><th>子ども</th><th>日</th><th>勉強</th><th>内容</th></tr>${rows.map(([c, d, u, t, as]) => `<tr><td>${esc(c.name)}</td><td>${d.slice(5).replace('-', '/')}</td><td>${R(u)}</td>
         <td><span class="flag">！</span> ${esc(t)}</td></tr>
         <tr class="drow"><td colspan="4"><details class="detail"><summary>中身を見る</summary>${as.map((a, i) => attemptDetail(a, as.length > 1 ? `${i + 1}回目` : '')).join('')}</details></td></tr>`).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>
       <h3>苦手</h3>
-      <p class="note">決まり：勉強ごとに、最近20問の最初の答えの正答率が80%未満。「宿題にする」を押すと、その子のホームに「宿題」として出ます。合格するまでのこります。期限は3日後（下の表で自由に変えられます）。</p>
-      <table class="list"><tr><th>子ども</th><th>勉強</th><th>正答率</th><th>宿題</th></tr>
+      <p class="note">最近20問の正答率が80%未満の勉強です。「宿題にする」を押すと、その子のホームに出ます。期限は3日後です（下の表で変えられます）。</p>
+      <table class="list kidc"><tr><th>子ども</th><th>勉強</th><th>正答率</th><th>宿題</th></tr>
       ${kids.flatMap(c => { const h = Store.attemptsOf(c.id), p = assignPending(c.id, h); return Rules.weakUnits(h).map(w => `<tr><td>${esc(c.name)}</td><td>${R(UNITS[w.unit].name)}</td><td>${pct(w.ok, w.n)}</td><td>${p.some(a => a.unit === w.unit) ? '宿題にした' : `<button onclick="assignUnit('${c.id}','${w.unit}')">宿題にする</button>`}</td></tr>
         <tr class="drow"><td colspan="4"><details class="detail"><summary>中身を見る（最近${w.n}問）</summary>${weakDetail(c.id, w.unit)}</details></td></tr>`); }).join('') || '<tr><td colspan="4">ありません</td></tr>'}</table>
       ${paceTable(kids)}
       ${assignTable(kids)}
       ${hardQuestions(kids)}`;
   } else if (tTab === 'child') {
-    body = `<select id="kid">${kids.map(c => `<option value="${c.id}" ${c.id === tKid ? 'selected' : ''}>${esc(c.name)}（${c.grade}年）</option>`).join('')}</select> <button onclick="Transfer.showCopy($('#kid').value)">この子の 記録を コピー</button> <button onclick="Transfer.showLoad(id => { tKid = id; showTeacher('child'); })">記録を 読みこむ</button><div id="rep"></div>`;
+    body = `<select id="kid">${kids.map(c => `<option value="${c.id}" ${c.id === tKid ? 'selected' : ''}>${esc(c.name)}（${c.grade}年）</option>`).join('')}</select> <button onclick="Transfer.showCopy($('#kid').value)">この子の記録をコピー</button> <button onclick="Transfer.showLoad(id => { tKid = id; showTeacher('child'); })">記録を読みこむ</button>
+      <p class="jump">${[['hi', '日割り'], ['hw', '宿題'], ['road', '調整'], ['rep', '月の記録'], ['log', '1回ごとの記録']].map(([k, n]) => `<button class="mini" onclick="const e=document.getElementById('k-${k}');if(e)e.scrollIntoView()">${n}</button>`).join('')}</p><div id="rep"></div>`;
   } else if (tTab === 'plan') {
     body = planHTML();
   } else if (tTab === 'ml') {
@@ -1640,11 +1678,11 @@ function showTeacher(tab) {
     body = acctHTML(kids) + `
       <button onclick="if(confirm('架空のデータを作りなおします'))Store.reset().then(logout)">架空のデータを作りなおす</button>`;
   }
-  app().innerHTML = `<header><span>先生の画面（${esc(me.name)}）</span><span>${testBack ? `<button onclick="testReturn()">${isGuest(Store.get().users.find(u => u.id === testBack)) ? 'こどもの 画面へ もどる' : 'テスト用の 子どもの 画面へ'}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>
+  app().innerHTML = `<header><span>先生の画面（${esc(me.name)}）</span><span>${testBack ? `<button onclick="testReturn()">${isGuest(Store.get().users.find(u => u.id === testBack)) ? 'こどもの画面へもどる' : 'テスト用の子どもの画面へ'}</button>` : ''}<button onclick="logout()">ログアウト</button></span></header>
     <nav>${tabs.map(([k, n]) => `<button class="${k === tTab ? 'on' : ''}" onclick="showTeacher('${k}')">${n}</button>`).join('')}</nav><main class="wide">${body}</main>`;
   if (tTab === 'ml') { mlTeacherBind(); bindCharts(); }
   if ($('#hol')) $('#hol').onchange = e => { Store.get().settings.holiday = e.target.checked; Store.save(); };
-  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = Hiwari.adminHTML($('#kid').value) + hwAdminHTML($('#kid').value) + roadAdminHTML($('#kid').value) + reportHTML($('#kid').value, null); bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
+  if ($('#kid')) { const f = () => { tKid = $('#kid').value; $('#rep').innerHTML = `<div id="k-hi">${Hiwari.adminHTML($('#kid').value)}</div><div id="k-hw">${hwAdminHTML($('#kid').value)}</div><div id="k-road">${roadAdminHTML($('#kid').value)}</div><div id="k-rep">${reportHTML($('#kid').value, null)}</div>`; bindReport($('#kid').value); }; $('#kid').onchange = f; f(); }
 }
 const pct = (ok, n) => n ? `${Math.round(ok / n * 100)}%（${n}問中${ok}問）` : '0問';
 
@@ -1652,7 +1690,7 @@ const pct = (ok, n) => n ? `${Math.round(ok / n * 100)}%（${n}問中${ok}問）
 function showParent(childId) {
   const c = Store.get().users.find(u => u.id === childId), ks = me && me.role === 'parent' ? Store.kidsOf(me) : [];
   const pick = ks.length > 1 ? `<select onchange="parentKid=this.value;showParent(parentKid)">${ks.map(k => `<option value="${k.id}" ${k.id === childId ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select>` : '';   // きょうだい
-  app().innerHTML = `<header><span>${esc(c.name)}さんの記録 ${pick}</span><span><button onclick="print()">印刷</button><button onclick="logout()">ログアウト</button></span></header>
+  app().innerHTML = `<header><span>${esc(c.name)}さんの記録${pick}</span><span><button onclick="print()">印刷</button><button onclick="logout()">ログアウト</button></span></header>
     <main id="rep">${reportHTML(childId, null)}</main>`;
   bindReport(childId);
 }
@@ -1694,15 +1732,15 @@ function reportHTML(childId, month) {
   const ST = [['done', 'おわった'], ['pass', '合格'], ['try', 'とりくみ中'], ['none', 'まだ']];
   const stOf = u => { const s = Rules.unitState(upto, u.id); return s.finished ? 'done' : upto.some(a => a.unit === u.id && a.passed) ? 'pass' : s.tries ? 'try' : 'none'; };
   const prog = us => { const n = { done: 0, pass: 0, try: 0, none: 0 }; us.forEach(u => n[stOf(u)]++); return n; };
-  // やっていない 種類は 表に 出さない（2026年11月13日）。1回でも とりくんだ 単元が ある 種類だけ
+  // やっていない種類は表に出さない（2026年11月13日）。1回でもとりくんだ単元がある種類だけ
   const _on = {}, colOn = col => _on[col] ??= upto.some(a => UNITS[a.unit] && UNITS[a.unit].col === col);
   const progBar = (us) => {
     if (!us.length) return '<span class="zero">じゅんびちゅう</span>';
     const n = prog(us), started = us.length - n.none;
     return `<div class="pbar">${ST.filter(([k]) => k !== 'none').map(([k]) => n[k] ? `<span class="p-${k}" style="width:${n[k] / us.length * 100}%"></span>` : '').join('')}</div>
-      <div class="pv"><b>${started}この 勉強</b>に とりくんだ<br><small>${ST.filter(([k]) => k !== 'none').map(([k, l]) => `${l}${n[k]}`).join('・')}</small></div>
+      <div class="pv"><b>${started}この勉強</b>にとりくんだ<br><small>${ST.filter(([k]) => k !== 'none').map(([k, l]) => `${l}${n[k]}`).join('・')}</small></div>
       <details class="detail"><summary>くわしく見る</summary><table class="check">${us.filter(u => stOf(u) !== 'none').map(u => { const s = stOf(u), h = upto.filter(a => a.unit === u.id);
-        return `<tr><td>${Furigana.render(u.name, 'none')}</td><td class="st-${s}">${ST.find(([k]) => k === s)[1]}</td><td>${h.length ? `${h.length}回・最高 ${Math.max(...h.map(a => a.score))}/${h[0].total}` : ''}</td></tr>`; }).join('')}</table></details>`;
+        return `<tr><td>${Furigana.render(u.name, 'none')}</td><td class="st-${s}">${ST.find(([k]) => k === s)[1]}</td><td>${h.length ? `${h.length}回・最高${Math.max(...h.map(a => a.score))}/${h[0].total}` : ''}</td></tr>`; }).join('')}</table></details>`;
   };
   const rate = (q) => q.length ? `<div class="rbar"><span style="width:${q.filter(x => x.ok).length / q.length * 100}%"></span></div>${pct(q.filter(x => x.ok).length, q.length)}` : '<span class="zero">0問</span>';
   const allUnits = Object.values(UNITS).filter(u => !u.extra), tot = prog(allUnits);   // まとめテスト・苦手まとめは進み具合の単元の数に入れない
@@ -1717,21 +1755,21 @@ function reportHTML(childId, month) {
     const cmpN = P2.length ? (A.length > P2.length ? `先月の同じころ（${P2.length}回）より多く取りくめています。` : A.length < P2.length ? `先月の同じころ（${P2.length}回）より少しへっています。` : '先月の同じころと同じくらいです。') : '';
     out.push(`${days ? `${days}日来て、` : ''}${A.length}回（${qn}問）取りくみました。${isNow ? cmpN : ''}`);
     const ra = r(qa), diff = qp.length ? Math.round((ra - r(qp)) * 100) : null;
-    out.push(`最初の答えの正答率は <b>${Math.round(ra * 100)}%</b>（${qa.length}問中${qa.filter(x => x.ok).length}問）${diff === null ? 'です。' : diff >= 3 ? `で、先月（${Math.round(r(qp) * 100)}%）より上がりました。` : diff <= -3 ? `で、先月（${Math.round(r(qp) * 100)}%）より少し下がりました。` : `で、先月（${Math.round(r(qp) * 100)}%）と同じくらいです。`}`);
+    out.push(`最初の答えの正答率は<b>${Math.round(ra * 100)}%</b>（${qa.length}問中${qa.filter(x => x.ok).length}問）${diff === null ? 'です。' : diff >= 3 ? `で、先月（${Math.round(r(qp) * 100)}%）より上がりました。` : diff <= -3 ? `で、先月（${Math.round(r(qp) * 100)}%）より少し下がりました。` : `で、先月（${Math.round(r(qp) * 100)}%）と同じくらいです。`}`);
     const colR = allCols.map(col => { const q = qsOf(A, col); return [col, q.length, q.length ? r(q) : 0]; }).filter(x => x[1] >= 10);
     const good = colR.filter(x => x[2] >= 0.9).sort((a, b) => b[2] - a[2]);
-    if (good.length) out.push(`<b>${good.map(x => `${x[0]}（${Math.round(x[2] * 100)}%）`).join('、')}</b> がよくできています。`);
-    if (weak.length) out.push(`${weak.map(c => `<b>${c}</b>（${Math.round(r(qsOf(A, c)) * 100)}%）`).join('、')} は、もう少し練習するとよさそうです。`);
+    if (good.length) out.push(`<b>${good.map(x => `${x[0]}（${Math.round(x[2] * 100)}%）`).join('、')}</b>がよくできています。`);
+    if (weak.length) out.push(`${weak.map(c => `<b>${c}</b>（${Math.round(r(qsOf(A, c)) * 100)}%）`).join('、')}は、もう少し練習するとよさそうです。`);
     const before = all.filter(a => monthOf(a.day) < month);
     const newDone = allUnits.filter(u => stOf(u) === 'done' && !Rules.unitState(before, u.id).finished);
     const newStart = allUnits.filter(u => A.some(a => a.unit === u.id) && !before.some(a => a.unit === u.id));
-    if (newStart.length) out.push(`はじめての勉強に ${newStart.length}つ 取りくみました（${newStart.map(u => Furigana.render(u.name, 'none')).join('、')}）。`);
+    if (newStart.length) out.push(`はじめての勉強に${newStart.length}つ取りくみました（${newStart.map(u => Furigana.render(u.name, 'none')).join('、')}）。`);
     if (newDone.length) out.push(`${newDone.length}つの勉強が「おわった」になりました（${newDone.map(u => Furigana.render(u.name, 'none')).join('、')}）。`);
     const tryU = allUnits.filter(u => stOf(u) === 'try');
     if (tryU.length) out.push(`まだ合格していない勉強：${tryU.map(u => Furigana.render(u.name, 'none')).join('、')}。`);
     return out;
   })();
-  // 家でやるのがおすすめの単元（3つまで）：まだ合格していない単元 → 最近の正答率が低い単元 の順。最近まちがえた問題もそえる
+  // 家でやるのがおすすめの単元（3つまで）：まだ合格していない単元 → 最近の正答率が低い単元の順。最近まちがえた問題もそえる
   const HOME = { max: 3, recent: 20, rate: 0.8, qs: 5 };   // 目安は仮
   const homeRec = (() => {
     const list = [];
@@ -1739,8 +1777,8 @@ function reportHTML(childId, month) {
       const h = upto.filter(a => a.unit === u.id); if (!h.length) return;
       const qs = h.flatMap(a => a.questions).slice(-HOME.recent), rr = qs.filter(x => x.ok).length / qs.length;
       const st = stOf(u);
-      if (st === 'try') list.push([u, 0, `まだ合格していない（最近の正答率 ${Math.round(rr * 100)}%）`, qs]);
-      else if (rr < HOME.rate) list.push([u, 1 + rr, `最近の正答率が ${Math.round(rr * 100)}%（最近${qs.length}問）`, qs]);
+      if (st === 'try') list.push([u, 0, `まだ合格していない（最近の正答率${Math.round(rr * 100)}%）`, qs]);
+      else if (rr < HOME.rate) list.push([u, 1 + rr, `最近の正答率が${Math.round(rr * 100)}%（最近${qs.length}問）`, qs]);
     });
     return list.sort((a, b) => a[1] - b[1]).slice(0, HOME.max).map(([u, , why, qs]) => {
       const seen = new Set(), ng = qs.filter(q => !q.ok).reverse().filter(q => !seen.has(q.text) && seen.add(q.text)).slice(0, HOME.qs);
@@ -1748,6 +1786,11 @@ function reportHTML(childId, month) {
         ${ng.length ? `<details class="detail"><summary>最近まちがえた問題（${ng.length}問）</summary><table class="check">${ng.map(q => `<tr><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>正しい答え：${ansQ(u.id, q.correct, q)}</td></tr>`).join('')}</table></details>` : ''}</li>`;
     });
   })();
+  // 苦手がなくても、予定よりおくれているときはつぎの勉強を出す（上で「おくれ」、下で「よくできています」と言わないように。v=700）
+  const pc = isNow && !homeRec.length ? paceOf(childId) : null, kidU = Store.get().users.find(u => u.id === childId);
+  const nextUp = pc && pc.diff < 0 && Hiwari.active(kidU) ? Hiwari.rows(Hiwari.state(childId)).filter(r => !r.a).map(r => r.unit) : [];
+  const recs = A.slice().reverse(), REC = 5, recTable = l => `<table class="list recs"><tr><th>日時</th><th>勉強</th><th>点数</th></tr>${l.map(a => `<tr><td>${a.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${Furigana.render(UNITS[a.unit].name, 'none')}</td><td>${a.score}/${a.total}</td></tr>
+      <tr class="drow"><td colspan="3"><details class="detail"><summary>${a.questions.length}問を見る</summary><div class="tscroll"><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansQ(a.unit, q.first, q)}</td><td>正しい答え：${ansQ(a.unit, q.correct, q)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></div></details></td></tr>`).join('') || '<tr><td colspan="3">この月の記録はありません</td></tr>'}</table>`;
   return `
     <label>月：<select id="mon">${months.map(x => `<option ${x === month ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
     <h2>${y}年${m}月1日〜${m}月${lastDay}日${isNow ? `（今日まで）` : ``}</h2>
@@ -1755,27 +1798,28 @@ function reportHTML(childId, month) {
     ${paceBlock(childId)}
     <div class="summary review"><h3>${m}月の総評</h3><ul>${review.map(s => `<li>${s}</li>`).join('')}</ul><p class="note">記録から自動で作った文です。</p></div>
     <div class="summary home"><h3>家でやるのがおすすめの勉強</h3>
-      ${homeRec.length ? `<ul>${homeRec.join('')}</ul><p class="note">まだ合格していない勉強と、最近の正答率が80%未満の勉強から、3つまで。「最近まちがえた問題」をいっしょに見てあげてください。</p>` : '<p>今は、とくにありません。よくできています。</p>'}</div>
+      ${homeRec.length ? `<ul>${homeRec.join('')}</ul><p class="note">まだ合格していない勉強と、最近の正答率が80%未満の勉強から、3つまで。「最近まちがえた問題」をいっしょに見てあげてください。</p>` : nextUp.length ? `<p>苦手な勉強はありません。先へ進むなら、つぎの勉強です。</p><ul>${nextUp.map(u => `<li><b>${Furigana.render(UNITS[u].name, 'none')}</b></li>`).join('')}</ul>` : `<p>今は、とくにありません。${pc && pc.diff >= 0 ? 'よくできています。' : ''}</p>`}</div>
     ${typingBlock(childId, month, prev)}
     ${me && me.role !== 'parent' && window.htmlWorksBlock ? htmlWorksBlock(childId, month) : ''}
     <ul class="sum">
       <li>やった回数：${A.length}回、問題数：${qn}問</li>
-      <li>正答率80%未満の種類：${weak.join('、') || 'なし'}（決まり：その月の最初の答えの正答率が80%未満）</li>
-      <li>これまでに とりくんだ勉強：${allUnits.length - tot.none}こ（${ST.filter(([k]) => k !== 'none').map(([k, l]) => `${l}${tot[k]}`).join('・')}）</li>
+      <li>正答率80%未満の種類：${weak.join('、') || 'なし'}</li>
+      <li>これまでにとりくんだ勉強：${allUnits.length - tot.none}こ（${ST.filter(([k]) => k !== 'none').map(([k, l]) => `${l}${tot[k]}`).join('・')}）</li>
     </ul>
-    <p class="legend">進み具合：<span class="sw p-done"></span>おわった（最初の答えで満点のあと、もう1回やった）　<span class="sw p-pass"></span>合格（合格点をこえたことがある）　<span class="sw p-try"></span>とりくみ中（まだ合格していない）　白＝まだ。
-      正答率は最初の答えで数える。棒は 0〜100% の同じものさし。</p>
+    <details class="detail"><summary>表の見方</summary><p class="legend"><span class="sw p-done"></span>おわった（満点のあと、もう1回やった）　<span class="sw p-pass"></span>合格　<span class="sw p-try"></span>とりくみ中（まだ合格していない）　白＝まだ。正答率は、最初の答えで数えます。</p></details>
     ${REPORT_COLUMNS.map(g => !g.cols.some(colOn) ? '' : `<h3>${g.subject}${g.note ? `<small>（${g.note}）</small>` : ''}</h3>
       <div class="tscroll"><table class="list prog"><tr><th>種類</th><th>進み具合（${isNow ? '今日' : `${m}月の終わり`}まで）</th><th>正答率　今月</th><th>正答率　先月</th></tr>
       ${g.cols.filter(colOn).map(col => `<tr><td>${col}</td><td>${progBar(allUnits.filter(u => u.col === col))}</td><td>${rate(qsOf(A, col))}</td><td class="prev">${rate(qsOf(P, col))}</td></tr>`).join('')}</table></div>`).join('')}
-    ${allCols.some(c => !colOn(c)) ? `<p class="note">まだ とりくんでいない種類（${allCols.filter(c => !colOn(c)).length}）は、表に出していません。</p>` : ''}
-    <h3>1回ごとの記録</h3>
-    <table class="list"><tr><th>日時</th><th>勉強</th><th>点数</th><th></th></tr>
-      ${A.slice().reverse().map(a => `<tr><td>${a.at.slice(5, 16).replace('T', ' ').replace('-', '/')}</td><td>${Furigana.render(UNITS[a.unit].name, 'none')}</td><td>${a.score}/${a.total}</td>
-      <td><details><summary>${a.questions.length}問を見る</summary><table class="check">${a.questions.map((q, k) => `<tr><td>${k + 1}</td><td>${Furigana.render(noBtn(q.text), 'none')}</td><td>最初の答え：${ansQ(a.unit, q.first, q)}</td><td>正しい答え：${ansQ(a.unit, q.correct, q)}</td><td>${q.ok ? '○' : '×'}</td><td>${q.ok ? '' : q.fixed ? '直した' : '直していない'}</td></tr>`).join('')}</table></details></td></tr>`).join('') || '<tr><td colspan="4">この月の記録はありません</td></tr>'}
-    </table>`;
+    ${allCols.some(c => !colOn(c)) ? `<p class="note">まだとりくんでいない種類（${allCols.filter(c => !colOn(c)).length}）は、表に出していません。</p>` : ''}
+    <h3 id="k-log">1回ごとの記録</h3>
+    ${recTable(recs.slice(0, REC))}
+    ${recs.length > REC ? `<details class="detail morerec"><summary>のこりの${recs.length - REC}回を見る</summary>${recTable(recs.slice(REC))}</details>` : ''}`;
 }
-function bindReport(childId) { const s = $('#mon'); if (s) s.onchange = () => { $('#rep').innerHTML = reportHTML(childId, s.value); bindReport(childId); }; }
+// 印刷：たたんで ある「のこりの 回」も 出す
+let prOpen = [];
+addEventListener('beforeprint', () => { const add = [...document.querySelectorAll('.morerec:not([open])')]; prOpen.push(...add); add.forEach(d => { d.open = true; }); });
+addEventListener('afterprint', () => { prOpen.forEach(d => { d.open = false; }); prOpen = []; });
+function bindReport(childId) { const s = $('#mon'); if (s) s.onchange = () => { ($('#k-rep') || $('#rep')).innerHTML = reportHTML(childId, s.value); bindReport(childId); }; }
 
 // ---- 先生の画面：アカウント（マネーラボ仕様書 2章・8-2。Eラーニングとマネーラボで共通） ----
 let acctMsg = '';
@@ -1788,17 +1832,17 @@ function acctHTML(kids) {
   return `<h3>口座の開設（入会のとき）</h3>
     <p class="note">ユーザー名（番号）と初期パスワード（数字4けた・仮）を自動で作ります。保護者のアカウントもいっしょにできます。Eラーニングとマネーラボで同じアカウントです。<b>試作品では架空の名前だけを入れてください。</b></p>
     <p>名前 <input id="nname" placeholder="例：架空 たろう" style="width:12em"> 学年 <select id="ngrade">${[1, 2, 3, 4, 5, 6].map(g => `<option>${g}</option>`).join('')}</select>
-      スタート <select id="nstart"><option value="0">その学年の スタート（ふつう）</option>${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}">${g}年の スタート${g === 1 ? '（ぜんぶ はじめから）' : ''}</option>`).join('')}</select>
+      スタート <select id="nstart"><option value="0">その学年のスタート（ふつう）</option>${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}">${g}年のスタート${g === 1 ? '（ぜんぶはじめから）' : ''}</option>`).join('')}</select>
       きょうだい <span class="sug"><input id="nsib" placeholder="きょうだいの名前（いなければ空）" style="width:14em" autocomplete="off" oninput="sibSuggest()" onfocus="sibSuggest()"><div id="sibList"></div></span>
       <button class="primary" onclick="acctOpen()">開設する</button></p>
-    <p class="note">きょうだいがいるときは、もう入っている きょうだいの名前を打つと、下に候補が出ます。えらぶと、その保護者のアカウントで きょうだい全員を見られます（保護者のアカウントは増えません）。</p>
+    <p class="note">きょうだいがいるときは、もう入っているきょうだいの名前を打つと、下に候補が出ます。えらぶと、その保護者のアカウントできょうだい全員を見られます（保護者のアカウントは増えません）。</p>
     ${acctMsg}
     <p><label><input type="checkbox" ${Store.get().settings.mustChange ? 'checked' : ''} onchange="Store.get().settings.mustChange=this.checked;Store.save()"> はじめてのログイン（とリセットのあと）に、本人がパスワードを変える（仮）</label></p>
     <h3>進級（4月）</h3>
     <p><button onclick="if(confirm('退会・卒業していない子の学年を1つ上げます（6年生はそのまま）'))acctMsg='<p class=msg>'+Store.promoteAll()+'人の学年を上げました</p>',showTeacher('acct')">全員の学年を1つ上げる</button>
       <span class="note">最後に押した日：${Store.get().lastPromote ? ymdS(Store.get().lastPromote) : 'まだ'}。1人ずつ直すときは、下の一覧の学年を変えてください。</span></p>
     <h3>アカウントの一覧</h3>
-    <p class="note">パスワードのリセット（試作品：新しいパスワードは 1234）・ロックの解除。退会・卒業・スポットに移るは、その日まで使えます（退会・スポット：その月の最後に来る日まで交換できる）。スポット会員は ルトなし（2026年11月13日に決定）。その日を過ぎると、Eラーニング・マネーラボ・保護者のページが止まり、残高はなくなります。</p>
+    <p class="note">パスワードのリセット（試作品：新しいパスワードは1234）・ロックの解除。退会・卒業・スポットに移るは、その日まで使えます（退会・スポット：その月の最後に来る日まで交換できる）。スポット会員はルトなし（2026年11月13日に決定）。その日を過ぎると、Eラーニング・マネーラボ・保護者のページが止まり、残高はなくなります。</p>
     <table class="list"><tr><th>子ども</th><th>ユーザー名</th><th>状態</th><th></th></tr>
     ${kids.map(c => `<tr><td>${esc(c.name)} <button onclick="acctRename('${c.id}')">名前を直す</button><br>
       <select onchange="Store.setGrade('${c.id}',+this.value);showTeacher('acct')">${[1, 2, 3, 4, 5, 6].map(g => `<option value="${g}" ${g === c.grade ? 'selected' : ''}>${g}年</option>`).join('')}</select></td><td>${c.username}</td><td>${st(c)}</td><td>
@@ -1816,7 +1860,7 @@ function acctHTML(kids) {
     <table class="list"><tr><th>先生</th><th>ユーザー名</th><th>状態</th><th></th></tr>
     ${Store.teachers().map(t => `<tr><td>${esc(t.name)}</td><td>${t.username}</td><td>${t.locked ? 'ロック中' : t.fails ? `${t.fails}回まちがい` : ''}</td>
       <td>${t.id === me.id ? '（いま使っている）' : `<button onclick="Store.resetPassword('${t.id}','1234').then(()=>showTeacher('acct'))">リセット</button>`}</td></tr>`).join('')}</table>
-    <p class="note">試作品では、リセットした パスワードは 1234。先生のアカウントを消す・管理者と先生を分けるのは未決。</p>
+    <p class="note">試作品では、リセットしたパスワードは1234。先生のアカウントを消す・管理者と先生を分けるのは未決。</p>
     <details><summary>かくして保管している記録（管理者だけ）：${hid.length}人</summary>
       <p class="note">退会・卒業の日から半年は、ここにだけ出します（先生の一覧や保護者のページには出ません）。半年たったら、記録を本当に消します（ルトの記録・Eラーニングの記録・マネーラボの株や交換も）。</p>
       <table class="list"><tr><th>子ども</th><th>ユーザー名</th><th>退会・卒業</th><th>本当に消す日</th><th></th></tr>
@@ -1830,12 +1874,12 @@ function sibSuggest() {
   const box = $('#sibList'), v = sibKey($('#nsib').value); sibPick = null;
   if (!box) return;
   const hit = v ? Store.children().filter(c => sibKey(c.name).includes(v)).slice(0, 8) : [];
-  box.innerHTML = hit.map(c => `<button type="button" onmousedown="event.preventDefault()" onclick="sibChoose('${c.id}')">${esc(c.name)}（${c.grade}年・${c.username}）</button>`).join('') || (v ? '<span class="note">その名前の子は いません</span>' : '');
+  box.innerHTML = hit.map(c => `<button type="button" onmousedown="event.preventDefault()" onclick="sibChoose('${c.id}')">${esc(c.name)}（${c.grade}年・${c.username}）</button>`).join('') || (v ? '<span class="note">その名前の子はいません</span>' : '');
 }
 function sibChoose(id) {
   const c = Store.get().users.find(u => u.id === id), p = Store.parents().find(x => Store.kidsOf(x).some(k => k.id === id));
   sibPick = id; $('#nsib').value = c.name;
-  $('#sibList').innerHTML = `<span class="note">→ ${esc(c.name)} の保護者（${p ? p.username : '？'}）のアカウントで 見られるようにします</span>`;
+  $('#sibList').innerHTML = `<span class="note">→ ${esc(c.name)}の保護者（${p ? p.username : '？'}）のアカウントで見られるようにします</span>`;
 }
 async function acctOpen() {
   const name = $('#nname').value.trim(), grade = +$('#ngrade').value, sib = $('#nsib').value.trim(), startG = +$('#nstart').value || grade;
@@ -1844,22 +1888,22 @@ async function acctOpen() {
   if (sib) {
     const same = Store.children().filter(c => sibKey(c.name) === sibKey(sib)), id = sibPick || (same.length === 1 ? same[0].id : null);
     const p = id && Store.parents().find(x => Store.kidsOf(x).some(k => k.id === id));
-    if (!p) { acctMsg = '<p class="msg">きょうだいは、名前を打って 下に出る候補から えらんでください（いなければ 空に する）</p>'; return showTeacher(); }
+    if (!p) { acctMsg = '<p class="msg">きょうだいは、名前を打って下に出る候補からえらんでください（いなければ空にする）</p>'; return showTeacher(); }
     par = p.username;
   }
   sibPick = null;
   const r = await Store.openAccount(name, grade, par);
   if (r.error) { acctMsg = `<p class="msg">${r.error}</p>`; return showTeacher(); }
-  // すすみぐあいは その学年の スタートから（2026年11月13日）。あとで「子どもごと」→「すすみぐあいの調整」で 変えられる
+  // すすみぐあいはその学年のスタートから（2026年11月13日）。あとで「子どもごと」→「すすみぐあいの調整」で変えられる
   const nk = Store.get().users.find(u => u.username === r.username); if (nk) applyStart(nk.id, startG, me.id);
-  acctMsg = `<div class="msg"><p><b>${esc(name)}（${grade}年）の口座を作りました。</b>すすみぐあいは「${startG}年の スタート」から。この画面を閉じると、パスワードはもう出ません。紙に書いて手わたしてください。</p>
-    <table class="list"><tr><th></th><th>ユーザー名</th><th>初期パスワード</th></tr><tr><td>子ども</td><td>${r.username}</td><td>${r.pw}</td></tr><tr><td>保護者</td><td>${r.parent}</td><td>${r.ppw || '（きょうだいと同じ。いまの パスワードの まま）'}</td></tr></table></div>`;
+  acctMsg = `<div class="msg"><p><b>${esc(name)}（${grade}年）の口座を作りました。</b>すすみぐあいは「${startG}年のスタート」から。この画面を閉じると、パスワードはもう出ません。紙に書いて手わたしてください。</p>
+    <table class="list"><tr><th></th><th>ユーザー名</th><th>初期パスワード</th></tr><tr><td>子ども</td><td>${r.username}</td><td>${r.pw}</td></tr><tr><td>保護者</td><td>${r.parent}</td><td>${r.ppw || '（きょうだいと同じ。いまのパスワードのまま）'}</td></tr></table></div>`;
   showTeacher(); acctMsg = '';
 }
 async function acctTeacher() {
   const name = $('#tname').value.trim(); if (!name) { acctMsg = '<p class="msg">名前を入れてください</p>'; return showTeacher(); }
   const r = await Store.openTeacher(name);
-  acctMsg = `<div class="msg"><p><b>${esc(name)} を追加しました。</b>ユーザー名 <b>${r.username}</b>　初期パスワード <b>${r.pw}</b>（この画面を閉じると、もう出ません）</p></div>`;
+  acctMsg = `<div class="msg"><p><b>${esc(name)}を追加しました。</b>ユーザー名<b>${r.username}</b>　初期パスワード<b>${r.pw}</b>（この画面を閉じると、もう出ません）</p></div>`;
   showTeacher(); acctMsg = '';
 }
 function acctRename(id) {
@@ -1869,15 +1913,15 @@ function acctRename(id) {
 function acctClose(id, kind) {
   const c = Store.get().users.find(u => u.id === id), at = $('#cd_' + id).value;
   if (!at) return alert('日にちを入れてください');
-  // 2段階：①のこっている ルトを見て「確認した」をおす → ②「退会（卒業）にする」が おせるようになる
+  // 2段階：①のこっているルトを見て「確認した」をおす → ②「退会（卒業）にする」がおせるようになる
   const a = MoneyLab.assets(id), wait = MoneyLab.exchanges().filter(e => e.child === id && e.status !== '渡した' && e.status !== 'キャンセル').length;
   closeReq = { id, kind, at };
-  $('#cert').innerHTML = `<div class="msg closebox"><p><b>${esc(c.name)} を ${ymdS(at)} で${kind}にします。</b></p>
-    <table class="list" style="max-width:520px"><tr><th>のこっている ルト</th><th></th></tr>
-      <tr><td>普通預金</td><td>${n0(a.savings + a.reserved)} ルト</td></tr><tr><td>定期預金</td><td>${n0(a.time)} ルト</td></tr><tr><td>株（ETF・セクター株）</td><td>${n0(a.stocks)} ルト</td></tr>
-      <tr><td><b>総資産</b></td><td><b>${n0(a.total)} ルト</b></td></tr></table>
-    <p>${ymdS(at)} を過ぎると、アカウントが止まり、<b>この ルトは なくなります</b>${kind === '卒業' ? '（修了証に「総資産○○ルト」と書く）' : ''}。${kind === 'スポット移行' ? '<b>スポット会員には ルトが ありません</b>（Eラーニング・マネーラボは 使わない）。レギュラーに もどるときは、新しく 口座を 作って 0ルトから。' : ''}${wait ? `<b>まだ渡していない物品が ${wait}件 あります。</b>` : ''}その日までは、交換できます。</p>
-    <p><button onclick="this.disabled=true;document.getElementById('close2').disabled=false">① のこりの ルトを 確認した</button>
+  $('#cert').innerHTML = `<div class="msg closebox"><p><b>${esc(c.name)}を${ymdS(at)}で${kind}にします。</b></p>
+    <table class="list" style="max-width:520px"><tr><th>のこっているルト</th><th></th></tr>
+      <tr><td>普通預金</td><td>${n0(a.savings + a.reserved)}ルト</td></tr><tr><td>定期預金</td><td>${n0(a.time)}ルト</td></tr><tr><td>株（ETF・セクター株）</td><td>${n0(a.stocks)}ルト</td></tr>
+      <tr><td><b>総資産</b></td><td><b>${n0(a.total)}ルト</b></td></tr></table>
+    <p>${ymdS(at)}を過ぎると、アカウントが止まり、<b>このルトはなくなります</b>${kind === '卒業' ? '（修了証に「総資産○○ルト」と書く）' : ''}。${kind === 'スポット移行' ? '<b>スポット会員にはルトがありません</b>（Eラーニング・マネーラボは使わない）。レギュラーにもどるときは、新しく口座を作って0ルトから。' : ''}${wait ? `<b>まだ渡していない物品が${wait}件あります。</b>` : ''}その日までは、交換できます。</p>
+    <p><button onclick="this.disabled=true;document.getElementById('close2').disabled=false">① のこりのルトを確認した</button>
       <button id="close2" class="primary" disabled onclick="acctCloseDo()">② ${kind}にする</button>
       <button onclick="closeReq=null;document.getElementById('cert').innerHTML=''">やめる</button></p></div>`;
   $('#cert').scrollIntoView({ block: 'center' });
@@ -1887,7 +1931,7 @@ function acctCloseDo() { if (!closeReq) return; Store.closeAccount(closeReq.id, 
 // 修了証に書く文（仕様書 2章：残りは修了証に「総資産○○ルト」と記載）。卒業の日に出す
 function acctCert(id) {
   const c = Store.get().users.find(u => u.id === id), a = MoneyLab.assets(id);
-  $('#cert').innerHTML = `<div class="msg"><p><b>修了証に書く文（${ymdS(Store.today())}の数字）</b></p><p>${esc(c.name)} さん　ROOTマネーラボ　総資産 ${Math.round(a.total).toLocaleString()} ルト</p>
+  $('#cert').innerHTML = `<div class="msg"><p><b>修了証に書く文（${ymdS(Store.today())}の数字）</b></p><p>${esc(c.name)}さん　ROOTマネーラボ　総資産${Math.round(a.total).toLocaleString()}ルト</p>
     <p class="note">株の値段で変わるので、卒業の日に出してください。紙の明細は出しません（修了証だけ）。</p></div>`;
 }
 // ほかのタブでデータが変わったとき：いま見ている画面を新しい数字で出しなおす（問題をといている途中はそのまま）
