@@ -221,7 +221,7 @@ const Store = (() => {
     let added = false;
     for (const t of GUESTS) {
       const old = S.users.find(u => u.username === t.username);
-      if (old) { if (old.noIdle && (old.name !== t.name || old.label !== t.label || old.ruby !== t.ruby)) { old.name = t.name; old.label = t.label; old.ruby = t.ruby; added = true; } continue; }
+      if (old) { if ((old.noIdle || old.id === t.id) && (old.name !== t.name || old.label !== t.label || old.ruby !== t.ruby)) { old.name = t.name; old.label = t.label; old.ruby = t.ruby; added = true; } continue; }
       S.users.push({ id: t.id, username: t.username, role: 'child', noIdle: true, name: t.name, ruby: t.ruby, label: t.label, grade: 1, salt: t.id, pw: await hash('1234', t.id), fails: 0, locked: false, opened: today() });
       S.attendance[t.id] = S.attendance[t.id] || []; added = true;
     }

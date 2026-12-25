@@ -961,7 +961,7 @@ function showResume() {
   app().innerHTML = unitHeader() + `<main class="center result start"><div class="rcard"><h2>${nowrapParen(R(cur.unit.name))}</h2>
     <p>${R(`${s.qs.length}{問|もん}の うち、${s.i}{問|もん} こたえたよ。`)}</p></div>
     <div class="ract"><button class="big primary" onclick="resumeQuiz()">${R('つづきから')}</button>
-    <button onclick="cur.ps=null;showLecture(cur.must)">${R('はじめから')}</button></div></main>`;
+    <button onclick="Pause.drop(cur.unit.id);cur.ps=null;showLecture(cur.must)">${R('はじめから')}</button></div></main>`;
 }
 function resumeQuiz() {
   const s = cur.ps; cur.qs = s.qs; if (hasSound() && !cur.phonesOk) return showPhones(resumeQuiz);
